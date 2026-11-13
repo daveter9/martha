@@ -348,11 +348,17 @@ install -m 0755 "$ROOT/host/ha/dashboards.py" /usr/local/lib/martha/dashboards.p
 install -m 0755 "$ROOT/host/ha/setup_p1.py" /usr/local/lib/martha/setup_p1.py
 # Solar panels (prices, calculations, helpers, dashboard); run by hand after setup_p1.
 install -m 0755 "$ROOT/host/ha/setup_solar.py" /usr/local/lib/martha/setup_solar.py
-# The simulated home battery as statistics in HA (page Batterij), every 5 minutes when needed.
+# The simulated home battery as statistics in HA (page Batterij): a service that recomputes
+# as soon as a setting changes or an hour starts. Until 2026-11-13 a timer (every 5 minutes).
 install -m 0755 "$ROOT/host/ha/battery.py" /usr/local/lib/martha/battery.py
-install -m 0644 "$ROOT/host/martha-battery.service" "$ROOT/host/martha-battery.timer" /etc/systemd/system/
+if [ -e /etc/systemd/system/martha-battery.timer ]; then
+    systemctl disable --now martha-battery.timer || true
+    rm -f /etc/systemd/system/martha-battery.timer
+fi
+install -m 0644 "$ROOT/host/martha-battery.service" /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now martha-battery.timer
+systemctl enable martha-battery.service
+systemctl restart martha-battery.service
 install -d -m 0755 /usr/local/lib/martha/solar
 install -m 0644 "$ROOT/host/ha/packages/solar.yaml" "$ROOT/host/ha/packages/solar_prices.yaml" \
     "$ROOT/host/ha/packages/solar_growatt.yaml" "$ROOT/host/grott/grott.ini.template" \

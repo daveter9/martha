@@ -1,9 +1,14 @@
 [Unit]
-Description=Martha: simulated home battery as statistics in Home Assistant (battery.py)
+Description=Martha: simulated home battery as statistics in Home Assistant (battery.py --watch)
 Requires=docker.service
 After=docker.service
 
 [Service]
-Type=oneshot
-ExecStart=/usr/bin/python3 /usr/local/lib/martha/battery.py
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/lib/martha/battery.py --watch
+Restart=always
+RestartSec=30
 Nice=10
+
+[Install]
+WantedBy=multi-user.target

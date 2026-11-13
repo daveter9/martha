@@ -416,7 +416,7 @@ def views(ids, use_power=None):
 
     # Batterij (user's request, 2026-11-13): the size and power of a home battery, and how it
     # would have charged and discharged with the measured surplus and purchase (battery.py:
-    # external statistics per hour, recomputed within 5 minutes after a change). Pink (C27).
+    # external statistics per hour, recomputed within seconds after a change). Pink (C27).
     import battery
     battery_page = {"type": "sections", "max_columns": 4, "title": "Batterij", "path": "batterij",
                     "icon": "mdi:home-battery", "sections": [{"type": "grid", "column_span": 4, "cards": [
@@ -452,8 +452,8 @@ def views(ids, use_power=None):
                                 "laden, half bij ontladen verloren. Niet laden uit het net, "
                                 "niet ontladen naar het net.\n\n"
                                 "Gerekend per minuut op de metingen sinds de start, met de "
-                                "instellingen van nu. Na een wijziging staat het binnen 5 "
-                                "minuten in de grafieken."}]]}]}
+                                "instellingen van nu. Na een wijziging rekent martha het meteen "
+                                "opnieuw uit; herlaad de pagina om het te zien."}]]}]}
     # Omvormer, Investering, Overschot and Contract are not shown (user's request, 2026-11-11);
     # their sensors and helpers stay.
     views = [("Instellingen", "instellingen", "mdi:cog", settings)]

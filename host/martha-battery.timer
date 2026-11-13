@@ -1,9 +1,0 @@
-[Unit]
-Description=Martha: home battery simulation, when a setting changed or an hour started
-
-[Timer]
-OnBootSec=5min
-OnUnitActiveSec=5min
-
-[Install]
-WantedBy=timers.target
