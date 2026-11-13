@@ -14,7 +14,8 @@
 
 const W = 640, H = 400, L = 44, R = 52, T = 44, B = 26;   // size and margins (viewBox units)
 const MINUTE = 60e3, REFETCH = 15 * MINUTE;
-const COLORS = { temp: "#1e88e5", set: "#e8710a", gas: "#8e24aa", out: "#43a047" };
+// Gas is green in all graphs (2026-11-13), so outdoor moved to purple.
+const COLORS = { temp: "#1e88e5", set: "#e8710a", gas: "#43a047", out: "#8e24aa" };
 
 const fmt = (v, d) => v.toLocaleString("nl-NL", { minimumFractionDigits: d, maximumFractionDigits: d });
 

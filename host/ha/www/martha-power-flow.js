@@ -46,10 +46,10 @@ class MarthaPowerFlow extends HTMLElement {
     const solarHome = Math.max(solar - toGrid, 0);
     const home = grid + solarHome;
 
-    const left = [{ id: "grid", name: "Net", value: grid, color: "var(--energy-grid-consumption-color, #488fc2)" }];
-    if (hasSolar) left.push({ id: "solar", name: "Zonnepanelen", value: solar, min: guess, color: "var(--energy-solar-color, #ff9800)" });
-    const right = [{ id: "home", name: "Woning", value: home, min: guess, color: "var(--primary-color, #03a9f4)" }];
-    if (hasSolar) right.push({ id: "return", name: "Teruglevering", value: toGrid, color: "var(--energy-grid-return-color, #8353d1)" });
+    const left = [{ id: "grid", name: "Net", value: grid, color: "#9e9e9e" }];
+    if (hasSolar) left.push({ id: "solar", name: "Zonnepanelen", value: solar, min: guess, color: "#fdd835" });
+    const right = [{ id: "home", name: "Woning", value: home, min: guess, color: "#1e88e5" }];
+    if (hasSolar) right.push({ id: "return", name: "Teruglevering", value: toGrid, color: "#f9a825" });
     const links = [{ from: "grid", to: "home", value: grid }];
     if (hasSolar) {
       links.push({ from: "solar", to: "home", value: solarHome });

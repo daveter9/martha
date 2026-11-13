@@ -231,7 +231,8 @@ def views(ids, rows, gas_meter=None):
 
     def graph(title, uids, period, days, chart_type="bar"):
         return {"type": "statistics-graph", "title": title, "chart_type": chart_type,
-                "entities": [e(u) for u in uids if e(u)], "stat_types": ["change"],
+                "entities": [{"entity": e(u), "color": dashboards.COLORS["gas"]} for u in uids if e(u)],
+                "stat_types": ["change"],
                 "period": period, "days_to_show": days}
 
     def md(title, uid, attribute):
@@ -265,7 +266,8 @@ def views(ids, rows, gas_meter=None):
         # Zonnepanelen.
         cards += dashboards.picked("dhw", {
             "type": "statistics-graph", "title": "Tapwater per uur", "chart_type": "bar",
-            "entities": [{"entity": e("heat_total_gas_dhw"), "name": "Gas tapwater"}],
+            "entities": [{"entity": e("heat_total_gas_dhw"), "name": "Gas tapwater",
+                          "color": dashboards.COLORS["gas"]}],
             "stat_types": ["change"], "period": "hour"})
     dhw = {"type": "sections", "max_columns": 4, "title": "Tapwater", "path": "tapwater",
            "icon": "mdi:shower-head",

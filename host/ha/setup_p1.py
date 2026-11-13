@@ -149,17 +149,20 @@ def views(ids, use_split=()):
                                      ("electricity_used_tariff_2", "Normaal")) if k in ids]
     gas = named("gas_meter_reading")
 
-    def ents(pairs):
-        return [{"entity": e, "name": n} if n else e for e, n in pairs]
+    def ents(pairs, colors):
+        return [{"entity": e, **({"name": n} if n else {}), "color": c}
+                for (e, n), c in zip(pairs, colors)]
 
     # Gebruik woning and Gas (user's request, 2026-11-11): only the use, with a date picker
     # that starts on this week (per hour for a day, per day for a week or month). The use of
     # the house is stacked: from the grid and from the panels in yellow (user's request,
     # 2026-11-11); without the panels the tariffs.
     split = [e for e, _ in use_split if e]
-    use = ([{"entity": use_split[0][0], "name": "Net"},
-            {"entity": use_split[1][0], "name": "PV", "color": "#fdd835"}]
-           if len(split) == 2 else ents(used))
+    # Fixed colours in all graphs (user's request, 2026-11-13): grid grey, pv yellow, gas green.
+    use = ([{"entity": use_split[0][0], "name": "Net", "color": dashboards.COLORS["grid"]},
+            {"entity": use_split[1][0], "name": "PV", "color": dashboards.COLORS["pv"]}]
+           if len(split) == 2 else
+           ents(used, dashboards.COLORS["grid_tariffs"]))
     home = {"type": "sections", "max_columns": 4, "title": "Gebruik woning", "path": "gebruik-woning",
             "icon": "mdi:home-lightning-bolt", "sections": [{"type": "grid", "column_span": 4, "cards": [
                 {**c, "grid_options": {"columns": "full"}} for c in dashboards.picked("use", {
@@ -168,7 +171,8 @@ def views(ids, use_split=()):
     gas_page = {"type": "sections", "max_columns": 4, "title": "Gas", "path": "gas",
                 "icon": "mdi:meter-gas", "sections": [{"type": "grid", "column_span": 4, "cards": [
                     {**c, "grid_options": {"columns": "full"}} for c in dashboards.picked("gas", {
-                        "type": "statistics-graph", "title": "Gasverbruik", "entities": ents(gas),
+                        "type": "statistics-graph", "title": "Gasverbruik",
+                        "entities": ents(gas, [dashboards.COLORS["gas"]]),
                         "stat_types": ["change"], "chart_type": "bar"})]}]} if gas else None
     return {"electricity": [home] if used else [],
             "gas": [gas_page] if gas_page and gas else []}

@@ -65,6 +65,15 @@ def heading(title, subtitle=""):
             "grid_options": {"columns": "full"}}
 
 
+# Fixed colours in all graphs (user's request, 2026-11-13): power from the grid grey, pv
+# yellow, use of the house blue, gas green. Two series of one kind get two shades: the tariffs
+# of the grid, pv to the grid and to the house, gas for heating and for hot water. Our own
+# cards (host/ha/www/*.js) use the same values.
+COLORS = {"grid": "#9e9e9e", "grid_tariffs": ["#757575", "#bdbdbd"],
+          "pv": "#fdd835", "pv_export": "#f9a825", "home": "#1e88e5",
+          "gas": "#43a047", "gas_space": "#2e7d32", "gas_dhw": "#81c784"}
+
+
 # The fixed layout of a page with use and costs over time (C25): today first, then ever longer
 # ranges as you scroll down; details last. label, calendar period, graph period, days shown.
 RANGES = [("Deze dag", "day", "hour", 1, "per uur"),

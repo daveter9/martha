@@ -18,7 +18,8 @@
 const L = 44, R = 16, T = 34, B = 26;   // margins (px)
 const MINUTE = 60e3, SLOT = 5 * MINUTE, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 const MIN_SPAN = 15 * MINUTE, MAX_SPAN = 7 * DAY;
-const COLORS = { space: "#8e24aa", dhw: "#00acc1" };
+// Gas is green in all graphs (2026-11-13): dark for heating, light for hot water.
+const COLORS = { space: "#2e7d32", dhw: "#81c784" };
 
 const fmt = (v, d) => v.toLocaleString("nl-NL", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pad = (n) => String(n).padStart(2, "0");

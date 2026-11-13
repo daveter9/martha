@@ -348,8 +348,10 @@ def views(ids):
                                   (e(f"solar_home_{col}_week"), "Deze week"),
                                   (e(f"solar_home_{col}_month"), "Deze maand")])
         for label, col in (("naar net", "export"), ("naar huis", "self"))])
-    split = [{"entity": x, "name": n} for x, n in ((e("solar_total_export"), "Naar het net"),
-                                                   (e("solar_total_self_use"), "Naar het huis")) if x]
+    C = dashboards.COLORS
+    split = [{"entity": x, "name": n, "color": c}
+             for x, n, c in ((e("solar_total_export"), "Naar het net", C["pv_export"]),
+                             (e("solar_total_self_use"), "Naar het huis", C["pv"])) if x]
     # Each graph with its own date picker (user's request, 2026-11-11), toggling day, week,
     # month and year: the generation starts on this week (per hour for a day, per day for a
     # week or month, per month for a year), the power of the inverter on today (5-minute
@@ -362,7 +364,7 @@ def views(ids):
     if e("solar_growatt_power"):
         cards += dashboards.picked("power", {
             "type": "statistics-graph", "title": "Vermogen", "chart_type": "line",
-            "entities": [{"entity": e("solar_growatt_power"), "name": "Opwek"}],
+            "entities": [{"entity": e("solar_growatt_power"), "name": "Opwek", "color": C["pv"]}],
             "stat_types": ["mean"]})
     # At the bottom a short summary since the panels deliver (user's request, 2026-11-11):
     # nothing went to the grid before 2026-11-11, so the totals since the start date are the
