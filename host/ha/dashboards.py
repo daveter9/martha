@@ -45,8 +45,8 @@ HIDDEN_PANELS = ["home", "energy", "logbook", "history", "media-browser"]
 
 
 # HA's date pickers with their own period (collection) per graph; martha-defaults.js gives
-# each its default period: this week, or today for the power and hot water (user's request,
-# 2026-11-11).
+# each its default period: this week, or today for the power, the use of the house and hot
+# water (user's requests, 2026-11-11 and 2026-11-13).
 COLLECTIONS = {"solar": "energy_martha_solar", "power": "energy_martha_power",
                "use": "energy_martha_use", "gas": "energy_martha_gas", "dhw": "energy_martha_dhw"}
 
