@@ -350,9 +350,11 @@ def views(ids, use_power=None):
                                   (e(f"solar_home_{col}_month"), "Deze maand")])
         for label, col in (("naar net", "export"), ("naar huis", "self"))])
     C = dashboards.COLORS
+    # To the house first, so it is the bottom of the stack with to the grid on top (user's
+    # request, 2026-11-13).
     split = [{"entity": x, "name": n, "color": c}
-             for x, n, c in ((e("solar_total_export"), "Naar het net", C["pv_export"]),
-                             (e("solar_total_self_use"), "Naar het huis", C["pv"])) if x]
+             for x, n, c in ((e("solar_total_self_use"), "Naar het huis", C["pv"]),
+                             (e("solar_total_export"), "Naar het net", C["pv_export"])) if x]
     # Each graph with its own date picker (user's request, 2026-11-11), toggling day, week,
     # month and year: the generation starts on this week (per hour for a day, per day for a
     # week or month, per month for a year), the power of the inverter on today (5-minute
