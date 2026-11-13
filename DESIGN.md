@@ -291,6 +291,9 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   de gemeten data. Bovenaan de capaciteit (kWh) en het laad- en ontlaadvermogen (kW), de
   bestaande helpers `input_number.solar_battery_capacity` en `_power`; het rendement
   (`_battery_efficiency`, standaard 90% heen en terug) telt mee maar staat niet op de pagina.
+  Daaronder kort het **beleid** (verzoek van de gebruiker, 2026-11-13): opladen bij een overschot
+  van de opwek, ontladen als het huis anders uit het net gebruikt; niet laden uit of ontladen
+  naar het net.
   Daaronder *Laden en ontladen* (staven, per uur bij een dag) met een eigen datumkiezer
   (standaard vandaag) en *Lading* (lijn, kWh) op dezelfde kiezer, in roze (C27).
   - **Simulatie** (`solar_battery_recompute()` in `solar.sql`): zoals
