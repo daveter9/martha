@@ -304,12 +304,14 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   zijn daar wat met de batterij nog uit of naar het net zou gaan (`import_after`, `export_after`
   in `solar_battery_1h`).
   - **Simulatie** (`solar_battery_recompute()` in `solar.sql`): zoals
-    `solar_simulate_battery()` minuut voor minuut over `solar_1m` sinds de start: laden met wat
+    `solar_simulate_battery()` minuut voor minuut over `solar_1m`, **vanaf 11-11-2026** (de dag
+    dat de panelen gingen leveren, `solar_battery_start()`; verzoek van de gebruiker,
+    2026-11-13) tot het laatste hele uur: laden met wat
     anders naar het net gaat, ontladen in plaats van inkopen, begrensd door vermogen en
     capaciteit, het rendement half bij laden en half bij ontladen. Met de **instellingen van
     nu over alle data**, alsof de batterij er altijd was; per heel uur in `solar_battery_1h`
-    (geladen, ontladen, lading gemiddeld/min/max). Vóór 2026-11-11 ging er niets naar het net,
-    dus laadt de batterij daar niet.
+    (geladen, ontladen, lading gemiddeld/min/max). `battery.py` wist de statistieken in HA
+    eerst (`recorder/clear_statistics`), zodat er geen uren van vóór de start blijven staan.
   - **In HA als externe statistieken** (keuze van de gebruiker, 2026-11-13; geen eigen kaart):
     `host/ha/battery.py` zet de uren met `recorder/import_statistics` in HA als
     `martha:battery_charge`, `martha:battery_discharge`, `martha:battery_grid_import`,
