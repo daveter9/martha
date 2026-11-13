@@ -321,6 +321,22 @@ sql:
       SELECT round(value::numeric, 2) AS v, detail AS toelichting, updated AS berekend
       FROM solar_result WHERE key = 'battery_saving_per_year' LIMIT 1;
 
+  # The simulated battery since its start (page Batterij, user's request, 2026-11-13): kWh
+  # from the battery instead of the grid, and what that would have cost from the grid.
+  - name: Batterij uit batterij in plaats van net
+    unique_id: solar_battery_from_battery
+    icon: mdi:home-battery
+    unit_of_measurement: kWh
+    column: v
+    query: SELECT round(coalesce(sum(discharged), 0)::numeric, 2) AS v FROM solar_battery_1h;
+
+  - name: Batterij waarde uit batterij
+    unique_id: solar_battery_from_battery_value
+    icon: mdi:cash
+    unit_of_measurement: EUR
+    column: v
+    query: SELECT round(coalesce(sum(discharged_value), 0)::numeric, 2) AS v FROM solar_battery_1h;
+
   - name: Zonnepanelen overschot per uur
     unique_id: solar_surplus_per_hour
     icon: mdi:sun-clock

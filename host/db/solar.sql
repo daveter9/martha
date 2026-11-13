@@ -805,6 +805,9 @@ CREATE TABLE IF NOT EXISTS solar_battery_1h (
 );
 ALTER TABLE solar_battery_1h ADD COLUMN IF NOT EXISTS import_after double precision;
 ALTER TABLE solar_battery_1h ADD COLUMN IF NOT EXISTS export_after double precision;
+-- EUR: the discharged kWh at the import price of their minute (what they would have cost
+-- from the grid), for Besparing on the page Batterij (user's request, 2026-11-13).
+ALTER TABLE solar_battery_1h ADD COLUMN IF NOT EXISTS discharged_value double precision;
 
 -- The battery starts on the day the panels began to deliver (user's request, 2026-11-13):
 -- before that nothing went to the grid, so it would only stand empty.
@@ -827,13 +830,13 @@ DECLARE
     n     integer := 0;
     a_c double precision; a_d double precision; a_sum double precision;
     a_min double precision; a_max double precision; a_n integer;
-    a_in double precision; a_out double precision;
+    a_in double precision; a_out double precision; a_v double precision;
     rec   record;
 BEGIN
     DELETE FROM solar_battery_1h;
     FOR rec IN
         SELECT minute, export_low + export_normal AS export_kwh,
-               import_low + import_normal AS import_kwh
+               import_low + import_normal AS import_kwh, coalesce(price_import, 0) AS p_in
         FROM solar_1m
         WHERE minute >= solar_battery_start() AND minute < date_trunc('hour', now())
         ORDER BY minute
@@ -841,13 +844,14 @@ BEGIN
         IF h IS DISTINCT FROM date_trunc('hour', rec.minute) THEN
             IF h IS NOT NULL THEN
                 INSERT INTO solar_battery_1h (hour, charged, discharged, level_mean, level_min,
-                                              level_max, import_after, export_after)
-                VALUES (h, a_c, a_d, a_sum / a_n, a_min, a_max, a_in, a_out);
+                                              level_max, import_after, export_after,
+                                              discharged_value)
+                VALUES (h, a_c, a_d, a_sum / a_n, a_min, a_max, a_in, a_out, a_v);
                 n := n + 1;
             END IF;
             h := date_trunc('hour', rec.minute);
             a_c := 0; a_d := 0; a_sum := 0; a_n := 0; a_min := soc; a_max := soc;
-            a_in := 0; a_out := 0;
+            a_in := 0; a_out := 0; a_v := 0;
         END IF;
         c := least(rec.export_kwh, step, (cap - soc) / eta);
         soc := soc + c * eta;
@@ -855,12 +859,13 @@ BEGIN
         soc := soc - d / eta;
         a_c := a_c + c; a_d := a_d + d; a_sum := a_sum + soc; a_n := a_n + 1;
         a_in := a_in + rec.import_kwh - d; a_out := a_out + rec.export_kwh - c;
+        a_v := a_v + d * rec.p_in;
         a_min := least(a_min, soc); a_max := greatest(a_max, soc);
     END LOOP;
     IF h IS NOT NULL THEN
         INSERT INTO solar_battery_1h (hour, charged, discharged, level_mean, level_min,
-                                      level_max, import_after, export_after)
-        VALUES (h, a_c, a_d, a_sum / a_n, a_min, a_max, a_in, a_out);
+                                      level_max, import_after, export_after, discharged_value)
+        VALUES (h, a_c, a_d, a_sum / a_n, a_min, a_max, a_in, a_out, a_v);
         n := n + 1;
     END IF;
     RETURN n;

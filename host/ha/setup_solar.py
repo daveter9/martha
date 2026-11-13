@@ -474,7 +474,19 @@ def views(ids, use_power=None):
                                 "Gerekend per minuut op de metingen vanaf 11-11-2026 (sinds "
                                 "die dag leveren de panelen) tot nu, met de "
                                 "instellingen van nu. Na een wijziging rekent martha het meteen "
-                                "opnieuw uit; herlaad de pagina om het te zien."}]]}]}
+                                "opnieuw uit; herlaad de pagina om het te zien."},
+                            # At the very bottom the saving since the start (user's request,
+                            # 2026-11-13): kWh from the battery instead of the grid, and
+                            # what it would have cost from the grid.
+                            *([{"type": "markdown", "content":
+                                "**Besparing sinds 11-11-2026**\n\n<table>"
+                                f'<tr><td>Uit de batterij in plaats van het net</td><td align="right">'
+                                f'{dashboards.number(e("solar_battery_from_battery"))} kWh</td></tr>'
+                                f'<tr><td>Wat dat uit het net had gekost</td><td align="right">'
+                                f'{dashboards.number(e("solar_battery_from_battery_value"))} €</td></tr>'
+                                "</table>"}]
+                              if e("solar_battery_from_battery")
+                              and e("solar_battery_from_battery_value") else [])]]}]}
     # Omvormer, Investering, Overschot and Contract are not shown (user's request, 2026-11-11);
     # their sensors and helpers stay.
     views = [("Instellingen", "instellingen", "mdi:cog", settings)]
