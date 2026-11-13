@@ -422,10 +422,21 @@ def views(ids, use_power=None):
                             {"type": "entities", "entities": [
                                 "input_number.solar_battery_capacity",
                                 "input_number.solar_battery_power"]},
+                            # The policy in short (user's request, 2026-11-13).
                             {"type": "markdown", "content":
-                                "Laadt met wat anders naar het net zou gaan en ontlaadt in plaats "
-                                "van inkopen, minuut voor minuut sinds de start. Na een wijziging "
-                                "rekent martha dit binnen 5 minuten opnieuw uit."},
+                                "**Beleid**\n"
+                                "- **Opladen** als de panelen meer opwekken dan het huis "
+                                "gebruikt: het overschot gaat in de batterij in plaats van "
+                                "naar het net.\n"
+                                "- **Ontladen** als het huis stroom uit het net zou halen: de "
+                                "batterij levert die in plaats van het net.\n"
+                                "- Nooit sneller dan het vermogen, nooit voller dan de "
+                                "capaciteit; het rendement (90% heen en terug) gaat half bij "
+                                "laden, half bij ontladen verloren. Niet laden uit het net, "
+                                "niet ontladen naar het net.\n\n"
+                                "Gerekend per minuut op de metingen sinds de start, met de "
+                                "instellingen van nu. Na een wijziging staat het binnen 5 "
+                                "minuten in de grafieken."},
                             *dashboards.picked("battery", {
                                 "type": "statistics-graph", "title": "Laden en ontladen",
                                 "chart_type": "bar", "stat_types": ["change"],
