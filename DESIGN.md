@@ -357,11 +357,15 @@ alleen productie.
      `martha-ha restore <commit>`. Daarna schrijft hij de commit naar `deployed`.
 - **Of met `deploy-local.sh`** vanuit een clone op martha zelf (`/home/david/martha`; zo
   deployt Claude als die op martha draait, verzoek van de gebruiker, 2026-11-13). Dezelfde
-  controles en dezelfde keuze van scripts als `deploy.ps1`, maar in plaats van `scp` pakt het
+  keuze van scripts als `deploy.ps1`, maar in plaats van `scp` pakt het
   `host/` van de commit uit met `git archive` naar een tijdelijke map (nooit de werkkopie), en
   draait daar `host/deploy.sh` met sudo. Het sudo-wachtwoord komt niet in de repo of in een
-  bestand: Claude krijgt het in de sessie en zet het vooraf met `sudo -S -v`. De clone heeft
-  een eigen push-toegang tot GitHub nodig; git krijgt naam en e-mail per commit (`git -c`).
+  bestand: Claude krijgt het in de sessie en zet het vooraf met `sudo -S -v`. Martha heeft
+  **geen push-toegang** tot GitHub (keuze van de gebruiker, 2026-11-13): het script weigert
+  alleen niet-gecommitte wijzigingen en deployt ook commits die nog niet gepusht zijn (met een
+  melding). De gebruiker haalt ze later op Windows op uit de clone op martha
+  (`git pull david@martha.local:martha master`) en pusht ze. Git krijgt naam en e-mail per
+  commit (`git -c`), want de clone heeft geen eigen identiteit.
 - **`install.sh --host-only`**: geen apt, geen images, geen LTSS, wheels of Grott uit de bundle,
   `.env` blijft staan en HA wordt niet gestopt. Wel de host-bestanden, het schema, de services en
   het opruimen hieronder. Een nieuwe versie van Docker, HA of TimescaleDB gaat via de volledige
