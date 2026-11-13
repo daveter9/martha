@@ -277,7 +277,11 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
      tellers opnieuw, met de som uit `solar_1m` (`recorder/import_statistics`). Bij uren die HA
      al had, blijft HA's eigen `state` staan, zodat HA daarna verder telt. *Vermogen*
      (standaard vandaag): het vermogen van de omvormer, uit de 5-minutenstatistieken (zo lang
-     bewaard als de recorder zijn states bewaart).
+     bewaard als de recorder zijn states bewaart), met daarbij het bruto gebruik van het huis
+     als blauwe lijn (verzoek van de gebruiker, 2026-11-13): de SQL-sensor
+     `heat_home_elec_power`, hetzelfde als *Stroomverbruik nu* (`elec_now` van `heat_home()`)
+     maar in W en met statistieken, zodat beide lijnen één as delen. De lijn begint op
+     2026-11-13; eerder gebruik staat niet in HA's statistieken.
   3. onderaan een kort overzicht *Sinds 11-11-2026* (verzoek van de gebruiker, 2026-11-11):
      opwek (*naar net* + *naar huis*), teruggeleverd aan het net (`solar_total_export`),
      gebruikt in het huis (`solar_total_self_use`) en de besparing (naar huis × de kWh-prijs van
