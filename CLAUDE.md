@@ -13,6 +13,8 @@
   `scp`, draait `install.sh --host-only` en de setup-scripts die bij de diff horen, en zet bij
   een fout de config terug. Over `ssh david@martha.local` (key-login). sudo vraagt een
   wachtwoord; dat komt nooit in de repo.
+  Draait Claude op martha zelf (clone in `/home/david/martha`), dan deployt die met
+  `deploy-local.sh`: eerst `sudo -S -v` met het wachtwoord uit de sessie, dan het script.
 - **Taal.** Overleg en documentatie in het Nederlands; code en commentaar in scripts in het Engels.
 - **Architectuurvragen** stel je aan de gebruiker, in plaats van zelf te kiezen.
 - **Vragen stel je in de sessie, één tegelijk.** Stelt de gebruiker een

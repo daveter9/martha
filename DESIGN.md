@@ -339,8 +339,8 @@ CC BY 4.0; data met licentie mag in de repo, C23).
 De agent-laag (Hermes in NemoClaw, martha-gate, staging en goedkeuren in de Companion-app) is
 op 2026-10-30 geschrapt (keuze van de gebruiker); de git-historie bewaart het ontwerp. Er is
 alleen productie.
-- **Een deploy gaat met `deploy.ps1`** op Windows (PowerShell 5.1); martha doet geen `git pull`
-  (C1). Het script:
+- **Een deploy gaat met `deploy.ps1`** op Windows (PowerShell 5.1) of met `deploy-local.sh` op
+  martha (zie onder); martha doet geen `git pull` (C1). Het script:
   1. weigert bij niet-gecommitte of niet-gepushte wijzigingen, en neemt de korte hash van `HEAD`
      (10 tekens);
   2. leest de vorige deploy-commit uit `/var/lib/martha/deployed`, en kiest uit de diff sindsdien
@@ -355,6 +355,13 @@ alleen productie.
      `martha-ha`, maakt `martha-ha backup <commit>` (en `backup-db <commit>`), draait
      `install.sh --host-only` en de setup-scripts, en zet bij een fout de config terug met
      `martha-ha restore <commit>`. Daarna schrijft hij de commit naar `deployed`.
+- **Of met `deploy-local.sh`** vanuit een clone op martha zelf (`/home/david/martha`; zo
+  deployt Claude als die op martha draait, verzoek van de gebruiker, 2026-11-13). Dezelfde
+  controles en dezelfde keuze van scripts als `deploy.ps1`, maar in plaats van `scp` pakt het
+  `host/` van de commit uit met `git archive` naar een tijdelijke map (nooit de werkkopie), en
+  draait daar `host/deploy.sh` met sudo. Het sudo-wachtwoord komt niet in de repo of in een
+  bestand: Claude krijgt het in de sessie en zet het vooraf met `sudo -S -v`. De clone heeft
+  een eigen push-toegang tot GitHub nodig; git krijgt naam en e-mail per commit (`git -c`).
 - **`install.sh --host-only`**: geen apt, geen images, geen LTSS, wheels of Grott uit de bundle,
   `.env` blijft staan en HA wordt niet gestopt. Wel de host-bestanden, het schema, de services en
   het opruimen hieronder. Een nieuwe versie van Docker, HA of TimescaleDB gaat via de volledige
