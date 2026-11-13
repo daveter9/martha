@@ -253,6 +253,28 @@ def backfill_statistics(ws, ids):
             "unit_of_measurement": md["statistics_unit_of_measurement"],
             "unit_class": md.get("unit_class")})
         m.log(f"statistics {entity}: {len(stats)} hours from solar_1m ({len(state)} kept HA's state)")
+        align_short_term(entity)
+
+
+def align_short_term(entity):
+    """HA continues the 5-minute statistics from their own last sum, not from the hourly sums
+    written above, and the graphs take the current hour from them: Gebruik woning showed
+    -127 kWh for the running hour (2026-11-13). Shift every 5-minute sum by the difference at
+    the last hour both have: the hourly sum (end of the hour) minus the 5-minute sum of that
+    hour's last 5 minutes."""
+    shift = m.psql(f"""
+        WITH meta AS (SELECT id FROM statistics_meta WHERE statistic_id = '{entity}'),
+        diff AS (
+            SELECT h.sum - s.sum AS d FROM statistics h
+            JOIN statistics_short_term s ON s.metadata_id = h.metadata_id
+                                        AND s.start_ts = h.start_ts + 3300
+            WHERE h.metadata_id = (SELECT id FROM meta)
+            ORDER BY h.start_ts DESC LIMIT 1)
+        UPDATE statistics_short_term SET sum = sum + (SELECT d FROM diff)
+        WHERE metadata_id = (SELECT id FROM meta) AND abs((SELECT d FROM diff)) > 0.0005
+        RETURNING (SELECT d FROM diff)""").splitlines()
+    if shift:
+        m.log(f"statistics {entity}: 5-minute sums shifted by {float(shift[0]):.3f}")
 
 
 def write_pv_roles(ws):
