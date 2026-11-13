@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Deploys a copy of host/ to martha; run by deploy.ps1 (Windows) as root:
-#   sudo bash ~/martha-deploy/host/deploy.sh <commit> <db:0|1> [setup ...]
+# Deploys a copy of host/ to martha; run as root by deploy.ps1 (Windows, over ssh) or by
+# deploy-local.sh (from a clone on martha itself):
+#   sudo bash <copy>/host/deploy.sh <commit> <db:0|1> [setup ...]
 # 1. installs martha-ha from this copy;
 # 2. backs up the config (martha-ha backup <commit>), and the database too if <db> is 1;
 # 3. runs install.sh --host-only (host files, database schema, services; no apt, no images);
