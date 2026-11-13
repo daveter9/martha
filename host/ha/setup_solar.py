@@ -412,12 +412,39 @@ def views(ids, use_power=None):
             out.append(c)
         return out
 
+    # Batterij (user's request, 2026-11-13): the size and power of a home battery, and how it
+    # would have charged and discharged with the measured surplus and purchase (battery.py:
+    # external statistics per hour, recomputed within 5 minutes after a change). Pink (C27).
+    import battery
+    battery_page = {"type": "sections", "max_columns": 4, "title": "Batterij", "path": "batterij",
+                    "icon": "mdi:home-battery", "sections": [{"type": "grid", "column_span": 4, "cards": [
+                        {**c, "grid_options": {"columns": "full"}} for c in [
+                            {"type": "entities", "entities": [
+                                "input_number.solar_battery_capacity",
+                                "input_number.solar_battery_power"]},
+                            {"type": "markdown", "content":
+                                "Laadt met wat anders naar het net zou gaan en ontlaadt in plaats "
+                                "van inkopen, minuut voor minuut sinds de start. Na een wijziging "
+                                "rekent martha dit binnen 5 minuten opnieuw uit."},
+                            *dashboards.picked("battery", {
+                                "type": "statistics-graph", "title": "Laden en ontladen",
+                                "chart_type": "bar", "stat_types": ["change"],
+                                "entities": [
+                                    {"entity": battery.stat_id("charge"), "name": "Geladen",
+                                     "color": C["battery"]},
+                                    {"entity": battery.stat_id("discharge"), "name": "Ontladen",
+                                     "color": C["battery_discharge"]}]}),
+                            {"type": "statistics-graph", "title": "Lading", "chart_type": "line",
+                             "stat_types": ["mean"], "energy_date_selection": True,
+                             "collection_key": dashboards.COLLECTIONS["battery"],
+                             "entities": [{"entity": battery.stat_id("level"), "name": "Lading",
+                                           "color": C["battery"]}]}]]}]}
     # Omvormer, Investering, Overschot and Contract are not shown (user's request, 2026-11-11);
     # their sensors and helpers stay.
     views = [("Instellingen", "instellingen", "mdi:cog", settings)]
     if not ids:
         return []
-    return ([overview] if overview else []) + [
+    return ([overview] if overview else []) + [battery_page] + [
         {"title": t, "path": p, "icon": i, "cards": clean(c)} for t, p, i, c in views]
 
 
@@ -464,6 +491,13 @@ def main():
     # Fill solar_1m from the start now instead of waiting for the job.
     n = m.psql("SELECT solar_recompute(solar_start(), now())")
     m.log(f"calculated {n} minutes since the start")
+    # The battery on the page Batterij, from the minutes just calculated.
+    import battery
+    ws = m.WebSocket(m.HA_URL, token)
+    try:
+        battery.run(ws, force=True)
+    finally:
+        ws.close()
 
 if __name__ == "__main__":
     try:

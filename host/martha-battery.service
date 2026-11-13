@@ -1,0 +1,9 @@
+[Unit]
+Description=Martha: simulated home battery as statistics in Home Assistant (battery.py)
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/martha/battery.py
+Nice=10

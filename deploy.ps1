@@ -88,7 +88,7 @@ if ($known) {
     Write-Host "    previous deploy $previous; $($changed.Count) file(s) changed in host/"
     $db = [int][bool]($changed | Where-Object { $_ -like 'host/db/*' -or $_ -like 'host/ha/setup_*.py' })
     if ($changed | Where-Object { $_ -eq 'host/ha/setup_p1.py' }) { $picked += 'setup_p1' }
-    if ($changed | Where-Object { $_ -in 'host/ha/setup_solar.py', 'host/db/solar.sql' -or $_ -like 'host/ha/packages/solar*' -or $_ -like 'host/grott/*' }) {
+    if ($changed | Where-Object { $_ -in 'host/ha/setup_solar.py', 'host/ha/battery.py', 'host/db/solar.sql' -or $_ -like 'host/martha-battery.*' -or $_ -like 'host/ha/packages/solar*' -or $_ -like 'host/grott/*' }) {
         $picked += $(if ($inverter) { 'setup_solar_inverter' } else { 'setup_solar' })
     }
     if ($changed | Where-Object { $_ -in 'host/ha/setup_heat.py', 'host/ha/packages/heat.yaml' -or $_ -like 'host/db/heat*' }) { $picked += 'setup_heat' }

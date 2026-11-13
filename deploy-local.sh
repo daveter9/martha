@@ -39,7 +39,7 @@ if [ -n "$previous" ] && g cat-file -e "$previous^{commit}" 2>/dev/null; then
     for f in "${changed[@]}"; do
         case "$f" in host/db/* | host/ha/setup_*.py) db=1 ;; esac
         case "$f" in host/ha/setup_p1.py) p1=1 ;; esac
-        case "$f" in host/ha/setup_solar.py | host/db/solar.sql | host/ha/packages/solar* | host/grott/*) solar=1 ;; esac
+        case "$f" in host/ha/setup_solar.py | host/ha/battery.py | host/martha-battery.* | host/db/solar.sql | host/ha/packages/solar* | host/grott/*) solar=1 ;; esac
         case "$f" in host/ha/setup_heat.py | host/ha/packages/heat.yaml | host/db/heat*) heat=1 ;; esac
         case "$f" in host/ha/dashboards.py | host/ha/setup_thermostat.py | host/ha/www/*) dash=1 ;; esac
     done

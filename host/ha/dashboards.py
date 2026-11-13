@@ -34,6 +34,7 @@ HEADINGS_GAS = "Gasmeter"
 HEADINGS = {
     ("electricity", "gebruik-woning"): "Gebruik woning",
     ("electricity", "zonnepanelen"): "Zonnepanelen",
+    ("electricity", "batterij"): "Batterij",
     ("electricity", "instellingen"): "Instellingen stroom",
     ("heating", "gas"): HEADINGS_GAS,
     ("heating", "berekening"): "Berekening",
@@ -45,10 +46,11 @@ HIDDEN_PANELS = ["home", "energy", "logbook", "history", "media-browser"]
 
 
 # HA's date pickers with their own period (collection) per graph; martha-defaults.js gives
-# each its default period: this week, or today for the power, the use of the house and hot
-# water (user's requests, 2026-11-11 and 2026-11-13).
+# each its default period: this week, or today for the power, the use of the house, hot
+# water and the battery (user's requests, 2026-11-11 and 2026-11-13).
 COLLECTIONS = {"solar": "energy_martha_solar", "power": "energy_martha_power",
-               "use": "energy_martha_use", "gas": "energy_martha_gas", "dhw": "energy_martha_dhw"}
+               "use": "energy_martha_use", "gas": "energy_martha_gas", "dhw": "energy_martha_dhw",
+               "battery": "energy_martha_battery"}
 
 
 def picked(name, graph):
@@ -71,7 +73,8 @@ def heading(title, subtitle=""):
 # cards (host/ha/www/*.js) use the same values.
 COLORS = {"grid": "#9e9e9e", "grid_tariffs": ["#757575", "#bdbdbd"],
           "pv": "#fdd835", "pv_export": "#9e9e9e", "home": "#1e88e5",
-          "gas": "#43a047", "gas_space": "#2e7d32", "gas_dhw": "#81c784"}
+          "gas": "#43a047", "gas_space": "#2e7d32", "gas_dhw": "#81c784",
+          "battery": "#e91e63", "battery_discharge": "#f48fb1"}
 
 
 # The fixed layout of a page with use and costs over time (C25): today first, then ever longer

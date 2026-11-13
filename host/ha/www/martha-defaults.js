@@ -9,6 +9,7 @@ const MARTHA_DEFAULT_PERIODS = {
   energy_martha_use: "today",   // user's request, 2026-11-13
   energy_martha_gas: "this_week",
   energy_martha_dhw: "today",
+  energy_martha_battery: "today",   // user's request, 2026-11-13
 };
 
 for (const [key, preset] of Object.entries(MARTHA_DEFAULT_PERIODS)) {
