@@ -268,8 +268,9 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
      teruglevering van de P1-meter (rol `export_power`), de periodes uit `solar_1d`. Linksboven
      hoe lang de laatste meting van de omvormer geleden is. Onder *Opwek kWh* staat de verdeling: *naar net* (teruglevering) en *naar huis* (eigen gebruik), met *Nu* in kW (verzoek van de gebruiker, 2026-11-11; extra rijen via `split` van `now_table()`);
   2. twee grafieken, elk met een eigen datumkiezer (`dashboards.picked()`, zie *Datumkiezers*
-     hieronder). *Opwek* (standaard deze week): een gestapelde balk met wat naar het net ging
-     (`solar_total_export`) en wat naar het huis (`solar_total_self_use`), per uur bij een dag,
+     hieronder). *Opwek* (standaard deze week): een gestapelde balk met onderaan wat naar het huis ging
+     (`solar_total_self_use`, geel) en daarop wat naar het net (`solar_total_export`, grijs;
+     volgorde op verzoek van de gebruiker, 2026-11-13), per uur bij een dag,
      per dag bij een week of maand, per maand bij een jaar, uit HA's statistieken. HA houdt
      statistieken pas bij vanaf het moment dat een sensor bestaat; daardoor ontbrak de
      teruglevering van de dag waarop die sensor erbij kwam (2026-11-11).
