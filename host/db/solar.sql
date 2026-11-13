@@ -790,8 +790,8 @@ BEGIN
 END $$;
 
 -- The same battery hour by hour, for the graphs on the page Batterij (user's request,
--- 2026-11-13): charged and discharged (kWh) and the charge level (kWh: mean, min and max of
--- the minutes). With the current settings over all data since the start, as if the battery
+-- 2026-11-13): charged and discharged (kWh), the charge level (kWh: mean, min and max of
+-- the minutes), and what would still come from and go to the grid with the battery. With the current settings over all data since the start, as if the battery
 -- had always been there; only whole hours. host/ha/battery.py recomputes it and puts it in
 -- HA as external statistics.
 CREATE TABLE IF NOT EXISTS solar_battery_1h (
@@ -802,6 +802,8 @@ CREATE TABLE IF NOT EXISTS solar_battery_1h (
     level_min   double precision NOT NULL,
     level_max   double precision NOT NULL
 );
+ALTER TABLE solar_battery_1h ADD COLUMN IF NOT EXISTS import_after double precision;
+ALTER TABLE solar_battery_1h ADD COLUMN IF NOT EXISTS export_after double precision;
 
 CREATE OR REPLACE FUNCTION solar_battery_recompute() RETURNS integer
 LANGUAGE plpgsql AS $$
@@ -817,6 +819,7 @@ DECLARE
     n     integer := 0;
     a_c double precision; a_d double precision; a_sum double precision;
     a_min double precision; a_max double precision; a_n integer;
+    a_in double precision; a_out double precision;
     rec   record;
 BEGIN
     DELETE FROM solar_battery_1h;
@@ -829,21 +832,27 @@ BEGIN
     LOOP
         IF h IS DISTINCT FROM date_trunc('hour', rec.minute) THEN
             IF h IS NOT NULL THEN
-                INSERT INTO solar_battery_1h VALUES (h, a_c, a_d, a_sum / a_n, a_min, a_max);
+                INSERT INTO solar_battery_1h (hour, charged, discharged, level_mean, level_min,
+                                              level_max, import_after, export_after)
+                VALUES (h, a_c, a_d, a_sum / a_n, a_min, a_max, a_in, a_out);
                 n := n + 1;
             END IF;
             h := date_trunc('hour', rec.minute);
             a_c := 0; a_d := 0; a_sum := 0; a_n := 0; a_min := soc; a_max := soc;
+            a_in := 0; a_out := 0;
         END IF;
         c := least(rec.export_kwh, step, (cap - soc) / eta);
         soc := soc + c * eta;
         d := least(rec.import_kwh, step, soc * eta);
         soc := soc - d / eta;
         a_c := a_c + c; a_d := a_d + d; a_sum := a_sum + soc; a_n := a_n + 1;
+        a_in := a_in + rec.import_kwh - d; a_out := a_out + rec.export_kwh - c;
         a_min := least(a_min, soc); a_max := greatest(a_max, soc);
     END LOOP;
     IF h IS NOT NULL THEN
-        INSERT INTO solar_battery_1h VALUES (h, a_c, a_d, a_sum / a_n, a_min, a_max);
+        INSERT INTO solar_battery_1h (hour, charged, discharged, level_mean, level_min,
+                                      level_max, import_after, export_after)
+        VALUES (h, a_c, a_d, a_sum / a_n, a_min, a_max, a_in, a_out);
         n := n + 1;
     END IF;
     RETURN n;

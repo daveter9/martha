@@ -10,6 +10,8 @@ solar_battery_1h. This script puts them in HA (recorder/import_statistics):
   martha:battery_charge     kWh charged (sum)
   martha:battery_discharge  kWh discharged (sum)
   martha:battery_level      charge level in kWh (mean, min, max)
+  martha:battery_grid_import  kWh still from the grid with the battery (sum)
+  martha:battery_grid_export  kWh still to the grid with the battery (sum)
 martha-battery.service runs it with --watch: every 5 seconds it checks whether a setting
 changed or a new hour started (state in /var/lib/martha/battery.state), and only then
 recomputes (under a second), so a change of a helper shows at once (user's request,
@@ -33,7 +35,10 @@ STATS = {
     "charge": ("Batterij geladen", "kWh"),
     "discharge": ("Batterij ontladen", "kWh"),
     "level": ("Batterij lading", "kWh"),
+    "grid_import": ("Met batterij uit het net", "kWh"),
+    "grid_export": ("Met batterij naar het net", "kWh"),
 }
+SUMS = ("charge", "discharge", "grid_import", "grid_export")
 
 
 def stat_id(key):
@@ -49,28 +54,30 @@ def key_now():
 
 def import_statistics(ws):
     n = m.psql("SELECT solar_battery_recompute()").strip()
-    rows = m.psql("SELECT extract(epoch FROM hour)::bigint, charged, discharged, level_mean, "
-                  "level_min, level_max FROM solar_battery_1h ORDER BY hour")
-    charge, discharge, level = [], [], []
-    sum_c = sum_d = 0.0
+    rows = m.psql("SELECT extract(epoch FROM hour)::bigint, charged, discharged, "
+                  "coalesce(import_after, 0), coalesce(export_after, 0), level_mean, level_min, "
+                  "level_max FROM solar_battery_1h ORDER BY hour")
+    series = {k: [] for k in STATS}
+    sums = dict.fromkeys(SUMS, 0.0)
     for line in rows.splitlines():
-        t, c, d, mean, lo, hi = line.split("|")
+        t, *vals = line.split("|")
         start = datetime.datetime.fromtimestamp(int(t), datetime.timezone.utc).isoformat()
-        sum_c += float(c)
-        sum_d += float(d)
-        charge.append({"start": start, "state": round(sum_c, 4), "sum": round(sum_c, 4)})
-        discharge.append({"start": start, "state": round(sum_d, 4), "sum": round(sum_d, 4)})
-        level.append({"start": start, "mean": round(float(mean), 4),
-                      "min": round(float(lo), 4), "max": round(float(hi), 4)})
-    for key, stats in (("charge", charge), ("discharge", discharge), ("level", level)):
+        for k, v in zip(SUMS, vals[:4]):
+            sums[k] += float(v)
+            series[k].append({"start": start, "state": round(sums[k], 4), "sum": round(sums[k], 4)})
+        mean, lo, hi = (float(v) for v in vals[4:])
+        series["level"].append({"start": start, "mean": round(mean, 4), "min": round(lo, 4),
+                                "max": round(hi, 4)})
+    for key, stats in series.items():
         if not stats:
             continue
         name, unit = STATS[key]
-        is_sum = key != "level"
+        is_sum = key in SUMS
         ws.call("recorder/import_statistics", stats=stats, metadata={
             "statistic_id": stat_id(key), "source": SOURCE, "name": name,
             "has_mean": not is_sum, "mean_type": 0 if is_sum else 1, "has_sum": is_sum,
             "unit_of_measurement": unit, "unit_class": "energy"})
+    sum_c, sum_d = sums["charge"], sums["discharge"]
     m.log(f"battery: {n} hours simulated, {sum_c:.1f} kWh charged, {sum_d:.1f} kWh discharged")
 
 
