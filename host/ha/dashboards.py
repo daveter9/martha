@@ -70,7 +70,7 @@ def heading(title, subtitle=""):
 # of the grid, pv to the grid and to the house, gas for heating and for hot water. Our own
 # cards (host/ha/www/*.js) use the same values.
 COLORS = {"grid": "#9e9e9e", "grid_tariffs": ["#757575", "#bdbdbd"],
-          "pv": "#fdd835", "pv_export": "#64b5f6", "home": "#1e88e5",
+          "pv": "#fdd835", "pv_export": "#9e9e9e", "home": "#1e88e5",
           "gas": "#43a047", "gas_space": "#2e7d32", "gas_dhw": "#81c784"}
 
 
@@ -150,7 +150,8 @@ def collect(ws, token):
         p1_ids = setup_p1.by_key(ws, entry)
         # Gebruik woning shows the use of the house, grid plus solar, when the panels are there.
         p1 = setup_p1.views(p1_ids, use_split=[(solar.get("solar_total_import"), "Net"),
-                                               (solar.get("solar_total_self_use"), "PV")])
+                                               (solar.get("solar_total_self_use"), "PV")],
+                              use_power=heat.get("heat_home_elec_power"))
         out["electricity"] += p1["electricity"]
         out["heating"] += p1["gas"]
 

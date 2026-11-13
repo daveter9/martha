@@ -138,7 +138,7 @@ NAMES = {
 }
 
 
-def views(ids, use_split=()):
+def views(ids, use_split=(), use_power=None):
     """The P1 pages: Gebruik woning for the dashboard Elektriciteit, Gas for Verwarming. Only
     cards for sensors this meter actually has. 'use_split' are the use of the house from the
     grid and from the panels (solar_total_import, solar_total_self_use)."""
@@ -169,7 +169,15 @@ def views(ids, use_split=()):
             "icon": "mdi:home-lightning-bolt", "sections": [{"type": "grid", "column_span": 4, "cards": [
                 {**c, "grid_options": {"columns": "full"}} for c in dashboards.picked("use", {
                     "type": "statistics-graph", "title": "Gebruik", "entities": use,
-                    "stat_types": ["change"], "chart_type": "bar-stack"})]}]}
+                    "stat_types": ["change"], "chart_type": "bar-stack"})] + ([
+                # Under it the gross use as a power line (user's request, 2026-11-13), on the
+                # same date picker (heat_home_elec_power, W).
+                {"type": "statistics-graph", "title": "Vermogen", "chart_type": "line",
+                 "entities": [{"entity": use_power, "name": "Gebruik",
+                               "color": dashboards.COLORS["home"]}],
+                 "stat_types": ["mean"], "energy_date_selection": True,
+                 "collection_key": dashboards.COLLECTIONS["use"],
+                 "grid_options": {"columns": "full"}}] if use_power else [])}]}
     gas_page = {"type": "sections", "max_columns": 4, "title": "Gas", "path": "gas",
                 "icon": "mdi:meter-gas", "sections": [{"type": "grid", "column_span": 4, "cards": [
                     {**c, "grid_options": {"columns": "full"}} for c in dashboards.picked("gas", {
