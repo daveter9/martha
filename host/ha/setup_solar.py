@@ -325,8 +325,9 @@ def sql_entities(ws):
             and str(e.get("unique_id", "")).startswith("solar_")}
 
 
-def views(ids):
-    """The solar views on the dashboard Elektriciteit (host/ha/dashboards.py)."""
+def views(ids, use_power=None):
+    """The solar views on the dashboard Elektriciteit (host/ha/dashboards.py). use_power: the
+    gross use of the house in W (heat_home_elec_power), for the graph Vermogen."""
     def e(uid):
         return ids.get(uid)
 
@@ -364,7 +365,9 @@ def views(ids):
     if e("solar_growatt_power"):
         cards += dashboards.picked("power", {
             "type": "statistics-graph", "title": "Vermogen", "chart_type": "line",
-            "entities": [{"entity": e("solar_growatt_power"), "name": "Opwek", "color": C["pv"]}],
+            "entities": [{"entity": e("solar_growatt_power"), "name": "Opwek", "color": C["pv"]}]
+            # The gross use of the house as a blue line (user's request, 2026-11-13).
+            + ([{"entity": use_power, "name": "Gebruik", "color": C["home"]}] if use_power else []),
             "stat_types": ["mean"]})
     # At the bottom a short summary since the panels deliver (user's request, 2026-11-11):
     # nothing went to the grid before 2026-11-11, so the totals since the start date are the

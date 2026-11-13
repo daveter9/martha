@@ -265,6 +265,17 @@ sql:
     # Import plus the solar power used in the house (heat_home).
     query: SELECT round(elec_now::numeric, 2) AS v FROM heat_home() LIMIT 1;
 
+  - name: Stroomverbruik vermogen
+    unique_id: heat_home_elec_power
+    icon: mdi:home-lightning-bolt
+    unit_of_measurement: W
+    device_class: power
+    state_class: measurement
+    column: v
+    # The same in W with statistics, as the blue line next to the generation in Vermogen on
+    # Zonnepanelen (user's request, 2026-11-13); W like the inverter, so one axis.
+    query: SELECT round((elec_now * 1000)::numeric) AS v FROM heat_home() LIMIT 1;
+
   - name: Stroomverbruik vandaag
     unique_id: heat_home_elec_today
     icon: mdi:flash

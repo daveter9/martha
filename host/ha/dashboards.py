@@ -154,7 +154,7 @@ def collect(ws, token):
         out["electricity"] += p1["electricity"]
         out["heating"] += p1["gas"]
 
-    out["electricity"] += setup_solar.views(solar)
+    out["electricity"] += setup_solar.views(solar, use_power=heat.get("heat_home_elec_power"))
     if rows:
         h = setup_heat.views(heat, rows, p1_ids.get("gas_meter_reading"))
         out["heating"] += h["heating"]
