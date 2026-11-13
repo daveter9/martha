@@ -278,7 +278,9 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
      tellers opnieuw, met de som uit `solar_1m` (`recorder/import_statistics`). Bij uren die HA
      al had, blijft HA's eigen `state` staan, zodat HA daarna verder telt. *Vermogen*
      (standaard vandaag): het vermogen van de omvormer, uit de 5-minutenstatistieken (zo lang
-     bewaard als de recorder zijn states bewaart), met daarbij het bruto gebruik van het huis
+     bewaard als de recorder zijn states bewaart; **altijd per 5 minuten**, ook als de datumkiezer
+     anders zou kiezen: `period: 5minute` gaat in HA 2026.9 vóór de periode van de kiezer, verzoek
+     van de gebruiker, 2026-11-13), met daarbij het bruto gebruik van het huis
      als blauwe lijn (verzoek van de gebruiker, 2026-11-13): de SQL-sensor
      `heat_home_elec_power`, hetzelfde als *Stroomverbruik nu* (`elec_now` van `heat_home()`)
      maar in W en met statistieken, zodat beide lijnen één as delen. De lijn begint op
@@ -295,8 +297,12 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   Daaronder kort het **beleid** (verzoek van de gebruiker, 2026-11-13): opladen bij een overschot
   van de opwek, ontladen als het huis anders uit het net gebruikt; niet laden uit of ontladen
   naar het net.
-  De grafieken: *Laden en ontladen* (staven, per uur bij een dag) met een eigen datumkiezer
-  (standaard vandaag) en *Lading* (lijn, kWh) op dezelfde kiezer, in roze (C27).
+  De grafieken, op één datumkiezer (standaard vandaag; verzoek van de gebruiker, 2026-11-13):
+  *Gebruik met batterij*, zoals *Gebruik* op Gebruik woning, gestapeld *PV*, *Batterij ontladen*
+  (lichtroze) en *Net*; daaronder *Opwek met batterij*, zoals *Opwek*, gestapeld *Naar het huis*,
+  *Batterij opladen* (roze) en *Naar het net*; en *Lading* (lijn, kWh). *Net* en *Naar het net*
+  zijn daar wat met de batterij nog uit of naar het net zou gaan (`import_after`, `export_after`
+  in `solar_battery_1h`).
   - **Simulatie** (`solar_battery_recompute()` in `solar.sql`): zoals
     `solar_simulate_battery()` minuut voor minuut over `solar_1m` sinds de start: laden met wat
     anders naar het net gaat, ontladen in plaats van inkopen, begrensd door vermogen en
@@ -306,8 +312,8 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
     dus laadt de batterij daar niet.
   - **In HA als externe statistieken** (keuze van de gebruiker, 2026-11-13; geen eigen kaart):
     `host/ha/battery.py` zet de uren met `recorder/import_statistics` in HA als
-    `martha:battery_charge`, `martha:battery_discharge` (som) en `martha:battery_level`
-    (gemiddelde). **Meteen na een wijziging** (verzoek van de gebruiker, 2026-11-13; eerst een
+    `martha:battery_charge`, `martha:battery_discharge`, `martha:battery_grid_import`,
+    `martha:battery_grid_export` (som) en `martha:battery_level` (gemiddelde). **Meteen na een wijziging** (verzoek van de gebruiker, 2026-11-13; eerst een
     timer van 5 minuten): de dienst `martha-battery.service` (`battery.py --watch`) kijkt elke
     5 seconden of een instelling, de start of het uur veranderde (`/var/lib/martha/battery.state`)
     en rekent dan opnieuw (minder dan een seconde). De trigger `solar_capture` zet een gewijzigde
@@ -319,8 +325,8 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   laatst gekozen periode per collectie in `localStorage` (`energy-default-period-_<key>`) en
   kent geen instelling voor een standaardperiode. Daarom zet de eigen resource
   `host/ha/www/martha-defaults.js` bij elke keer dat de frontend laadt de standaard: deze week
-  voor *Gasverbruik*, vandaag voor *Opwek*, *Gebruik*, *Vermogen*, *Tapwater per uur* en
-  *Laden en ontladen*. Dat
+  voor *Gasverbruik*, vandaag voor *Opwek*, *Gebruik*, *Vermogen*, *Tapwater per uur* en de
+  batterij. Dat
   hangt af van hoe HA's frontend die sleutel leest (gecontroleerd in 2026.9); werkt het na een
   update niet meer, dan beginnen de kiezers weer op vandaag.
 
