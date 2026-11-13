@@ -477,16 +477,28 @@ def views(ids, use_power=None):
                                 "opnieuw uit; herlaad de pagina om het te zien."},
                             # At the very bottom the saving since the start (user's request,
                             # 2026-11-13): kWh from the battery instead of the grid, and
-                            # what it would have cost from the grid.
+                            # what it would have cost from the grid; in total, per day on
+                            # average, and that per day times 365 for a year.
                             *([{"type": "markdown", "content":
                                 "**Besparing sinds 11-11-2026**\n\n<table>"
-                                f'<tr><td>Uit de batterij in plaats van het net</td><td align="right">'
-                                f'{dashboards.number(e("solar_battery_from_battery"))} kWh</td></tr>'
-                                f'<tr><td>Wat dat uit het net had gekost</td><td align="right">'
-                                f'{dashboards.number(e("solar_battery_from_battery_value"))} €</td></tr>'
-                                "</table>"}]
-                              if e("solar_battery_from_battery")
-                              and e("solar_battery_from_battery_value") else [])]]}]}
+                                '<tr><th></th><th align="right">Totaal</th>'
+                                '<th align="right">Per dag</th><th align="right">Per jaar</th></tr>'
+                                + "".join(
+                                    f'<tr><td>{label}</td>'
+                                    f'<td align="right">{dashboards.number(e(key))} {unit}</td>'
+                                    f'<td align="right">{dashboards.number(e(key + "_day"))} {unit}</td>'
+                                    f'<td align="right">{dashboards.number(e(key + "_day"), 365)} {unit}</td></tr>'
+                                    for label, key, unit in (
+                                        ("Uit de batterij in plaats van het net",
+                                         "solar_battery_from_battery", "kWh"),
+                                        ("Wat dat uit het net had gekost",
+                                         "solar_battery_from_battery_value", "€")))
+                                + "</table>\n\nPer jaar is het gemiddelde per dag keer 365; "
+                                "dat volgt de seizoenen niet."}]
+                              if all(e(k) for k in (
+                                  "solar_battery_from_battery", "solar_battery_from_battery_value",
+                                  "solar_battery_from_battery_day",
+                                  "solar_battery_from_battery_value_day")) else [])]]}]}
     # Omvormer, Investering, Overschot and Contract are not shown (user's request, 2026-11-11);
     # their sensors and helpers stay.
     views = [("Instellingen", "instellingen", "mdi:cog", settings)]

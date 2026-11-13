@@ -415,11 +415,13 @@ def value(entity):
             "{%% else %%}{{ v }} {{ u }}{%% endif %%}") % {"e": entity}
 
 
-def number(entity):
-    """Jinja for a value without its unit: two decimals with a decimal comma, or '–'."""
+def number(entity, factor=1):
+    """Jinja for a value (times 'factor') without its unit: two decimals with a decimal comma,
+    or '–'."""
+    times = f" * {factor}" if factor != 1 else ""
     return ("{%% set v = states('%(e)s') %%}"
-            "{%% if v | is_number %%}{{ ('%%.2f' %% (v | float)) | replace('.', ',') }}"
-            "{%% else %%}–{%% endif %%}") % {"e": entity}
+            "{%% if v | is_number %%}{{ ('%%.2f' %% ((v | float)%(t)s)) | replace('.', ',') }}"
+            "{%% else %%}–{%% endif %%}") % {"e": entity, "t": times}
 
 
 def number_sum(*entities):
