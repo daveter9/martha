@@ -276,7 +276,11 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
      teruglevering van de dag waarop die sensor erbij kwam (2026-11-11).
      `setup_solar.backfill_statistics()` schrijft daarom bij elke run elk afgelopen uur van deze
      tellers opnieuw, met de som uit `solar_1m` (`recorder/import_statistics`). Bij uren die HA
-     al had, blijft HA's eigen `state` staan, zodat HA daarna verder telt. *Vermogen*
+     al had, blijft HA's eigen `state` staan, zodat HA daarna verder telt. HA telt de
+     5-minutensommen door vanaf zijn eigen laatste som en neemt het lopende uur daaruit; daardoor
+     stond er in *Gebruik* op Gebruik woning -127 kWh in het lopende uur (2026-11-13).
+     `align_short_term()` verschuift daarom na elke backfill de 5-minutensommen met het verschil
+     met de uursom van het laatste uur. *Vermogen*
      (standaard vandaag): het vermogen van de omvormer, uit de 5-minutenstatistieken (zo lang
      bewaard als de recorder zijn states bewaart; **altijd per 5 minuten**, ook als de datumkiezer
      anders zou kiezen: `period: 5minute` gaat in HA 2026.9 vóór de periode van de kiezer, verzoek
