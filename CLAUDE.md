@@ -14,7 +14,7 @@
   een fout de config terug. Over `ssh david@martha.local` (key-login). sudo vraagt een
   wachtwoord; dat komt nooit in de repo.
   Draait Claude op martha zelf (clone in `/home/david/martha`), dan deployt die met
-  `deploy-local.sh`: eerst `sudo -S -v` met het wachtwoord uit de sessie, dan het script.
+  `deploy-local.sh`, met het sudo-wachtwoord uit de sessie op stdin.
   Pushen kan daar niet (geen GitHub-toegang, keuze van de gebruiker): commit, deploy en meld
   welke commits de gebruiker nog vanaf Windows moet pushen.
 - **Taal.** Overleg en documentatie in het Nederlands; code en commentaar in scripts in het Engels.

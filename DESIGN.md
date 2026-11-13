@@ -360,7 +360,8 @@ alleen productie.
   keuze van scripts als `deploy.ps1`, maar in plaats van `scp` pakt het
   `host/` van de commit uit met `git archive` naar een tijdelijke map (nooit de werkkopie), en
   draait daar `host/deploy.sh` met sudo. Het sudo-wachtwoord komt niet in de repo of in een
-  bestand: Claude krijgt het in de sessie en zet het vooraf met `sudo -S -v`. Martha heeft
+  bestand: Claude krijgt het in de sessie en geeft het op stdin aan het script, dat zonder
+  terminal `sudo -S` gebruikt (de cache van `sudo -v` geldt per terminal). Martha heeft
   **geen push-toegang** tot GitHub (keuze van de gebruiker, 2026-11-13): het script weigert
   alleen niet-gecommitte wijzigingen en deployt ook commits die nog niet gepusht zijn (met een
   melding). De gebruiker haalt ze later op Windows op uit de clone op martha
