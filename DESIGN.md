@@ -268,7 +268,7 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
      teruglevering van de P1-meter (rol `export_power`), de periodes uit `solar_1d`. Linksboven
      hoe lang de laatste meting van de omvormer geleden is. Onder *Opwek kWh* staat de verdeling: *naar net* (teruglevering) en *naar huis* (eigen gebruik), met *Nu* in kW (verzoek van de gebruiker, 2026-11-11; extra rijen via `split` van `now_table()`);
   2. twee grafieken, elk met een eigen datumkiezer (`dashboards.picked()`, zie *Datumkiezers*
-     hieronder). *Opwek* (standaard deze week): een gestapelde balk met onderaan wat naar het huis ging
+     hieronder). *Opwek* (standaard vandaag; verzoek van de gebruiker, 2026-11-13): een gestapelde balk met onderaan wat naar het huis ging
      (`solar_total_self_use`, geel) en daarop wat naar het net (`solar_total_export`, grijs;
      volgorde op verzoek van de gebruiker, 2026-11-13), per uur bij een dag,
      per dag bij een week of maand, per maand bij een jaar, uit HA's statistieken. HA houdt
@@ -289,13 +289,13 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
      die minuut, `solar_total_saving_self`). Vóór 2026-11-11 is er niets teruggeleverd, dus de
      totalen sinds de startdatum zijn de totalen sinds die dag.
 - **De pagina Batterij** (verzoek van de gebruiker, 2026-11-13): een thuisbatterij doorrekenen op
-  de gemeten data. Bovenaan de capaciteit (kWh) en het laad- en ontlaadvermogen (kW), de
+  de gemeten data. Bovenaan de grafieken, daaronder de instellingen en het beleid. De instellingen: de capaciteit (kWh) en het laad- en ontlaadvermogen (kW), de
   bestaande helpers `input_number.solar_battery_capacity` en `_power`; het rendement
   (`_battery_efficiency`, standaard 90% heen en terug) telt mee maar staat niet op de pagina.
   Daaronder kort het **beleid** (verzoek van de gebruiker, 2026-11-13): opladen bij een overschot
   van de opwek, ontladen als het huis anders uit het net gebruikt; niet laden uit of ontladen
   naar het net.
-  Daaronder *Laden en ontladen* (staven, per uur bij een dag) met een eigen datumkiezer
+  De grafieken: *Laden en ontladen* (staven, per uur bij een dag) met een eigen datumkiezer
   (standaard vandaag) en *Lading* (lijn, kWh) op dezelfde kiezer, in roze (C27).
   - **Simulatie** (`solar_battery_recompute()` in `solar.sql`): zoals
     `solar_simulate_battery()` minuut voor minuut over `solar_1m` sinds de start: laden met wat
@@ -317,7 +317,7 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   laatst gekozen periode per collectie in `localStorage` (`energy-default-period-_<key>`) en
   kent geen instelling voor een standaardperiode. Daarom zet de eigen resource
   `host/ha/www/martha-defaults.js` bij elke keer dat de frontend laadt de standaard: deze week
-  voor *Opwek* en *Gasverbruik*, vandaag voor *Gebruik*, *Vermogen*, *Tapwater per uur* en
+  voor *Gasverbruik*, vandaag voor *Opwek*, *Gebruik*, *Vermogen*, *Tapwater per uur* en
   *Laden en ontladen*. Dat
   hangt af van hoe HA's frontend die sleutel leest (gecontroleerd in 2026.9); werkt het na een
   update niet meer, dan beginnen de kiezers weer op vandaag.
