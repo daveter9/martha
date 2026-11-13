@@ -421,6 +421,21 @@ def views(ids, use_power=None):
     battery_page = {"type": "sections", "max_columns": 4, "title": "Batterij", "path": "batterij",
                     "icon": "mdi:home-battery", "sections": [{"type": "grid", "column_span": 4, "cards": [
                         {**c, "grid_options": {"columns": "full"}} for c in [
+                            # Graphs first, then the settings and the policy (user's
+                            # request, 2026-11-13).
+                            *dashboards.picked("battery", {
+                                "type": "statistics-graph", "title": "Laden en ontladen",
+                                "chart_type": "bar", "stat_types": ["change"],
+                                "entities": [
+                                    {"entity": battery.stat_id("charge"), "name": "Geladen",
+                                     "color": C["battery"]},
+                                    {"entity": battery.stat_id("discharge"), "name": "Ontladen",
+                                     "color": C["battery_discharge"]}]}),
+                            {"type": "statistics-graph", "title": "Lading", "chart_type": "line",
+                             "stat_types": ["mean"], "energy_date_selection": True,
+                             "collection_key": dashboards.COLLECTIONS["battery"],
+                             "entities": [{"entity": battery.stat_id("level"), "name": "Lading",
+                                           "color": C["battery"]}]},
                             {"type": "entities", "entities": [
                                 "input_number.solar_battery_capacity",
                                 "input_number.solar_battery_power"]},
@@ -438,20 +453,7 @@ def views(ids, use_power=None):
                                 "niet ontladen naar het net.\n\n"
                                 "Gerekend per minuut op de metingen sinds de start, met de "
                                 "instellingen van nu. Na een wijziging staat het binnen 5 "
-                                "minuten in de grafieken."},
-                            *dashboards.picked("battery", {
-                                "type": "statistics-graph", "title": "Laden en ontladen",
-                                "chart_type": "bar", "stat_types": ["change"],
-                                "entities": [
-                                    {"entity": battery.stat_id("charge"), "name": "Geladen",
-                                     "color": C["battery"]},
-                                    {"entity": battery.stat_id("discharge"), "name": "Ontladen",
-                                     "color": C["battery_discharge"]}]}),
-                            {"type": "statistics-graph", "title": "Lading", "chart_type": "line",
-                             "stat_types": ["mean"], "energy_date_selection": True,
-                             "collection_key": dashboards.COLLECTIONS["battery"],
-                             "entities": [{"entity": battery.stat_id("level"), "name": "Lading",
-                                           "color": C["battery"]}]}]]}]}
+                                "minuten in de grafieken."}]]}]}
     # Omvormer, Investering, Overschot and Contract are not shown (user's request, 2026-11-11);
     # their sensors and helpers stay.
     views = [("Instellingen", "instellingen", "mdi:cog", settings)]

@@ -4,7 +4,7 @@
 // (user's request, 2026-11-11). The collection keys are those in host/ha/dashboards.py
 // (COLLECTIONS); the values are HA's presets.
 const MARTHA_DEFAULT_PERIODS = {
-  energy_martha_solar: "this_week",
+  energy_martha_solar: "today",   // user's request, 2026-11-13
   energy_martha_power: "today",
   energy_martha_use: "today",   // user's request, 2026-11-13
   energy_martha_gas: "this_week",
