@@ -307,10 +307,12 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   - **In HA als externe statistieken** (keuze van de gebruiker, 2026-11-13; geen eigen kaart):
     `host/ha/battery.py` zet de uren met `recorder/import_statistics` in HA als
     `martha:battery_charge`, `martha:battery_discharge` (som) en `martha:battery_level`
-    (gemiddelde). `martha-battery.timer` draait het elke 5 minuten, maar het rekent alleen als
-    een instelling, de start of het uur veranderde (`/var/lib/martha/battery.state`);
-    `setup_solar.py` draait het altijd aan het eind. Een gewijzigde instelling staat dus binnen
-    5 minuten in de grafieken.
+    (gemiddelde). **Meteen na een wijziging** (verzoek van de gebruiker, 2026-11-13; eerst een
+    timer van 5 minuten): de dienst `martha-battery.service` (`battery.py --watch`) kijkt elke
+    5 seconden of een instelling, de start of het uur veranderde (`/var/lib/martha/battery.state`)
+    en rekent dan opnieuw (minder dan een seconde). De trigger `solar_capture` zet een gewijzigde
+    helper direct in `solar_setting`. HA ververst een open grafiek niet vanzelf: herladen.
+    `setup_solar.py` draait het altijd aan het eind.
 - **Datumkiezers** (verzoek van de gebruiker, 2026-11-11): HA's `energy-date-selection` met
   knoppen voor dag, week, maand en jaar en pijlen om te bladeren; elke grafiek heeft een eigen
   kiezer met een eigen `collection_key` (`COLLECTIONS` in `dashboards.py`). HA onthoudt de
