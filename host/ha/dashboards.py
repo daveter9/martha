@@ -70,7 +70,7 @@ def heading(title, subtitle=""):
 # of the grid, pv to the grid and to the house, gas for heating and for hot water. Our own
 # cards (host/ha/www/*.js) use the same values.
 COLORS = {"grid": "#9e9e9e", "grid_tariffs": ["#757575", "#bdbdbd"],
-          "pv": "#fdd835", "pv_export": "#f9a825", "home": "#1e88e5",
+          "pv": "#fdd835", "pv_export": "#64b5f6", "home": "#1e88e5",
           "gas": "#43a047", "gas_space": "#2e7d32", "gas_dhw": "#81c784"}
 
 

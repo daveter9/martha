@@ -49,7 +49,7 @@ class MarthaPowerFlow extends HTMLElement {
     const left = [{ id: "grid", name: "Net", value: grid, color: "#9e9e9e" }];
     if (hasSolar) left.push({ id: "solar", name: "Zonnepanelen", value: solar, min: guess, color: "#fdd835" });
     const right = [{ id: "home", name: "Woning", value: home, min: guess, color: "#1e88e5" }];
-    if (hasSolar) right.push({ id: "return", name: "Teruglevering", value: toGrid, color: "#f9a825" });
+    if (hasSolar) right.push({ id: "return", name: "Teruglevering", value: toGrid, color: "#64b5f6" });
     const links = [{ from: "grid", to: "home", value: grid }];
     if (hasSolar) {
       links.push({ from: "solar", to: "home", value: solarHome });
