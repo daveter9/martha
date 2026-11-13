@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Deploys the committed and pushed state of host/ from a clone on martha itself; the Linux
-# counterpart of deploy.ps1 (same checks, same choice of setup scripts, same host/deploy.sh).
+# Deploys the committed state of host/ from a clone on martha itself; the Linux counterpart of
+# deploy.ps1 (same choice of setup scripts, same host/deploy.sh). Unlike deploy.ps1 it also
+# deploys commits that are not on GitHub yet (user's choice, 2026-11-13: martha has no push
+# access); they are pushed later from Windows.
 #   bash deploy-local.sh [setup ...|none]
 # Setup steps given replace the ones picked from the diff: setup_p1, setup_solar,
 # setup_solar_inverter, setup_heat, dashboards, or none.
@@ -14,12 +16,12 @@ step() { printf '\033[36m==> %s\033[0m\n' "$*"; }
 die() { echo "ERROR: $*" >&2; exit 1; }
 g() { git -C "$REPO" "$@"; }
 
-# --- 1. Only what is committed and pushed ------------------------------------------------
+# --- 1. Only what is committed ------------------------------------------------
 step 'Check the repository'
 [ -z "$(g status --porcelain)" ] || die 'uncommitted changes; commit and push first'
 branch="$(g rev-parse --abbrev-ref HEAD)"
-g fetch --quiet origin
-[ -z "$(g rev-list "origin/$branch..HEAD")" ] || die "HEAD has commits that are not on origin/$branch; push first"
+unpushed="$(g rev-list --count "origin/$branch..HEAD")"
+[ "$unpushed" = 0 ] || echo "    note: $unpushed commit(s) not on origin/$branch (last fetch); push them from Windows"
 commit="$(g rev-parse --short=10 HEAD)"
 echo "    commit $commit ($(g log -1 --format=%s))"
 
