@@ -159,8 +159,10 @@ def views(ids, use_split=()):
     # 2026-11-11); without the panels the tariffs.
     split = [e for e, _ in use_split if e]
     # Fixed colours in all graphs (user's request, 2026-11-13): grid grey, pv yellow, gas green.
-    use = ([{"entity": use_split[0][0], "name": "Net", "color": dashboards.COLORS["grid"]},
-            {"entity": use_split[1][0], "name": "PV", "color": dashboards.COLORS["pv"]}]
+    # PV first, so it is the bottom of the stack and first in the legend (user's request,
+    # 2026-11-13).
+    use = ([{"entity": use_split[1][0], "name": "PV", "color": dashboards.COLORS["pv"]},
+            {"entity": use_split[0][0], "name": "Net", "color": dashboards.COLORS["grid"]}]
            if len(split) == 2 else
            ents(used, dashboards.COLORS["grid_tariffs"]))
     home = {"type": "sections", "max_columns": 4, "title": "Gebruik woning", "path": "gebruik-woning",
