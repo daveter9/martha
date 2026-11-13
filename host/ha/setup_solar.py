@@ -370,7 +370,10 @@ def views(ids, use_power=None):
             "entities": [{"entity": e("solar_growatt_power"), "name": "Opwek", "color": C["pv"]}]
             # The gross use of the house as a blue line (user's request, 2026-11-13).
             + ([{"entity": use_power, "name": "Gebruik", "color": C["home"]}] if use_power else []),
-            "stat_types": ["mean"]})
+            # Always per 5 minutes, whatever the date picker chose (user's request,
+            # 2026-11-13: per hour was too smooth). HA keeps 5-minute statistics only as long
+            # as the recorder keeps its states, so older ranges stay empty.
+            "stat_types": ["mean"], "period": "5minute"})
     # At the bottom a short summary since the panels deliver (user's request, 2026-11-11):
     # nothing went to the grid before 2026-11-11, so the totals since the start date are the
     # totals since then. Generation = to the grid + to the house; saving = to the house x the
@@ -423,14 +426,31 @@ def views(ids, use_power=None):
                         {**c, "grid_options": {"columns": "full"}} for c in [
                             # Graphs first, then the settings and the policy (user's
                             # request, 2026-11-13).
+                            # As Gebruik on Gebruik woning, with the battery discharge
+                            # as a third colour; under it as Opwek, with the battery
+                            # charge (user's request, 2026-11-13). Grid = what would
+                            # still come from or go to the grid with the battery.
                             *dashboards.picked("battery", {
-                                "type": "statistics-graph", "title": "Laden en ontladen",
-                                "chart_type": "bar", "stat_types": ["change"],
-                                "entities": [
-                                    {"entity": battery.stat_id("charge"), "name": "Geladen",
-                                     "color": C["battery"]},
-                                    {"entity": battery.stat_id("discharge"), "name": "Ontladen",
-                                     "color": C["battery_discharge"]}]}),
+                                "type": "statistics-graph", "title": "Gebruik met batterij",
+                                "chart_type": "bar-stack", "stat_types": ["change"],
+                                "entities": [x for x in (
+                                    {"entity": e("solar_total_self_use"), "name": "PV",
+                                     "color": C["pv"]},
+                                    {"entity": battery.stat_id("discharge"),
+                                     "name": "Batterij ontladen", "color": C["battery_discharge"]},
+                                    {"entity": battery.stat_id("grid_import"), "name": "Net",
+                                     "color": C["grid"]}) if x["entity"]]}),
+                            {"type": "statistics-graph", "title": "Opwek met batterij",
+                             "chart_type": "bar-stack", "stat_types": ["change"],
+                             "energy_date_selection": True,
+                             "collection_key": dashboards.COLLECTIONS["battery"],
+                             "entities": [x for x in (
+                                 {"entity": e("solar_total_self_use"), "name": "Naar het huis",
+                                  "color": C["pv"]},
+                                 {"entity": battery.stat_id("charge"), "name": "Batterij opladen",
+                                  "color": C["battery"]},
+                                 {"entity": battery.stat_id("grid_export"), "name": "Naar het net",
+                                  "color": C["pv_export"]}) if x["entity"]]},
                             {"type": "statistics-graph", "title": "Lading", "chart_type": "line",
                              "stat_types": ["mean"], "energy_date_selection": True,
                              "collection_key": dashboards.COLLECTIONS["battery"],
