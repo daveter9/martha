@@ -6,7 +6,8 @@
 #   bash deploy-local.sh [setup ...|none]
 # Setup steps given replace the ones picked from the diff: setup_p1, setup_solar,
 # setup_solar_inverter, setup_heat, dashboards, or none.
-# sudo asks for its password; cache it first (sudo -v) to run without a prompt.
+# sudo asks for its password. Without a terminal (Claude) it reads it from stdin:
+#   printf '%s\n' "$password" | bash deploy-local.sh   (sudo's cache is per terminal)
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -70,5 +71,7 @@ g archive "$commit" host | tar -x -C "$work"
 
 # --- 4. Backup, install, setup -----------------------------------------------------------
 step 'Deploy (sudo may ask for your password)'
-sudo bash "$work/host/deploy.sh" "$commit" "$db" "${picked[@]}"
+sudo_cmd=(sudo)
+[ -t 0 ] || sudo_cmd=(sudo -S -p '')
+"${sudo_cmd[@]}" bash "$work/host/deploy.sh" "$commit" "$db" "${picked[@]}"
 step "Done: $commit is on martha"
