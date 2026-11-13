@@ -6,7 +6,7 @@ Elektriciteit (DESIGN.md, *Batterij*). Run as root on martha:
 
 solar_battery_recompute() (host/db/solar.sql) simulates the battery minute by minute over
 solar_1m with the current helpers (capacity, power, efficiency) and stores whole hours in
-solar_battery_1h. This script puts them in HA (recorder/import_statistics):
+solar_battery_1h, from solar_battery_start() (2026-11-11). This script puts them in HA (recorder/import_statistics):
   martha:battery_charge     kWh charged (sum)
   martha:battery_discharge  kWh discharged (sum)
   martha:battery_level      charge level in kWh (mean, min, max)
@@ -49,11 +49,13 @@ def key_now():
     """The settings and the current hour: when this changes, the series changes."""
     return m.psql("SELECT concat_ws('|', solar_setting_now('battery_capacity'), "
                   "solar_setting_now('battery_power'), solar_setting_now('battery_efficiency'), "
-                  "solar_start(), date_trunc('hour', now()))").strip()
+                  "solar_battery_start(), date_trunc('hour', now()))").strip()
 
 
 def import_statistics(ws):
     n = m.psql("SELECT solar_battery_recompute()").strip()
+    # Hours that are no longer simulated (an earlier start) must not stay in HA.
+    ws.call("recorder/clear_statistics", statistic_ids=[stat_id(k) for k in STATS])
     rows = m.psql("SELECT extract(epoch FROM hour)::bigint, charged, discharged, "
                   "coalesce(import_after, 0), coalesce(export_after, 0), level_mean, level_min, "
                   "level_max FROM solar_battery_1h ORDER BY hour")

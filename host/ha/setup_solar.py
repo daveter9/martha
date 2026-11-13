@@ -471,7 +471,8 @@ def views(ids, use_power=None):
                                 "capaciteit; het rendement (90% heen en terug) gaat half bij "
                                 "laden, half bij ontladen verloren. Niet laden uit het net, "
                                 "niet ontladen naar het net.\n\n"
-                                "Gerekend per minuut op de metingen sinds de start, met de "
+                                "Gerekend per minuut op de metingen vanaf 11-11-2026 (sinds "
+                                "die dag leveren de panelen) tot nu, met de "
                                 "instellingen van nu. Na een wijziging rekent martha het meteen "
                                 "opnieuw uit; herlaad de pagina om het te zien."}]]}]}
     # Omvormer, Investering, Overschot and Contract are not shown (user's request, 2026-11-11);

@@ -791,7 +791,8 @@ END $$;
 
 -- The same battery hour by hour, for the graphs on the page Batterij (user's request,
 -- 2026-11-13): charged and discharged (kWh), the charge level (kWh: mean, min and max of
--- the minutes), and what would still come from and go to the grid with the battery. With the current settings over all data since the start, as if the battery
+-- the minutes), and what would still come from and go to the grid with the battery.
+-- With the current settings over all data since solar_battery_start(), as if the battery
 -- had always been there; only whole hours. host/ha/battery.py recomputes it and puts it in
 -- HA as external statistics.
 CREATE TABLE IF NOT EXISTS solar_battery_1h (
@@ -804,6 +805,13 @@ CREATE TABLE IF NOT EXISTS solar_battery_1h (
 );
 ALTER TABLE solar_battery_1h ADD COLUMN IF NOT EXISTS import_after double precision;
 ALTER TABLE solar_battery_1h ADD COLUMN IF NOT EXISTS export_after double precision;
+
+-- The battery starts on the day the panels began to deliver (user's request, 2026-11-13):
+-- before that nothing went to the grid, so it would only stand empty.
+CREATE OR REPLACE FUNCTION solar_battery_start() RETURNS timestamptz
+LANGUAGE sql STABLE AS $$
+    SELECT greatest(solar_start(), TIMESTAMP '2026-11-11 00:00' AT TIME ZONE 'Europe/Amsterdam')
+$$;
 
 CREATE OR REPLACE FUNCTION solar_battery_recompute() RETURNS integer
 LANGUAGE plpgsql AS $$
@@ -827,7 +835,7 @@ BEGIN
         SELECT minute, export_low + export_normal AS export_kwh,
                import_low + import_normal AS import_kwh
         FROM solar_1m
-        WHERE minute >= solar_start() AND minute < date_trunc('hour', now())
+        WHERE minute >= solar_battery_start() AND minute < date_trunc('hour', now())
         ORDER BY minute
     LOOP
         IF h IS DISTINCT FROM date_trunc('hour', rec.minute) THEN
