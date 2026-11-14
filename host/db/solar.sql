@@ -754,16 +754,21 @@ END $$;
 
 -- --- Battery simulation and surplus (doel 4) --------------------------------------------
 -- A battery that charges from what would go to the grid and discharges instead of buying,
--- minute by minute over [p_from, p_to). Efficiency is the round trip, split evenly over
--- charging and discharging. saving = avoided purchase - feed-in compensation given up.
+-- minute by minute over [p_from, p_to). p_eff_charge is the share of a charged kWh that
+-- ends up in the battery, p_eff_discharge the share of the battery's kWh that reaches the
+-- house (user's request, 2026-11-14: set separately; before one round trip split evenly).
+-- saving = avoided purchase - feed-in compensation given up.
+DROP FUNCTION IF EXISTS solar_simulate_battery(double precision, double precision,
+    double precision, timestamptz, timestamptz);
 CREATE OR REPLACE FUNCTION solar_simulate_battery(
-    p_capacity double precision, p_power double precision, p_efficiency double precision,
-    p_from timestamptz, p_to timestamptz)
+    p_capacity double precision, p_power double precision, p_eff_charge double precision,
+    p_eff_discharge double precision, p_from timestamptz, p_to timestamptz)
 RETURNS TABLE (saving double precision, charged double precision, discharged double precision,
                cycles double precision, days double precision)
 LANGUAGE plpgsql STABLE AS $$
 DECLARE
-    eta   double precision := sqrt(greatest(least(p_efficiency, 1), 0.01));
+    eta_c double precision := greatest(least(p_eff_charge, 1), 0.01);
+    eta_d double precision := greatest(least(p_eff_discharge, 1), 0.01);
     step  double precision := p_power / 60;   -- kWh per minute
     soc   double precision := 0;
     c     double precision;
@@ -777,10 +782,10 @@ BEGIN
                coalesce(price_import, 0) AS p_in, coalesce(price_export_net, 0) AS p_out
         FROM solar_1m WHERE minute >= p_from AND minute < p_to ORDER BY minute
     LOOP
-        c := least(rec.export_kwh, step, (p_capacity - soc) / eta);
-        soc := soc + c * eta;
-        d := least(rec.import_kwh, step, soc * eta);
-        soc := soc - d / eta;
+        c := least(rec.export_kwh, step, (p_capacity - soc) / eta_c);
+        soc := soc + c * eta_c;
+        d := least(rec.import_kwh, step, soc * eta_d);
+        soc := soc - d / eta_d;
         charged := charged + c;
         discharged := discharged + d;
         saving := saving + d * rec.p_in - c * rec.p_out;
@@ -816,13 +821,30 @@ LANGUAGE sql STABLE AS $$
     SELECT greatest(solar_start(), TIMESTAMP '2026-11-11 00:00' AT TIME ZONE 'Europe/Amsterdam')
 $$;
 
+-- The battery settings that count: saved with the button Opslaan en herberekenen on the page
+-- Batterij (user's request, 2026-11-14), not the helpers as they are being edited.
+-- host/ha/battery.py writes them; key = the helper key (battery_capacity, ...).
+CREATE TABLE IF NOT EXISTS solar_battery_saved (
+    key   text PRIMARY KEY,
+    value double precision NOT NULL,
+    saved timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE OR REPLACE FUNCTION solar_battery_setting(p_key text, p_default double precision)
+RETURNS double precision
+LANGUAGE sql STABLE AS $$
+    SELECT coalesce((SELECT value FROM solar_battery_saved WHERE key = p_key), p_default)
+$$;
+
 CREATE OR REPLACE FUNCTION solar_battery_recompute() RETURNS integer
 LANGUAGE plpgsql AS $$
 DECLARE
-    cap   double precision := greatest(coalesce(solar_setting_now('battery_capacity'), 0), 0);
-    eta   double precision := sqrt(greatest(least(
-              coalesce(solar_setting_now('battery_efficiency'), 90) / 100, 1), 0.01));
-    step  double precision := greatest(coalesce(solar_setting_now('battery_power'), 0), 0) / 60;
+    cap   double precision := greatest(solar_battery_setting('battery_capacity', 0), 0);
+    eta_c double precision := greatest(least(
+              solar_battery_setting('battery_charge_efficiency', 95) / 100, 1), 0.01);
+    eta_d double precision := greatest(least(
+              solar_battery_setting('battery_discharge_efficiency', 95) / 100, 1), 0.01);
+    step  double precision := greatest(solar_battery_setting('battery_power', 0), 0) / 60;
     soc   double precision := 0;
     c     double precision;
     d     double precision;
@@ -853,10 +875,10 @@ BEGIN
             a_c := 0; a_d := 0; a_sum := 0; a_n := 0; a_min := soc; a_max := soc;
             a_in := 0; a_out := 0; a_v := 0;
         END IF;
-        c := least(rec.export_kwh, step, (cap - soc) / eta);
-        soc := soc + c * eta;
-        d := least(rec.import_kwh, step, soc * eta);
-        soc := soc - d / eta;
+        c := least(rec.export_kwh, step, (cap - soc) / eta_c);
+        soc := soc + c * eta_c;
+        d := least(rec.import_kwh, step, soc * eta_d);
+        soc := soc - d / eta_d;
         a_c := a_c + c; a_d := a_d + d; a_sum := a_sum + soc; a_n := a_n + 1;
         a_in := a_in + rec.import_kwh - d; a_out := a_out + rec.export_kwh - c;
         a_v := a_v + d * rec.p_in;
@@ -893,9 +915,10 @@ BEGIN
         RETURN;
     END IF;
     SELECT * INTO b FROM solar_simulate_battery(
-        coalesce(solar_setting_now('battery_capacity'), 0),
-        coalesce(solar_setting_now('battery_power'), 0),
-        coalesce(solar_setting_now('battery_efficiency'), 90) / 100,
+        solar_battery_setting('battery_capacity', 0),
+        solar_battery_setting('battery_power', 0),
+        solar_battery_setting('battery_charge_efficiency', 95) / 100,
+        solar_battery_setting('battery_discharge_efficiency', 95) / 100,
         v_from, now());
     INSERT INTO solar_result (key, value, detail, updated)
     VALUES ('battery_saving_per_year',

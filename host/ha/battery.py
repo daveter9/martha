@@ -5,18 +5,19 @@ Elektriciteit (DESIGN.md, *Batterij*). Run as root on martha:
     sudo python3 /usr/local/lib/martha/battery.py [--force | --watch]
 
 solar_battery_recompute() (host/db/solar.sql) simulates the battery minute by minute over
-solar_1m with the current helpers (capacity, power, efficiency) and stores whole hours in
+solar_1m with the saved settings (solar_battery_saved: capacity, power, charge and discharge
+efficiency) and stores whole hours in
 solar_battery_1h, from solar_battery_start() (2026-11-11). This script puts them in HA (recorder/import_statistics):
   martha:battery_charge     kWh charged (sum)
   martha:battery_discharge  kWh discharged (sum)
   martha:battery_level      charge level in kWh (mean, min, max)
   martha:battery_grid_import  kWh still from the grid with the battery (sum)
   martha:battery_grid_export  kWh still to the grid with the battery (sum)
-martha-battery.service runs it with --watch: every 5 seconds it checks whether a setting
-changed or a new hour started (state in /var/lib/martha/battery.state), and only then
-recomputes (under a second), so a change of a helper shows at once (user's request,
-2026-11-13; the trigger solar_capture puts helper changes in solar_setting immediately).
-setup_solar.py runs it with --force.
+martha-battery.service runs it with --watch: every 5 seconds it checks whether the button
+input_button.solar_battery_apply (Opslaan en herberekenen) was pressed or a new hour started
+(state in /var/lib/martha/battery.state). A press copies the helpers to solar_battery_saved;
+only then do changed settings count (user's request, 2026-11-14; before, every helper change
+counted at once). Recomputing takes under a second. setup_solar.py runs it with --force.
 """
 
 import argparse
@@ -39,17 +40,37 @@ STATS = {
     "grid_export": ("Met batterij naar het net", "kWh"),
 }
 SUMS = ("charge", "discharge", "grid_import", "grid_export")
+# Helper keys (input_number.solar_<key>) saved by the button.
+SETTINGS = ("battery_capacity", "battery_power", "battery_charge_efficiency",
+            "battery_discharge_efficiency")
+BUTTON_ID = "solar_battery_apply"
+BUTTON = f"input_button.{BUTTON_ID}"
 
 
 def stat_id(key):
     return f"{SOURCE}:battery_{key}"
 
 
-def key_now():
-    """The settings and the current hour: when this changes, the series changes."""
-    return m.psql("SELECT concat_ws('|', solar_setting_now('battery_capacity'), "
-                  "solar_setting_now('battery_power'), solar_setting_now('battery_efficiency'), "
-                  "solar_battery_start(), date_trunc('hour', now()))").strip()
+def key_now(token):
+    """The last press of the button, the saved settings and the current hour: when this
+    changes, the series changes."""
+    pressed = m.ha_api("GET", f"/api/states/{BUTTON}", token)["state"]
+    return pressed + "|" + m.psql(
+        "SELECT concat_ws('|', (SELECT string_agg(key || '=' || value, ',' ORDER BY key) "
+        "FROM solar_battery_saved), solar_battery_start(), date_trunc('hour', now()))").strip()
+
+
+def save(token, only_if_empty=False):
+    """Copy the battery helpers to solar_battery_saved."""
+    if only_if_empty and m.psql("SELECT count(*) FROM solar_battery_saved") != "0":
+        return
+    values = []
+    for key in SETTINGS:
+        v = m.ha_api("GET", f"/api/states/input_number.solar_{key}", token)["state"]
+        values.append(f"('{key}', {float(v)})")
+    m.psql("INSERT INTO solar_battery_saved (key, value) VALUES " + ", ".join(values) +
+           " ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, saved = now()")
+    m.log("battery: settings saved: " + ", ".join(values))
 
 
 def import_statistics(ws):
@@ -91,10 +112,16 @@ def seen_key():
         return None
 
 
-def run(ws, force=False, key=None):
-    key = key or key_now()
-    if key == seen_key() and not force:
+def run(ws, token, force=False, key=None):
+    key = key or key_now(token)
+    seen = seen_key()
+    if key == seen and not force:
         return
+    # A new press of the button (the first field of the key) saves the helpers. Without a
+    # saved state (first run) nothing is overwritten; only an empty table is filled.
+    pressed = seen is not None and key.split("|", 1)[0] != seen.split("|", 1)[0]
+    save(token, only_if_empty=not pressed)
+    key = key_now(token)
     import_statistics(ws)
     os.makedirs(os.path.dirname(STATE), exist_ok=True)
     with open(STATE, "w") as f:
@@ -116,11 +143,11 @@ def main():
         # Only connect to HA when something changed; errors are logged and retried.
         while True:
             try:
-                key = key_now()
+                key = key_now(token)
                 if key != seen_key():
                     ws = m.WebSocket(m.HA_URL, token)
                     try:
-                        run(ws, key=key)
+                        run(ws, token, key=key)
                     finally:
                         ws.close()
             except Exception as e:  # noqa: BLE001 (HA restarting, database busy)
@@ -129,7 +156,7 @@ def main():
             time.sleep(WATCH_SECONDS)
     ws = m.WebSocket(m.HA_URL, token)
     try:
-        run(ws, a.force)
+        run(ws, token, a.force)
     finally:
         ws.close()
 

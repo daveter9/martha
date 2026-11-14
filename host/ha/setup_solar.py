@@ -40,6 +40,7 @@ sys.path.insert(0, "/usr/local/lib/martha")
 import martha_ha as m  # noqa: E402
 import dashboards  # noqa: E402
 import setup_p1  # noqa: E402
+import battery  # noqa: E402
 
 TEMPLATES = "/usr/local/lib/martha/solar"   # host/ha/packages/solar*.yaml
 PACKAGES = ("packages/solar.yaml", "packages/solar_prices.yaml")
@@ -95,7 +96,11 @@ HELPERS = {
     # Battery simulation (doel 4)
     "battery_capacity": ("Batterij: capaciteit", "kWh", 0, 100, 0.1, 5),
     "battery_power": ("Batterij: laad- en ontlaadvermogen", "kW", 0, 50, 0.1, 2.5),
-    "battery_efficiency": ("Batterij: rendement (heen en terug)", "%", 1, 100, 1, 90),
+    # Losses set per direction (user's request, 2026-11-14; replaces one round-trip
+    # efficiency): the share of a kWh that ends up in the battery when charging, and the share
+    # of the battery's kWh that reaches the house when discharging.
+    "battery_charge_efficiency": ("Batterij: rendement opladen", "%", 1, 100, 0.1, 95),
+    "battery_discharge_efficiency": ("Batterij: rendement ontladen", "%", 1, 100, 0.1, 95),
 }
 
 
@@ -337,6 +342,11 @@ def create_helpers(ws, start):
                 initial=start, icon="mdi:calendar-start")
         rename(ws, "input_datetime.solar_start", "Startdatum zonnepanelen")
         created.append("input_datetime.solar_start")
+    # The button that saves the battery settings and recomputes (user's request, 2026-11-14).
+    if battery.BUTTON_ID not in {i["id"] for i in ws.call("input_button/list")}:
+        ws.call("input_button/create", name=battery.BUTTON_ID, icon="mdi:content-save")
+        rename(ws, battery.BUTTON, "Opslaan en herberekenen")
+        created.append(battery.BUTTON)
     m.log(f"created {len(created)} helpers" if created else "helpers already present")
 
 
@@ -442,7 +452,6 @@ def views(ids, use_power=None):
     # Batterij (user's request, 2026-11-13): the size and power of a home battery, and how it
     # would have charged and discharged with the measured surplus and purchase (battery.py:
     # external statistics per hour, recomputed within seconds after a change). Pink (C27).
-    import battery
     battery_page = {"type": "sections", "max_columns": 4, "title": "Batterij", "path": "batterij",
                     "icon": "mdi:home-battery", "sections": [{"type": "grid", "column_span": 4, "cards": [
                         {**c, "grid_options": {"columns": "full"}} for c in [
@@ -478,9 +487,15 @@ def views(ids, use_power=None):
                              "collection_key": dashboards.COLLECTIONS["battery"],
                              "entities": [{"entity": battery.stat_id("level"), "name": "Lading",
                                            "color": C["battery"]}]},
-                            {"type": "entities", "entities": [
-                                "input_number.solar_battery_capacity",
-                                "input_number.solar_battery_power"]},
+                            # The settings count only after the button (user's request,
+                            # 2026-11-14).
+                            {"type": "entities", "title": "Instellingen", "entities": [
+                                f"input_number.solar_{k}" for k in battery.SETTINGS]},
+                            {"type": "button", "name": "Opslaan en herberekenen",
+                             "icon": "mdi:content-save", "show_state": False,
+                             "tap_action": {"action": "perform-action",
+                                            "perform_action": "input_button.press",
+                                            "target": {"entity_id": battery.BUTTON}}},
                             # The policy in short (user's request, 2026-11-13).
                             {"type": "markdown", "content":
                                 "**Beleid**\n"
@@ -490,13 +505,15 @@ def views(ids, use_power=None):
                                 "- **Ontladen** als het huis stroom uit het net zou halen: de "
                                 "batterij levert die in plaats van het net.\n"
                                 "- Nooit sneller dan het vermogen, nooit voller dan de "
-                                "capaciteit; het rendement (90% heen en terug) gaat half bij "
-                                "laden, half bij ontladen verloren. Niet laden uit het net, "
+                                "capaciteit. Bij opladen gaat het rendement opladen in de "
+                                "batterij, bij ontladen komt het rendement ontladen in het "
+                                "huis; de rest is verlies. Niet laden uit het net, "
                                 "niet ontladen naar het net.\n\n"
                                 "Gerekend per minuut op de metingen vanaf 11-11-2026 (sinds "
                                 "die dag leveren de panelen) tot nu, met de "
-                                "instellingen van nu. Na een wijziging rekent martha het meteen "
-                                "opnieuw uit; herlaad de pagina om het te zien."},
+                                "opgeslagen instellingen. Een gewijzigde instelling telt pas na "
+                                "*Opslaan en herberekenen*; martha rekent het dan binnen enkele "
+                                "seconden opnieuw uit. Herlaad de pagina om het te zien."},
                             # At the very bottom the saving since the start (user's request,
                             # 2026-11-13): kWh from the battery instead of the grid, and
                             # what it would have cost from the grid; in total, per day on
@@ -574,10 +591,9 @@ def main():
     n = m.psql("SELECT solar_recompute(solar_start(), now())")
     m.log(f"calculated {n} minutes since the start")
     # The battery on the page Batterij, from the minutes just calculated.
-    import battery
     ws = m.WebSocket(m.HA_URL, token)
     try:
-        battery.run(ws, force=True)
+        battery.run(ws, token, force=True)
     finally:
         ws.close()
 
