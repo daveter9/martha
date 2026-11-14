@@ -73,8 +73,7 @@ HELPERS = {
     "import_normal": ("Inkoopprijs normaal", "EUR/kWh", 0, 2, 0.0001, 0),
     "import_low": ("Inkoopprijs dal", "EUR/kWh", 0, 2, 0.0001, 0),
     "feed_in": ("Terugleververgoeding", "EUR/kWh", -1, 2, 0.0001, 0),
-    "feed_in_cost": ("Terugleverkosten per kWh", "EUR/kWh", 0, 2, 0.0001, 0),
-    "feed_in_cost_month": ("Terugleverkosten per maand", "EUR", 0, 100, 0.01, 0),
+    # No feed-in costs (per kWh, per month): removed, the user has none (2026-11-14).
     # Dynamic contract for the comparison (V1); excl. VAT
     "dyn_import_markup": ("Dynamisch: opslag inkoop (excl. btw)", "EUR/kWh", 0, 1, 0.0001, 0),
     "dyn_feed_in_markup": ("Dynamisch: opslag teruglevering (excl. btw)", "EUR/kWh", 0, 1, 0.0001, 0),
@@ -428,8 +427,7 @@ def views(ids, use_power=None):
                 } if cards else None
     settings = [
         {"type": "entities", "title": "Start", "entities": ["input_datetime.solar_start"]},
-        helpers("Contract (incl. btw)", ["import_normal", "import_low", "feed_in",
-                                         "feed_in_cost", "feed_in_cost_month"]),
+        helpers("Contract (incl. btw)", ["import_normal", "import_low", "feed_in"]),
         {"type": "markdown", "content":
             "Een tarief geldt voor alle data, ook de dagen hiervoor. Na een wijziging rekent "
             "martha binnen 5 minuten alles opnieuw uit."},

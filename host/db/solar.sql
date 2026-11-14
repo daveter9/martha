@@ -393,7 +393,7 @@ BEGIN
                (SELECT value FROM r WHERE key = 'import_low' AND m.t >= valid_from AND m.t < valid_to) AS p_low,
                (SELECT value FROM r WHERE key = 'import_normal' AND m.t >= valid_from AND m.t < valid_to) AS p_normal,
                (SELECT value FROM r WHERE key = 'feed_in' AND m.t >= valid_from AND m.t < valid_to) AS p_feed_in,
-               (SELECT value FROM r WHERE key = 'feed_in_cost' AND m.t >= valid_from AND m.t < valid_to) AS p_feed_in_cost,
+               coalesce((SELECT value FROM r WHERE key = 'feed_in_cost' AND m.t >= valid_from AND m.t < valid_to), 0) AS p_feed_in_cost,
                (SELECT value FROM r WHERE key = 'dyn_import_markup' AND m.t >= valid_from AND m.t < valid_to) AS dyn_in,
                (SELECT value FROM r WHERE key = 'dyn_feed_in_markup' AND m.t >= valid_from AND m.t < valid_to) AS dyn_out,
                (SELECT value FROM r WHERE key = 'energy_tax' AND m.t >= valid_from AND m.t < valid_to) AS tax,
@@ -470,10 +470,10 @@ BEGIN
     SELECT d.day, d.minutes, d.pv_minutes, d.import_low, d.import_normal, d.export_low,
            d.export_normal, d.pv, d.self_use, d.use_total, d.cost_import, d.revenue_export,
            d.cost_export,
-           (SELECT value FROM r
+           coalesce((SELECT value FROM r
             WHERE key = 'feed_in_cost_month'
               AND (d.day::timestamp AT TIME ZONE 'Europe/Amsterdam') >= valid_from
-              AND (d.day::timestamp AT TIME ZONE 'Europe/Amsterdam') < valid_to)
+              AND (d.day::timestamp AT TIME ZONE 'Europe/Amsterdam') < valid_to), 0)
              / extract(day FROM date_trunc('month', d.day) + INTERVAL '1 month' - INTERVAL '1 day'),
            d.saving_self, d.export_negative, d.revenue_negative, d.cmp_minutes,
            d.cmp_cost_fixed, d.cmp_cost_dynamic, d.saving_export
