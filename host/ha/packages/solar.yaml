@@ -339,6 +339,24 @@ sql:
 
   # The same per day on average over the simulated hours (user's request, 2026-11-13); the page
   # multiplies it by 365 for a year.
+  # kWh from the panels into the battery, before the conversion losses: what was not fed in
+  # (user's request, 2026-11-14).
+  - name: Batterij uit pv geladen
+    unique_id: solar_battery_charged
+    icon: mdi:battery-arrow-up
+    unit_of_measurement: kWh
+    column: v
+    query: SELECT round(coalesce(sum(charged), 0)::numeric, 2) AS v FROM solar_battery_1h;
+
+  - name: Batterij uit pv geladen per dag
+    unique_id: solar_battery_charged_day
+    icon: mdi:battery-arrow-up
+    unit_of_measurement: kWh
+    column: v
+    query: >-
+      SELECT round((sum(charged) * 24 / nullif(count(*), 0))::numeric, 4) AS v
+      FROM solar_battery_1h;
+
   # The feed-in compensation given up by charging instead of feeding in, and the net saving
   # (user's request, 2026-11-14).
   - name: Batterij gemiste terugleververgoeding
