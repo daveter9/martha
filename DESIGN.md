@@ -90,6 +90,21 @@ als `<hostnaam>.local`, standaard `martha.local`, ook zonder DNS-server of inter
 avahi ook het onbereikbare adres van de Docker-bridge (172.17.0.1). Home Assistant draait met
 host-networking een eigen mDNS-stack (zeroconf) naast avahi; beide delen poort 5353, zoals op HA OS.
 
+### Van buitenaf: Tailscale
+De gebruiker wil HA vanaf internet veilig gebruiken in de app op de iPhone (verzoek van de
+gebruiker, 2026-11-14). Daarvoor staat Tailscale op martha, als pakket op de host, net als avahi;
+geen container (C6). **Uitzondering op C1** (keuze van de gebruiker, 2026-11-14): `host/tailscale.sh`
+haalt het pakket via internet uit de gesigneerde apt-bron van Tailscale (`pkgs.tailscale.com`,
+suite van het OS, sleutel in `/usr/share/keyrings/tailscale-archive-keyring.gpg`), niet uit de
+bundle; `install.sh` doet niets met Tailscale. Het script is idempotent, zet `tailscaled` aan en
+logt in met `tailscale up` (een link die de gebruiker één keer opent met zijn Tailscale-account).
+`--accept-dns=false`: martha houdt zijn eigen DNS, hij hoeft alleen bereikbaar te zijn.
+Er gaat geen poort open in de router: alleen apparaten in het tailnet van de gebruiker bereiken
+martha, versleuteld (WireGuard). Zonder internet draait HA lokaal gewoon door (C1a); alleen de
+toegang van buitenaf valt dan weg. Het verlopen van de sleutel van martha staat uit in de
+beheerconsole van Tailscale (anders na 180 dagen opnieuw inloggen). Kosten: geen (Personal-plan,
+privégebruik).
+
 ### Route A: autoinstall
 `autoinstall.yaml` staat in de root van de USB-stick (Ubuntu 24.04+ leest die vanzelf).
 Omdat `autoinstall` niet op de kernel-commandline staat, **vraagt de installer om
