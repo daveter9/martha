@@ -255,7 +255,9 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
 - **Pagina's op Elektriciteit** (verzoek van de gebruiker, 2026-11-11): alleen *Gebruik woning*,
   *Zonnepanelen*, *Batterij* (sinds 2026-11-13) en *Instellingen*. *Omvormer*, *Investering*, *Overschot* en *Contract* staan er
   niet meer op, en bij *Instellingen* ook niet de helpers van het dynamische contract. De
-  sensoren, helpers en berekeningen erachter blijven bestaan.
+  sensoren, helpers en berekeningen erachter blijven bestaan. De **terugleverkosten** (per kWh
+  en per maand) zijn wel weg, ook als helper (verzoek van de gebruiker, 2026-11-14: niet in
+  gebruik); de berekeningen rekenen ze als 0 (`coalesce`).
 - **De pagina Zonnepanelen** (verzoek van de gebruiker, 2026-11-11) toont alleen drie dingen, onder
   een titel zonder ondertitel,
   en wijkt dus af van de vaste indeling (C25):
@@ -328,8 +330,7 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   gemiddelde per dag over de gesimuleerde uren (`…_day`) en als dat gemiddelde keer 365 per
   jaar (verzoek van de gebruiker, 2026-11-13; volgt de seizoenen dus niet). Daaronder de
   **gemiste terugleververgoeding**: de geladen kWh tegen de netto terugleververgoeding van hun
-  minuut (`price_export_net`, de contractinstelling *Terugleververgoeding* min de
-  terugleverkosten; kolom `charged_value`, `solar_battery_lost_feed_in`), en de **netto
+  minuut (`price_export_net`, de contractinstelling *Terugleververgoeding*; kolom `charged_value`, `solar_battery_lost_feed_in`), en de **netto
   besparing** = wat het uit het net had gekost min die vergoeding (`solar_battery_net_saving`;
   verzoek van de gebruiker, 2026-11-14, met de vergoeding op 0,005 €/kWh).
   - **Simulatie** (`solar_battery_recompute()` in `solar.sql`): zoals
