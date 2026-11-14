@@ -82,6 +82,11 @@ HELPERS = {
     # Investment (doel 3)
     "investment": ("Investering zonnepanelen", "EUR", 0, 100000, 1, 0),
     "extra_costs": ("Bijkomende kosten (totaal)", "EUR", 0, 100000, 1, 0),
+    # What came back and the mortgage the money could have paid off (user's request,
+    # 2026-11-14): the gross interest and the tax deduction on it.
+    "refund": ("Teruggekregen (subsidie, btw)", "EUR", 0, 100000, 1, 0),
+    "mortgage_rate": ("Hypotheekrente (bruto)", "%/jaar", 0, 20, 0.01, 3.88),
+    "mortgage_deduction": ("Hypotheekrenteaftrek", "%", 0, 60, 0.01, 37.56),
     # Forecast (doel 5)
     "expected_yield": ("Verwachte opwek per jaar", "kWh", 0, 50000, 1, 0),
     "self_use_assumed": ("Aangenomen eigengebruik", "%", 0, 100, 1, 30),
@@ -440,6 +445,28 @@ def views(ids, use_power=None):
             "**Sinds 11-11-2026**\n\n<table>" + "".join(
                 f'<tr><td>{label}</td><td align="right">{v}</td></tr>' for label, v in rows)
             + "</table>"})
+    # Below it the investment (user's request, 2026-11-14): net costs, what the panels earned
+    # back and what paying off the mortgage with that money would have saved.
+    inv = e("solar_investment")
+    if inv:
+        def attr(name, sign=""):
+            return ("{%% set v = state_attr('%(e)s', '%(a)s') %%}"
+                    "{%% if v is number %%}%(s)s{{ ('%%.2f' %% v) | replace('.', ',') }}"
+                    "{%% else %%}–{%% endif %%}") % {"e": inv, "a": name, "s": sign}
+        rows = [("Kosten zonnepanelen", f"{attr('costs')} €"),
+                ("Teruggekregen", f"{attr('refund', '-')} €"),
+                ("<b>Netto investering</b>", f"<b>{dashboards.number(inv)} €</b>"),
+                ("Terugverdiend", f"{attr('earned')} €"),
+                ("Nog terug te verdienen", f"{attr('remaining')} €"),
+                (f"Rente bespaard als ik de hypotheek had afgelost ({attr('rate_net')}% netto)",
+                 f"{attr('interest')} €"),
+                ("<b>Panelen min aflossen</b>", f"<b>{attr('difference')} €</b>")]
+        cards.append({"type": "markdown", "content":
+            "**Investering**\n\n<table>" + "".join(
+                f'<tr><td>{label}</td><td align="right">{v}</td></tr>' for label, v in rows)
+            + "</table>\n\nTerugverdiend = besparing + vergoeding sinds 11-11-2026. De rente: de "
+            "netto investering × de hypotheekrente na aftrek, over de dagen sinds 11-11-2026. "
+            "Positief bij *Panelen min aflossen*: de panelen leverden meer op dan aflossen."})
     overview = {"type": "sections", "max_columns": 4, "title": "Zonnepanelen",
                 "path": "zonnepanelen", "icon": "mdi:solar-power",
                 "sections": [{"type": "grid", "column_span": 4,
@@ -451,6 +478,9 @@ def views(ids, use_power=None):
         {"type": "markdown", "content":
             "Een tarief geldt voor alle data, ook de dagen hiervoor. Na een wijziging rekent "
             "martha binnen 5 minuten alles opnieuw uit."},
+        # For the investment overview (user's request, 2026-11-14).
+        helpers("Investering", ["investment", "extra_costs", "refund", "mortgage_rate",
+                                "mortgage_deduction"]),
     ]
 
     def clean(cards):

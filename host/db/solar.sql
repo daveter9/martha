@@ -616,6 +616,41 @@ LANGUAGE sql STABLE AS $$
     WHERE pv_minutes > 0 AND day > current_date - 365
 $$;
 
+-- --- Investment ------------------------------------------------------------------------
+-- The net investment: the panels plus extra costs minus what came back (subsidy, VAT;
+-- user's request, 2026-11-14).
+CREATE OR REPLACE FUNCTION solar_invested() RETURNS double precision
+LANGUAGE sql STABLE AS $$
+    SELECT coalesce(solar_setting_now('investment'), 0) + coalesce(solar_setting_now('extra_costs'), 0)
+           - coalesce(solar_setting_now('refund'), 0)
+$$;
+
+-- The investment overview under 'Sinds 11-11-2026' (user's request, 2026-11-14): costs, what
+-- came back, the net investment, what the panels earned since the start (saving + feed-in,
+-- solar_totals().benefit) and what paying off the mortgage with the net investment would
+-- have saved: the net investment x the mortgage interest after the tax deduction (gross rate
+-- x (1 - deduction)), simple interest over the days since the start.
+DROP FUNCTION IF EXISTS solar_investment();
+CREATE OR REPLACE FUNCTION solar_investment()
+RETURNS TABLE (costs double precision, refund double precision, invested double precision,
+               earned double precision, remaining double precision, rate_net double precision,
+               interest double precision, difference double precision)
+LANGUAGE plpgsql STABLE AS $$
+BEGIN
+    costs := coalesce(solar_setting_now('investment'), 0) + coalesce(solar_setting_now('extra_costs'), 0);
+    refund := coalesce(solar_setting_now('refund'), 0);
+    invested := solar_invested();
+    SELECT coalesce(t.benefit, 0) INTO earned FROM solar_totals() t;
+    earned := coalesce(earned, 0);
+    remaining := invested - earned;
+    rate_net := coalesce(solar_setting_now('mortgage_rate'), 0)
+                * (1 - coalesce(solar_setting_now('mortgage_deduction'), 0) / 100);
+    interest := invested * rate_net / 100
+                * greatest(extract(epoch FROM now() - solar_start()) / 86400, 0) / 365.25;
+    difference := earned - interest;
+    RETURN NEXT;
+END $$;
+
 -- --- Forecast (doel 5) ------------------------------------------------------------------
 -- Cash flow per year, with year 0 the investment. Inputs are the current helper values:
 -- the yield is measured once there is a year of pv data, otherwise the expected yield
@@ -627,8 +662,7 @@ RETURNS TABLE (year integer, production double precision, cashflow double precis
                cumulative double precision, discounted double precision)
 LANGUAGE plpgsql STABLE AS $$
 DECLARE
-    v_inv      double precision := coalesce(solar_setting_now('investment'), 0)
-                                   + coalesce(solar_setting_now('extra_costs'), 0);
+    v_inv      double precision := solar_invested();
     v_yield    double precision;
     v_self     double precision;
     v_p_import double precision := coalesce(solar_setting_now('import_normal'), 0);
@@ -739,7 +773,7 @@ LANGUAGE plpgsql STABLE AS $$
 DECLARE
     v_years double precision;
 BEGIN
-    invested := coalesce(solar_setting_now('investment'), 0) + coalesce(solar_setting_now('extra_costs'), 0);
+    invested := solar_invested();
     SELECT t.benefit INTO earned FROM solar_totals() t;
     earned := coalesce(earned, 0);
     ratio_pct := 100 * earned / nullif(invested, 0);

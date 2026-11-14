@@ -303,6 +303,19 @@ sql:
              CASE WHEN estimated THEN 'verwacht' ELSE 'bereikt' END AS soort
       FROM solar_payback() LIMIT 1;
 
+  - name: Zonnepanelen investering
+    unique_id: solar_investment
+    icon: mdi:cash-register
+    unit_of_measurement: EUR
+    column: v
+    # The investment overview under 'Sinds 11-11-2026'; the other values as attributes.
+    query: >-
+      SELECT round(invested::numeric, 2) AS v, round(costs::numeric, 2) AS costs,
+             round(refund::numeric, 2) AS refund, round(earned::numeric, 2) AS earned,
+             round(remaining::numeric, 2) AS remaining, round(rate_net::numeric, 2) AS rate_net,
+             round(interest::numeric, 2) AS interest, round(difference::numeric, 2) AS difference
+      FROM solar_investment() LIMIT 1;
+
   # --- Forecast (doel 5) -----------------------------------------------------------------
   - name: Zonnepanelen NPV
     unique_id: solar_npv
