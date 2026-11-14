@@ -271,7 +271,9 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
      hieronder). *Opwek* (standaard vandaag; verzoek van de gebruiker, 2026-11-13): een gestapelde balk met onderaan wat naar het huis ging
      (`solar_total_self_use`, geel) en daarop wat naar het net (`solar_total_export`, grijs;
      volgorde op verzoek van de gebruiker, 2026-11-13), bij een dag **standaard per 5 minuten,
-     met een schakelaar naar per uur** (verzoek van de gebruiker, 2026-11-14; eigen kaart
+     met een schakelaar naar per uur** (verzoek van de gebruiker, 2026-11-14; per 5 minuten
+     ingezoomd op de laatste twee uur, tot nu of tot het eind van een eerdere dag, uitzoomen zoals
+     in HA's grafieken; eigen kaart
      `host/ha/www/martha-period-graph.js` rond HA's grafiek, want die heeft geen schakelaar en een
      vaste `period` geldt ook voor week en maand; de kaart overschrijft HA's interne getter
      `_period`, dus na een frontend-update controleren; de keuze wordt niet onthouden; de
