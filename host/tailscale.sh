@@ -25,7 +25,9 @@ if ! command -v tailscale >/dev/null; then
     # Refresh only Tailscale's list; the other package sources stay as they are.
     apt-get update -o Dir::Etc::sourcelist="$LIST" -o Dir::Etc::sourceparts=- \
         -o APT::Get::List-Cleanup=0
-    apt-get install -y --no-install-recommends tailscale
+    # No debconf dialogs, and needrestart only lists services instead of restarting them.
+    DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l \
+        apt-get install -y --no-install-recommends tailscale
 fi
 systemctl enable --now tailscaled
 
