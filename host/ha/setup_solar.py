@@ -464,8 +464,10 @@ def views(ids, use_power=None):
         cards.append({"type": "markdown", "content":
             "**Investering**\n\n<table>" + "".join(
                 f'<tr><td>{label}</td><td align="right">{v}</td></tr>' for label, v in rows)
-            + "</table>\n\nTerugverdiend = besparing + vergoeding sinds 11-11-2026. De rente: de "
-            "netto investering × de hypotheekrente na aftrek, over de dagen sinds 11-11-2026. "
+            + "</table>\n\nTerugverdiend = besparing + vergoeding (vóór 11-11-2026 leverden de "
+            "panelen niets). De rente: de netto investering × de hypotheekrente na aftrek, over de "
+            "dagen sinds de startdatum ({{ states('input_datetime.solar_start') | "
+            "as_datetime | as_timestamp | timestamp_custom('%d-%m-%Y') }}, op Instellingen). "
             "Positief bij *Panelen min aflossen*: de panelen leverden meer op dan aflossen."})
     overview = {"type": "sections", "max_columns": 4, "title": "Zonnepanelen",
                 "path": "zonnepanelen", "icon": "mdi:solar-power",
