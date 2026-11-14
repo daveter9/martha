@@ -335,7 +335,10 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   verzoek van de gebruiker, 2026-11-14, met de vergoeding op 0,005 €/kWh). Bovenaan staat
   hoeveel kWh **uit de pv in de batterij** ging (`solar_battery_charged`, vóór de
   conversieverliezen; verzoek van de gebruiker, 2026-11-14): meer dan eruit kwam, en de gemiste
-  vergoeding geldt voor die kWh, niet voor de ontladen kWh.
+  vergoeding geldt voor die kWh, niet voor de ontladen kWh. Daaronder het **verlies door
+  omvormers** (kolom `loss`, `solar_battery_loss`; verzoek van de gebruiker, 2026-11-14):
+  geladen × (1 − rendement opladen) + ontladen × (1 / rendement ontladen − 1); geladen min
+  verlies is ontladen plus wat er nog in de batterij zit.
   - **Simulatie** (`solar_battery_recompute()` in `solar.sql`): zoals
     `solar_simulate_battery()` minuut voor minuut over `solar_1m`, **vanaf 11-11-2026** (de dag
     dat de panelen gingen leveren, `solar_battery_start()`; verzoek van de gebruiker,
