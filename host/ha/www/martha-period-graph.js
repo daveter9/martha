@@ -1,0 +1,110 @@
+// HA's statistics graph with a toggle between per 5 minutes and per hour when the date
+// picker shows one day (user's request, 2026-11-14: Opwek on Zonnepanelen and Gebruik on
+// Gebruik woning). For a day it starts on per 5 minutes; for a week, month or year the picker
+// chooses the period as before and the toggle is hidden.
+//
+//   type: custom:martha-period-graph
+//   card: {type: statistics-graph, energy_date_selection: true, collection_key: ..., ...}
+//
+// HA's card has no such toggle: its period comes from the getter _period (frontend
+// 2026.9: config.period, else the period that suits the picker's range). This card creates
+// the HA card and shadows that getter on the instance, so it depends on that internal name;
+// without it the card simply behaves as HA's own. The choice is not stored: every page load
+// starts on per 5 minutes.
+
+const DAY_MS = 36 * 3600e3;   // a range up to this long is one day (also 23 or 25 hours with DST)
+const CHOICES = [["5minute", "5 min"], ["hour", "uur"]];
+
+class MarthaPeriodGraph extends HTMLElement {
+  setConfig(config) {
+    if (!config.card) throw new Error("card is required");
+    this._config = config;
+    this._mode = "5minute";
+    this._inner = null;
+    this._build();
+  }
+
+  async _build() {
+    const helpers = await window.loadCardHelpers();
+    const inner = helpers.createCardElement(this._config.card);
+    const proto = Object.getPrototypeOf(inner);
+    const desc = this._getter(proto);
+    if (desc) {
+      const self = this;
+      Object.defineProperty(inner, "_period", {
+        configurable: true,
+        get() {
+          return self._isDay(this) ? self._mode : desc.get.call(this);
+        },
+      });
+      // Show or hide the toggle whenever the card fetches (also after the picker changed).
+      const fetch = inner._getStatistics;
+      if (typeof fetch === "function") {
+        inner._getStatistics = function (...args) {
+          self._showToggle();
+          return fetch.apply(this, args);
+        };
+      }
+    }
+    if (this._hass) inner.hass = this._hass;
+    this._inner = inner;
+    this._render();
+  }
+
+  _getter(proto) {
+    // The getter may sit on a parent class.
+    for (let p = proto; p && p !== HTMLElement.prototype; p = Object.getPrototypeOf(p)) {
+      const d = Object.getOwnPropertyDescriptor(p, "_period");
+      if (d && d.get) return d;
+    }
+    return null;
+  }
+
+  _isDay(card) {
+    const s = card._energyStart, e = card._energyEnd;
+    return !!(s && e && e - s <= DAY_MS);
+  }
+
+  _render() {
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    const root = this.shadowRoot;
+    root.innerHTML = `
+      <style>
+        :host { display: block; position: relative; height: 100%; }
+        .toggle { position: absolute; top: 12px; right: 12px; z-index: 1; display: none;
+                  border: 1px solid var(--divider-color); border-radius: 16px; overflow: hidden; }
+        .toggle.on { display: flex; }
+        button { font: inherit; font-size: 12px; padding: 4px 10px; border: 0; cursor: pointer;
+                 background: none; color: var(--primary-text-color); }
+        button.sel { background: var(--primary-color); color: var(--text-primary-color, #fff); }
+      </style>
+      <div class="toggle">${CHOICES.map(([v, l]) =>
+        `<button data-v="${v}" class="${v === this._mode ? "sel" : ""}">${l}</button>`).join("")}</div>`;
+    root.appendChild(this._inner);
+    root.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      this._mode = b.dataset.v;
+      root.querySelectorAll("button").forEach((x) => x.classList.toggle("sel", x === b));
+      this._inner._getStatistics?.();
+      this._inner.requestUpdate?.();
+    }));
+    this._showToggle();
+  }
+
+  _showToggle() {
+    const t = this.shadowRoot?.querySelector(".toggle");
+    if (t && this._inner) t.classList.toggle("on", this._isDay(this._inner));
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (this._inner) this._inner.hass = hass;
+  }
+
+  getCardSize() { return this._inner?.getCardSize?.() ?? 5; }
+
+  getGridOptions() { return { columns: "full", ...(this._inner?.getGridOptions?.() || {}) }; }
+}
+
+customElements.define("martha-period-graph", MarthaPeriodGraph);
+window.customCards = window.customCards || [];
+window.customCards.push({ type: "martha-period-graph", name: "martha: grafiek per 5 min of uur" });

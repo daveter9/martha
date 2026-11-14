@@ -395,7 +395,7 @@ def views(ids, use_power=None):
     if split:
         cards += dashboards.picked("solar", {
             "type": "statistics-graph", "title": "Opwek", "chart_type": "bar-stack",
-            "entities": split, "stat_types": ["change"]})
+            "entities": split, "stat_types": ["change"]}, toggle=True)
     if e("solar_growatt_power"):
         cards += dashboards.picked("power", {
             "type": "statistics-graph", "title": "Vermogen", "chart_type": "line",

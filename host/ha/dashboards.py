@@ -53,12 +53,15 @@ COLLECTIONS = {"solar": "energy_martha_solar", "power": "energy_martha_power",
                "battery": "energy_martha_battery"}
 
 
-def picked(name, graph):
+def picked(name, graph, toggle=False):
     """A date picker and the statistics-graph 'graph' that follows it, in the collection
-    COLLECTIONS[name]."""
+    COLLECTIONS[name]. 'toggle': for a day per 5 minutes, with a toggle to per hour
+    (martha-period-graph.js; user's request, 2026-11-14)."""
     key = COLLECTIONS[name]
-    return [{"type": "energy-date-selection", "collection_key": key},
-            {**graph, "energy_date_selection": True, "collection_key": key}]
+    graph = {**graph, "energy_date_selection": True, "collection_key": key}
+    if toggle:
+        graph = {"type": "custom:martha-period-graph", "card": graph}
+    return [{"type": "energy-date-selection", "collection_key": key}, graph]
 
 
 def heading(title, subtitle=""):
@@ -201,6 +204,7 @@ def write(ws, token):
     views, home, (p1_ids, solar_ids, heat_ids) = collect(ws, token)
     write_energy(ws, p1_ids, solar_ids)
     write_resource(ws, "martha-defaults.js")
+    write_resource(ws, "martha-period-graph.js")
     existing = {d["url_path"]: d for d in ws.call("lovelace/dashboards/list")}
     # Under the blocks of Elektriciteit: where the power comes from and goes to, now. Our own
     # card: HA's power-sankey always shows "untracked consumption" (C25).

@@ -169,7 +169,7 @@ def views(ids, use_split=(), use_power=None):
             "icon": "mdi:home-lightning-bolt", "sections": [{"type": "grid", "column_span": 4, "cards": [
                 {**c, "grid_options": {"columns": "full"}} for c in dashboards.picked("use", {
                     "type": "statistics-graph", "title": "Gebruik", "entities": use,
-                    "stat_types": ["change"], "chart_type": "bar-stack"})] + ([
+                    "stat_types": ["change"], "chart_type": "bar-stack"}, toggle=True)] + ([
                 # Under it the gross use as a power line (user's request, 2026-11-13), on the
                 # same date picker (heat_home_elec_power, W).
                 {"type": "statistics-graph", "title": "Vermogen", "chart_type": "line",
