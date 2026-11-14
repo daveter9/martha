@@ -268,7 +268,7 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
      met de prijs van nu). Een eerdere versie rekende met de teruglevering (`saving_export`, de
      kolom blijft). Uit `solar_home()`: *Nu* uit het laatste vermogen van de omvormer en de
      teruglevering van de P1-meter (rol `export_power`), de periodes uit `solar_1d`. Linksboven
-     hoe lang de laatste meting van de omvormer geleden is. Onder *Opwek kWh* staat de verdeling: *naar net* (teruglevering) en *naar huis* (eigen gebruik), met *Nu* in kW (verzoek van de gebruiker, 2026-11-11; extra rijen via `split` van `now_table()`);
+     hoe lang de laatste meting van de omvormer geleden is. Onder *Opwek kWh* staat de verdeling: *naar net* (teruglevering) en *naar huis* (eigen gebruik), met *Nu* in kW (verzoek van de gebruiker, 2026-11-11; extra rijen via `split` van `now_table()`). Onder *Besparing €* staan *Teruglevering €* (wat de teruglevering opleverde: `revenue_export` uit `solar_1d`, *Nu* = teruglevering nu × de terugleververgoeding van nu, in €/u) en *Totaal €* (besparing + teruglevering) (verzoek van de gebruiker, 2026-11-14; rijen via `after` van `now_table()`, sensoren `solar_home_revenue_*`);
   2. twee grafieken, elk met een eigen datumkiezer (`dashboards.picked()`, zie *Datumkiezers*
      hieronder). *Opwek* (standaard vandaag; verzoek van de gebruiker, 2026-11-13): een gestapelde balk met onderaan wat naar het huis ging
      (`solar_total_self_use`, geel) en daarop wat naar het net (`solar_total_export`, grijs;
@@ -301,7 +301,7 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   3. onderaan een kort overzicht *Sinds 11-11-2026* (verzoek van de gebruiker, 2026-11-11):
      opwek (*naar net* + *naar huis*), teruggeleverd aan het net (`solar_total_export`),
      gebruikt in het huis (`solar_total_self_use`) en de besparing (naar huis × de kWh-prijs van
-     die minuut, `solar_total_saving_self`). Vóór 2026-11-11 is er niets teruggeleverd, dus de
+     die minuut, `solar_total_saving_self`), en daaronder *Verdiend door teruglevering* (`solar_total_revenue_export`) en *Totaal verdiend* (besparing + teruglevering; verzoek van de gebruiker, 2026-11-14). Vóór 2026-11-11 is er niets teruggeleverd, dus de
      totalen sinds de startdatum zijn de totalen sinds die dag.
 - **De pagina Batterij** (verzoek van de gebruiker, 2026-11-13): een thuisbatterij doorrekenen op
   de gemeten data. Bovenaan de grafieken, daaronder de instellingen en het beleid. De instellingen: de capaciteit (kWh) en het laad- en ontlaadvermogen (kW), de
