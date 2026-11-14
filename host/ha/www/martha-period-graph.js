@@ -11,9 +11,13 @@
 // the HA card and shadows that getter on the instance, so it depends on that internal name;
 // without it the card simply behaves as HA's own. The choice is not stored: every page load
 // starts on per 5 minutes.
+// Per 5 minutes the graph opens zoomed in on the last two hours (user's request, 2026-11-14):
+// up to now for today, the end of the day for an earlier day. Zooming out works as in HA's
+// graphs (ctrl + scroll wheel, two fingers, the reset button).
 
 const DAY_MS = 36 * 3600e3;   // a range up to this long is one day (also 23 or 25 hours with DST)
 const CHOICES = [["5minute", "5 min"], ["hour", "uur"]];
+const ZOOM_MS = 2 * 3600e3;   // the last two hours
 
 class MarthaPeriodGraph extends HTMLElement {
   setConfig(config) {
@@ -40,9 +44,11 @@ class MarthaPeriodGraph extends HTMLElement {
       // Show or hide the toggle whenever the card fetches (also after the picker changed).
       const fetch = inner._getStatistics;
       if (typeof fetch === "function") {
-        inner._getStatistics = function (...args) {
+        inner._getStatistics = async function (...args) {
           self._showToggle();
-          return fetch.apply(this, args);
+          const result = await fetch.apply(this, args);
+          self._zoom();
+          return result;
         };
       }
     }
@@ -84,8 +90,8 @@ class MarthaPeriodGraph extends HTMLElement {
     root.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
       this._mode = b.dataset.v;
       root.querySelectorAll("button").forEach((x) => x.classList.toggle("sel", x === b));
-      this._inner._getStatistics?.();
-      this._inner.requestUpdate?.();
+      if (this._inner._getStatistics) this._inner._getStatistics();
+      else this._inner.requestUpdate?.();
     }));
     this._showToggle();
   }
@@ -93,6 +99,30 @@ class MarthaPeriodGraph extends HTMLElement {
   _showToggle() {
     const t = this.shadowRoot?.querySelector(".toggle");
     if (t && this._inner) t.classList.toggle("on", this._isDay(this._inner));
+  }
+
+  _chart() {
+    // HA's echarts instance: card > statistics-chart > ha-chart-base.
+    const stats = this._inner?.shadowRoot?.querySelector("statistics-chart");
+    return stats?.shadowRoot?.querySelector("ha-chart-base")?.chart || null;
+  }
+
+  async _zoom() {
+    // After the new data is drawn: zoom in per 5 minutes, show everything per hour.
+    const token = (this._zoomToken = (this._zoomToken || 0) + 1);
+    const five = this._isDay(this._inner) && this._mode === "5minute";
+    for (let i = 0; i < 40 && token === this._zoomToken; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      const chart = this._chart();
+      if (!chart || !(chart.getOption()?.series || []).length) continue;
+      if (five) {
+        const end = Math.min(Date.now(), this._inner._energyEnd.getTime());
+        chart.dispatchAction({ type: "dataZoom", startValue: end - ZOOM_MS, endValue: end });
+      } else {
+        chart.dispatchAction({ type: "dataZoom", start: 0, end: 100 });
+      }
+      return;
+    }
   }
 
   set hass(hass) {
