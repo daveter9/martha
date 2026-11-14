@@ -339,6 +339,42 @@ sql:
 
   # The same per day on average over the simulated hours (user's request, 2026-11-13); the page
   # multiplies it by 365 for a year.
+  # The feed-in compensation given up by charging instead of feeding in, and the net saving
+  # (user's request, 2026-11-14).
+  - name: Batterij gemiste terugleververgoeding
+    unique_id: solar_battery_lost_feed_in
+    icon: mdi:cash-minus
+    unit_of_measurement: EUR
+    column: v
+    query: SELECT round(coalesce(sum(charged_value), 0)::numeric, 2) AS v FROM solar_battery_1h;
+
+  - name: Batterij netto besparing
+    unique_id: solar_battery_net_saving
+    icon: mdi:cash
+    unit_of_measurement: EUR
+    column: v
+    query: >-
+      SELECT round(coalesce(sum(discharged_value - coalesce(charged_value, 0)), 0)::numeric, 2)
+      AS v FROM solar_battery_1h;
+
+  - name: Batterij gemiste terugleververgoeding per dag
+    unique_id: solar_battery_lost_feed_in_day
+    icon: mdi:cash-minus
+    unit_of_measurement: EUR
+    column: v
+    query: >-
+      SELECT round((sum(coalesce(charged_value, 0)) * 24 / nullif(count(*), 0))::numeric, 4)
+      AS v FROM solar_battery_1h;
+
+  - name: Batterij netto besparing per dag
+    unique_id: solar_battery_net_saving_day
+    icon: mdi:cash
+    unit_of_measurement: EUR
+    column: v
+    query: >-
+      SELECT round((sum(discharged_value - coalesce(charged_value, 0)) * 24
+                    / nullif(count(*), 0))::numeric, 4) AS v FROM solar_battery_1h;
+
   - name: Batterij uit batterij per dag
     unique_id: solar_battery_from_battery_day
     icon: mdi:home-battery

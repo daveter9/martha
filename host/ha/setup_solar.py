@@ -531,13 +531,22 @@ def views(ids, use_power=None):
                                         ("Uit de batterij in plaats van het net",
                                          "solar_battery_from_battery", "kWh"),
                                         ("Wat dat uit het net had gekost",
-                                         "solar_battery_from_battery_value", "€")))
+                                         "solar_battery_from_battery_value", "€"),
+                                        # The feed-in compensation given up and the net
+                                        # saving (user's request, 2026-11-14).
+                                        ("Gemiste terugleververgoeding",
+                                         "solar_battery_lost_feed_in", "€"),
+                                        ("<b>Netto besparing</b>",
+                                         "solar_battery_net_saving", "€")))
                                 + "</table>\n\nPer jaar is het gemiddelde per dag keer 365; "
                                 "dat volgt de seizoenen niet."}]
                               if all(e(k) for k in (
                                   "solar_battery_from_battery", "solar_battery_from_battery_value",
                                   "solar_battery_from_battery_day",
-                                  "solar_battery_from_battery_value_day")) else [])]]}]}
+                                  "solar_battery_from_battery_value_day",
+                                  "solar_battery_lost_feed_in", "solar_battery_lost_feed_in_day",
+                                  "solar_battery_net_saving",
+                                  "solar_battery_net_saving_day")) else [])]]}]}
     # Omvormer, Investering, Overschot and Contract are not shown (user's request, 2026-11-11);
     # their sensors and helpers stay.
     views = [("Instellingen", "instellingen", "mdi:cog", settings)]
