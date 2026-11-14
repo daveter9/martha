@@ -31,6 +31,13 @@ class MarthaPeriodGraph extends HTMLElement {
   async _build() {
     const helpers = await window.loadCardHelpers();
     const inner = helpers.createCardElement(this._config.card);
+    // HA loads its card class on first use: until then the element is not upgraded and has no
+    // _period to shadow (the toggle was missing on Opwek, 2026-11-14).
+    const tag = inner.localName;
+    if (tag.includes("-") && !customElements.get(tag)) {
+      await Promise.race([customElements.whenDefined(tag), new Promise((r) => setTimeout(r, 10e3))]);
+    }
+    customElements.upgrade(inner);
     const proto = Object.getPrototypeOf(inner);
     const desc = this._getter(proto);
     if (desc) {
