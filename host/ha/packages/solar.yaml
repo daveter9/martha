@@ -357,6 +357,23 @@ sql:
       SELECT round((sum(charged) * 24 / nullif(count(*), 0))::numeric, 4) AS v
       FROM solar_battery_1h;
 
+  # kWh lost in the conversion when charging and discharging (user's request, 2026-11-14).
+  - name: Batterij verlies omvormers
+    unique_id: solar_battery_loss
+    icon: mdi:fire
+    unit_of_measurement: kWh
+    column: v
+    query: SELECT round(coalesce(sum(loss), 0)::numeric, 2) AS v FROM solar_battery_1h;
+
+  - name: Batterij verlies omvormers per dag
+    unique_id: solar_battery_loss_day
+    icon: mdi:fire
+    unit_of_measurement: kWh
+    column: v
+    query: >-
+      SELECT round((sum(coalesce(loss, 0)) * 24 / nullif(count(*), 0))::numeric, 4) AS v
+      FROM solar_battery_1h;
+
   # The feed-in compensation given up by charging instead of feeding in, and the net saving
   # (user's request, 2026-11-14).
   - name: Batterij gemiste terugleververgoeding

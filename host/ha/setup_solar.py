@@ -531,6 +531,8 @@ def views(ids, use_power=None):
                                         # is over these kWh (user's request, 2026-11-14).
                                         ("Uit de pv in de batterij geladen",
                                          "solar_battery_charged", "kWh"),
+                                        ("Verlies door omvormers",
+                                         "solar_battery_loss", "kWh"),
                                         ("Uit de batterij in plaats van het net",
                                          "solar_battery_from_battery", "kWh"),
                                         ("Wat dat uit het net had gekost",
@@ -541,8 +543,8 @@ def views(ids, use_power=None):
                                          "solar_battery_lost_feed_in", "€"),
                                         ("<b>Netto besparing</b>",
                                          "solar_battery_net_saving", "€")))
-                                + "</table>\n\nUit de batterij komt minder dan erin ging: "
-                                "het verschil is het verlies bij opladen en ontladen. De gemiste "
+                                + "</table>\n\nGeladen min verlies is wat uit de batterij "
+                                "kwam, plus wat er nu nog in zit. De gemiste "
                                 "terugleververgoeding geldt voor alles wat uit de pv in de "
                                 "batterij ging, vóór het verlies. Per jaar is het gemiddelde per "
                                 "dag keer 365; dat volgt de seizoenen niet."}]
@@ -553,7 +555,8 @@ def views(ids, use_power=None):
                                   "solar_battery_lost_feed_in", "solar_battery_lost_feed_in_day",
                                   "solar_battery_net_saving",
                                   "solar_battery_net_saving_day", "solar_battery_charged",
-                                  "solar_battery_charged_day")) else [])]]}]}
+                                  "solar_battery_charged_day", "solar_battery_loss",
+                                  "solar_battery_loss_day")) else [])]]}]}
     # Omvormer, Investering, Overschot and Contract are not shown (user's request, 2026-11-11);
     # their sensors and helpers stay.
     views = [("Instellingen", "instellingen", "mdi:cog", settings)]
