@@ -332,7 +332,10 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   **gemiste terugleververgoeding**: de geladen kWh tegen de netto terugleververgoeding van hun
   minuut (`price_export_net`, de contractinstelling *Terugleververgoeding*; kolom `charged_value`, `solar_battery_lost_feed_in`), en de **netto
   besparing** = wat het uit het net had gekost min die vergoeding (`solar_battery_net_saving`;
-  verzoek van de gebruiker, 2026-11-14, met de vergoeding op 0,005 €/kWh).
+  verzoek van de gebruiker, 2026-11-14, met de vergoeding op 0,005 €/kWh). Bovenaan staat
+  hoeveel kWh **uit de pv in de batterij** ging (`solar_battery_charged`, vóór de
+  conversieverliezen; verzoek van de gebruiker, 2026-11-14): meer dan eruit kwam, en de gemiste
+  vergoeding geldt voor die kWh, niet voor de ontladen kWh.
   - **Simulatie** (`solar_battery_recompute()` in `solar.sql`): zoals
     `solar_simulate_battery()` minuut voor minuut over `solar_1m`, **vanaf 11-11-2026** (de dag
     dat de panelen gingen leveren, `solar_battery_start()`; verzoek van de gebruiker,
