@@ -296,8 +296,16 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
      totalen sinds de startdatum zijn de totalen sinds die dag.
 - **De pagina Batterij** (verzoek van de gebruiker, 2026-11-13): een thuisbatterij doorrekenen op
   de gemeten data. Bovenaan de grafieken, daaronder de instellingen en het beleid. De instellingen: de capaciteit (kWh) en het laad- en ontlaadvermogen (kW), de
-  bestaande helpers `input_number.solar_battery_capacity` en `_power`; het rendement
-  (`_battery_efficiency`, standaard 90% heen en terug) telt mee maar staat niet op de pagina.
+  bestaande helpers `input_number.solar_battery_capacity` en `_power`, en het rendement
+  **apart voor opladen en ontladen** (`_battery_charge_efficiency`, `_battery_discharge_efficiency`,
+  standaard 95% elk; verzoek van de gebruiker, 2026-11-14, vervangt één rendement heen en terug
+  van 90%; de oude helper `_battery_efficiency` telt niet meer mee). Opladen: dat deel van een
+  kWh komt in de batterij; ontladen: dat deel van een kWh uit de batterij komt in het huis.
+  Daaronder de knop **Opslaan en herberekenen** (`input_button.solar_battery_apply`; verzoek
+  van de gebruiker, 2026-11-14): een gewijzigde instelling telt **pas na die knop**, zodat je
+  meerdere instellingen kunt aanpassen zonder tussentijdse herberekening (keuze van de
+  gebruiker). De knop kopieert de helpers naar `solar_battery_saved`; de simulatie en
+  `solar_results()` rekenen alleen met die waarden (`solar_battery_setting()`).
   Daaronder kort het **beleid** (verzoek van de gebruiker, 2026-11-13): opladen bij een overschot
   van de opwek, ontladen als het huis anders uit het net gebruikt; niet laden uit of ontladen
   naar het net.
@@ -318,18 +326,20 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
     dat de panelen gingen leveren, `solar_battery_start()`; verzoek van de gebruiker,
     2026-11-13) tot het laatste hele uur: laden met wat
     anders naar het net gaat, ontladen in plaats van inkopen, begrensd door vermogen en
-    capaciteit, het rendement half bij laden en half bij ontladen. Met de **instellingen van
-    nu over alle data**, alsof de batterij er altijd was; per heel uur in `solar_battery_1h`
+    capaciteit, met het rendement opladen bij laden en het rendement ontladen bij ontladen. Met
+    de **opgeslagen instellingen over alle data**, alsof de batterij er altijd was; per heel uur in `solar_battery_1h`
     (geladen, ontladen, lading gemiddeld/min/max). `battery.py` wist de statistieken in HA
     eerst (`recorder/clear_statistics`), zodat er geen uren van vóór de start blijven staan.
   - **In HA als externe statistieken** (keuze van de gebruiker, 2026-11-13; geen eigen kaart):
     `host/ha/battery.py` zet de uren met `recorder/import_statistics` in HA als
     `martha:battery_charge`, `martha:battery_discharge`, `martha:battery_grid_import`,
-    `martha:battery_grid_export` (som) en `martha:battery_level` (gemiddelde). **Meteen na een wijziging** (verzoek van de gebruiker, 2026-11-13; eerst een
-    timer van 5 minuten): de dienst `martha-battery.service` (`battery.py --watch`) kijkt elke
-    5 seconden of een instelling, de start of het uur veranderde (`/var/lib/martha/battery.state`)
-    en rekent dan opnieuw (minder dan een seconde). De trigger `solar_capture` zet een gewijzigde
-    helper direct in `solar_setting`. HA ververst een open grafiek niet vanzelf: herladen.
+    `martha:battery_grid_export` (som) en `martha:battery_level` (gemiddelde). **Meteen na
+    de knop** (verzoek van de gebruiker, 2026-11-13 en 2026-11-14; eerst een timer van
+    5 minuten, daarna bij elke wijziging van een helper): de dienst `martha-battery.service`
+    (`battery.py --watch`) kijkt elke 5 seconden of de knop gedrukt is, of de start of het uur
+    veranderde (`/var/lib/martha/battery.state`), slaat bij een druk de instellingen op en
+    rekent dan opnieuw (minder dan een seconde). HA ververst een open grafiek niet vanzelf:
+    herladen.
     `setup_solar.py` draait het altijd aan het eind.
 - **Datumkiezers** (verzoek van de gebruiker, 2026-11-11): HA's `energy-date-selection` met
   knoppen voor dag, week, maand en jaar en pijlen om te bladeren; elke grafiek heeft een eigen
