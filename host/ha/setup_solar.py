@@ -369,6 +369,15 @@ def views(ids, use_power=None):
     # Zonnepanelen (user's request, 2026-11-11): only the table Nu, Dag, Week and Maand as on
     # the overviews (generation, its split and the saving of the feed-in, solar_home) and per day what went to the grid
     # and what to the house, stacked.
+    periods = (("Nu", "now"), ("Dag", "today"), ("Week", "week"), ("Maand", "month"))
+    earned = []
+    if all(e(f"solar_home_revenue_{k}") for _, k in periods):
+        earned = [
+            ("Teruglevering €", {c: dashboards.number(e(f"solar_home_revenue_{k}"))
+                                 for c, k in periods}),
+            ("Totaal €", {c: dashboards.number_sum(e(f"solar_home_benefit_{k}"),
+                                                   e(f"solar_home_revenue_{k}"))
+                          for c, k in periods if e(f"solar_home_benefit_{k}")})]
     table = dashboards.now_table([
         (e("solar_home_pv_now"), "Nu"), (e("solar_growatt_power"), "_age:last_reported"),
         (e("solar_home_benefit_now"), "Kosten nu"),
@@ -379,7 +388,10 @@ def views(ids, use_power=None):
         (f"&nbsp;&nbsp;{label}", [(e(f"solar_home_{col}_now"), "Nu"), (e(f"solar_home_{col}_today"), "Vandaag"),
                                   (e(f"solar_home_{col}_week"), "Deze week"),
                                   (e(f"solar_home_{col}_month"), "Deze maand")])
-        for label, col in (("naar net", "export"), ("naar huis", "self"))])
+        for label, col in (("naar net", "export"), ("naar huis", "self"))],
+        # Below the saving what the feed-in earned and the total of both (user's request,
+        # 2026-11-14).
+        after=earned)
     C = dashboards.COLORS
     # To the house first, so it is the bottom of the stack with to the grid on top (user's
     # request, 2026-11-13).
@@ -416,6 +428,11 @@ def views(ids, use_power=None):
                 ("Teruggeleverd aan het net", f"{dashboards.number(ex)} kWh"),
                 ("Gebruikt in het huis", f"{dashboards.number(house)} kWh"),
                 ("Besparing", f"{dashboards.number(saving)} €")]
+        # What the feed-in earned and the total earned (user's request, 2026-11-14).
+        revenue = e("solar_total_revenue_export")
+        if revenue:
+            rows += [("Verdiend door teruglevering", f"{dashboards.number(revenue)} €"),
+                     ("Totaal verdiend", f"{dashboards.number_sum(saving, revenue)} €")]
         cards.append({"type": "markdown", "content":
             "**Sinds 11-11-2026**\n\n<table>" + "".join(
                 f'<tr><td>{label}</td><td align="right">{v}</td></tr>' for label, v in rows)

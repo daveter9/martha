@@ -530,7 +530,7 @@ $$;
 -- The table on the page Zonnepanelen: generation (= export + self_use), its split to the
 -- grid (export) and to the house (self_use), and the saving now, today, this week (from
 -- Monday) and this month. Saving = kWh to the house x the import price of that minute
--- (saving_self; user's request, 2026-11-11). Now: the last power of the inverter (W -> kW; unavailable at night counts as
+-- (saving_self; user's request, 2026-11-11); revenue = what the feed-in earned. Now: the last power of the inverter (W -> kW; unavailable at night counts as
 -- 0) and of the feed-in, at the import price of now. The periods: the sum of the days in
 -- solar_1d (lags up to ~5 minutes).
 DROP FUNCTION IF EXISTS solar_home();
@@ -542,7 +542,9 @@ RETURNS TABLE (pv_now double precision, saving_now double precision,
                export_now double precision, self_now double precision,
                export_today double precision, self_today double precision,
                export_week double precision, self_week double precision,
-               export_month double precision, self_month double precision)
+               export_month double precision, self_month double precision,
+               revenue_now double precision, revenue_today double precision,
+               revenue_week double precision, revenue_month double precision)
 LANGUAGE plpgsql STABLE AS $$
 DECLARE
     v_day    date := (now() AT TIME ZONE 'Europe/Amsterdam')::date;
@@ -565,6 +567,9 @@ BEGIN
                  ORDER BY time DESC LIMIT 1);
     saving_now := greatest(v_pv - v_export, 0) * coalesce(solar_setting_now(CASE WHEN v_tariff = 'low' THEN 'import_low'
                                                             ELSE 'import_normal' END), 0);
+    -- Earned by the feed-in (user's request, 2026-11-14): now the feed-in power at the
+    -- compensation of now (EUR/h), the periods revenue_export of solar_1d.
+    revenue_now := v_export * coalesce(solar_setting_now('feed_in'), 0);
     IF e_pv IS NOT NULL THEN
         pv_now := v_pv;
         export_now := v_export;
@@ -572,7 +577,8 @@ BEGIN
     END IF;
     WITH d AS (
         SELECT day, pv, coalesce(saving_self, 0) AS saving,
-               export_low + export_normal AS export, self_use
+               export_low + export_normal AS export, self_use,
+               coalesce(revenue_export, 0) AS revenue
         FROM solar_1d
         WHERE day >= least(v_week, v_month) AND day <= v_day
           AND day >= (solar_start() AT TIME ZONE 'Europe/Amsterdam')::date)
@@ -581,9 +587,13 @@ BEGIN
            sum(pv) FILTER (WHERE day >= v_month), coalesce(sum(saving) FILTER (WHERE day >= v_month), 0)
            , coalesce(sum(export) FILTER (WHERE day = v_day), 0), sum(self_use) FILTER (WHERE day = v_day),
            coalesce(sum(export) FILTER (WHERE day >= v_week), 0), sum(self_use) FILTER (WHERE day >= v_week),
-           coalesce(sum(export) FILTER (WHERE day >= v_month), 0), sum(self_use) FILTER (WHERE day >= v_month)
+           coalesce(sum(export) FILTER (WHERE day >= v_month), 0), sum(self_use) FILTER (WHERE day >= v_month),
+           coalesce(sum(revenue) FILTER (WHERE day = v_day), 0),
+           coalesce(sum(revenue) FILTER (WHERE day >= v_week), 0),
+           coalesce(sum(revenue) FILTER (WHERE day >= v_month), 0)
     INTO pv_today, saving_today, pv_week, saving_week, pv_month, saving_month,
-         export_today, self_today, export_week, self_week, export_month, self_month
+         export_today, self_today, export_week, self_week, export_month, self_month,
+         revenue_today, revenue_week, revenue_month
     FROM d;
     -- The generation is where it went: to the grid plus to the house, so the split adds up to
     -- 100% (user's request, 2026-11-11). Before the inverter was linked only the feed-in is

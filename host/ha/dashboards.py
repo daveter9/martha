@@ -467,7 +467,7 @@ BLOCKS = [("Nu", "Nu", "Kosten nu"), ("Dag", "Vandaag", "Kosten vandaag"),
 TABLES = {"electricity": ("kWh", "€"), "heating": ("m³", "€"), "dhw": ("m³", "€")}
 
 
-def now_table(values, use_unit, cost_unit, split=()):
+def now_table(values, use_unit, cost_unit, split=(), after=()):
     """The use and costs per period as one table, the units named once per row and how long
     ago the measurement behind 'Nu' is in the top-left cell (asked by the user for
     Elektriciteit):
@@ -478,7 +478,9 @@ def now_table(values, use_unit, cost_unit, split=()):
 
     'split' are extra rows between the two, as (label, values) with the names of 'values'
     (Zonnepanelen: the generation to the grid and to the house); under each value its share
-    of the use row, as '(42%)' on a new line (user's request, 2026-11-11).
+    of the use row, as '(42%)' on a new line (user's request, 2026-11-11). 'after' are rows
+    below the costs, as (label, {column name: Jinja}) (Zonnepanelen: earned by the feed-in and
+    the total earned, user's request, 2026-11-14).
     """
     by = {n: e for e, n in values if e}
     age = next(((e, n.split(":", 1)[1]) for n, e in by.items() if n.startswith("_age:")), None)
@@ -504,10 +506,13 @@ def now_table(values, use_unit, cost_unit, split=()):
     # The last row of the split: 100% minus the others, so the shares add up.
     extra = "".join(row(label, 1, part, parts[:k] if k == len(parts) - 1 else ())
                     for k, ((label, _), part) in enumerate(zip(split, parts)))
+    below = "".join(f'<tr><td valign="top">{label}</td>'
+                    + "".join(f'<td align="right">{cells.get(c[0], "–")}</td>' for c in cols)
+                    + "</tr>" for label, cells in after)
     corner = f"<small>{ago(*age)}</small>" if age else ""
     head = f"<tr><th>{corner}</th>" + "".join(f'<th align="right">{c[0]}</th>' for c in cols) + "</tr>"
     return {"type": "markdown",
-            "content": f'<table align="center">{head}{row(use_unit, 1)}{extra}{row(cost_unit, 2)}</table>'}
+            "content": f'<table align="center">{head}{row(use_unit, 1)}{extra}{row(cost_unit, 2)}{below}</table>'}
 
 
 def _share(part, whole, others, fmt, empty):
