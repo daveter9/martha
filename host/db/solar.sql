@@ -629,14 +629,17 @@ $$;
 -- came back, the net investment, what the panels earned since the start (saving + feed-in,
 -- solar_totals().benefit) and what paying off the mortgage with the net investment would
 -- have saved: the net investment x the mortgage interest after the tax deduction (gross rate
--- x (1 - deduction)), simple interest over the days since the start.
+-- x (1 - deduction)), simple interest over the days since the first day the panels delivered
+-- (since: 2026-11-11; the user has the panels since then, solar_start() is earlier).
 DROP FUNCTION IF EXISTS solar_investment();
 CREATE OR REPLACE FUNCTION solar_investment()
 RETURNS TABLE (costs double precision, refund double precision, invested double precision,
                earned double precision, remaining double precision, rate_net double precision,
-               interest double precision, difference double precision)
+               interest double precision, difference double precision, since date)
 LANGUAGE plpgsql STABLE AS $$
 BEGIN
+    SELECT min(day) INTO since FROM solar_1d
+    WHERE coalesce(pv, 0) > 0 OR export_low + export_normal > 0;
     costs := coalesce(solar_setting_now('investment'), 0) + coalesce(solar_setting_now('extra_costs'), 0);
     refund := coalesce(solar_setting_now('refund'), 0);
     invested := solar_invested();
@@ -646,7 +649,8 @@ BEGIN
     rate_net := coalesce(solar_setting_now('mortgage_rate'), 0)
                 * (1 - coalesce(solar_setting_now('mortgage_deduction'), 0) / 100);
     interest := invested * rate_net / 100
-                * greatest(extract(epoch FROM now() - solar_start()) / 86400, 0) / 365.25;
+                * coalesce(greatest(extract(epoch FROM now() - (since::timestamp AT TIME ZONE 'Europe/Amsterdam'))
+                                    / 86400, 0), 0) / 365.25;
     difference := earned - interest;
     RETURN NEXT;
 END $$;

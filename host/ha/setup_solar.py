@@ -466,8 +466,8 @@ def views(ids, use_power=None):
                 f'<tr><td>{label}</td><td align="right">{v}</td></tr>' for label, v in rows)
             + "</table>\n\nTerugverdiend = besparing + vergoeding (vóór 11-11-2026 leverden de "
             "panelen niets). De rente: de netto investering × de hypotheekrente na aftrek, over de "
-            "dagen sinds de startdatum ({{ states('input_datetime.solar_start') | "
-            "as_datetime | as_timestamp | timestamp_custom('%d-%m-%Y') }}, op Instellingen). "
+            "dagen sinds de panelen leveren (" + "{{ state_attr('%s', 'since') or '–' }}" % inv
+            + "). "
             "Positief bij *Panelen min aflossen*: de panelen leverden meer op dan aflossen."})
     overview = {"type": "sections", "max_columns": 4, "title": "Zonnepanelen",
                 "path": "zonnepanelen", "icon": "mdi:solar-power",

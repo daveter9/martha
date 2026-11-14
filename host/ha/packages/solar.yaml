@@ -313,7 +313,8 @@ sql:
       SELECT round(invested::numeric, 2) AS v, round(costs::numeric, 2) AS costs,
              round(refund::numeric, 2) AS refund, round(earned::numeric, 2) AS earned,
              round(remaining::numeric, 2) AS remaining, round(rate_net::numeric, 2) AS rate_net,
-             round(interest::numeric, 2) AS interest, round(difference::numeric, 2) AS difference
+             round(interest::numeric, 2) AS interest, round(difference::numeric, 2) AS difference,
+             to_char(since, 'DD-MM-YYYY') AS since
       FROM solar_investment() LIMIT 1;
 
   # --- Forecast (doel 5) -----------------------------------------------------------------
