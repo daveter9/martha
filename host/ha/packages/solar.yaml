@@ -374,6 +374,18 @@ sql:
       SELECT round((sum(coalesce(loss, 0)) * 24 / nullif(count(*), 0))::numeric, 4) AS v
       FROM solar_battery_1h;
 
+  # Full cycles: kWh into the battery (after the charging loss) / the saved capacity, for the
+  # column Per cyclus (user's request, 2026-11-14).
+  - name: Batterij cycli
+    unique_id: solar_battery_cycles
+    icon: mdi:battery-sync
+    column: v
+    query: >-
+      SELECT round((coalesce(sum(charged), 0)
+                    * solar_battery_setting('battery_charge_efficiency', 95) / 100
+                    / nullif(solar_battery_setting('battery_capacity', 0), 0))::numeric, 4) AS v
+      FROM solar_battery_1h;
+
   # The feed-in compensation given up by charging instead of feeding in, and the net saving
   # (user's request, 2026-11-14).
   - name: Batterij gemiste terugleververgoeding

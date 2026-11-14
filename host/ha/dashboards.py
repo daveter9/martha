@@ -428,6 +428,15 @@ def number(entity, factor=1):
             "{%% else %%}–{%% endif %%}") % {"e": entity, "t": times}
 
 
+def number_per(entity, divisor):
+    """Jinja for the value of 'entity' divided by that of 'divisor', without unit: two decimals
+    with a decimal comma, or '–' (also when the divisor is 0)."""
+    return ("{%% set v = states('%(e)s') %%}{%% set n = states('%(d)s') %%}"
+            "{%% if v | is_number and n | is_number and n | float > 0 %%}"
+            "{{ ('%%.2f' %% ((v | float) / (n | float))) | replace('.', ',') }}"
+            "{%% else %%}–{%% endif %%}") % {"e": entity, "d": divisor}
+
+
 def number_sum(*entities):
     """Jinja for the sum of the values without unit: two decimals with a decimal comma, or '–'
     when one of them is not a number."""
