@@ -467,7 +467,7 @@ BLOCKS = [("Nu", "Nu", "Kosten nu"), ("Dag", "Vandaag", "Kosten vandaag"),
 TABLES = {"electricity": ("kWh", "€"), "heating": ("m³", "€"), "dhw": ("m³", "€")}
 
 
-def now_table(values, use_unit, cost_unit, split=(), after=()):
+def now_table(values, use_unit, cost_unit, split=(), after=(), under=None):
     """The use and costs per period as one table, the units named once per row and how long
     ago the measurement behind 'Nu' is in the top-left cell (asked by the user for
     Elektriciteit):
@@ -480,7 +480,9 @@ def now_table(values, use_unit, cost_unit, split=(), after=()):
     (Zonnepanelen: the generation to the grid and to the house); under each value its share
     of the use row, as '(42%)' on a new line (user's request, 2026-11-11). 'after' are rows
     below the costs, as (label, {column name: Jinja}) (Zonnepanelen: earned by the feed-in and
-    the total earned, user's request, 2026-11-14).
+    the total earned, user's request, 2026-11-14). 'under' puts such rows right below a row
+    of the split, as {index in split: [(label, cells)]} (Zonnepanelen: the feed-in
+    compensation under 'naar net', user's request, 2026-11-14).
     """
     by = {n: e for e, n in values if e}
     age = next(((e, n.split(":", 1)[1]) for n, e in by.items() if n.startswith("_age:")), None)
@@ -504,11 +506,14 @@ def now_table(values, use_unit, cost_unit, split=(), after=()):
                 + "".join(f'<td align="right">{x}</td>' for x in cells) + "</tr>")
     parts = [{n: e for e, n in vals if e} for _, vals in split]
     # The last row of the split: 100% minus the others, so the shares add up.
+    def plain(rows):
+        return "".join(f'<tr><td valign="top">{label}</td>'
+                       + "".join(f'<td align="right">{cells.get(c[0], "–")}</td>' for c in cols)
+                       + "</tr>" for label, cells in rows)
     extra = "".join(row(label, 1, part, parts[:k] if k == len(parts) - 1 else ())
+                    + plain((under or {}).get(k, ()))
                     for k, ((label, _), part) in enumerate(zip(split, parts)))
-    below = "".join(f'<tr><td valign="top">{label}</td>'
-                    + "".join(f'<td align="right">{cells.get(c[0], "–")}</td>' for c in cols)
-                    + "</tr>" for label, cells in after)
+    below = plain(after)
     corner = f"<small>{ago(*age)}</small>" if age else ""
     head = f"<tr><th>{corner}</th>" + "".join(f'<th align="right">{c[0]}</th>' for c in cols) + "</tr>"
     return {"type": "markdown",

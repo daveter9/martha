@@ -370,11 +370,13 @@ def views(ids, use_power=None):
     # the overviews (generation, its split and the saving of the feed-in, solar_home) and per day what went to the grid
     # and what to the house, stacked.
     periods = (("Nu", "now"), ("Dag", "today"), ("Week", "week"), ("Maand", "month"))
-    earned = []
+    fee, earned = [], []
     if all(e(f"solar_home_revenue_{k}") for _, k in periods):
+        # What the feed-in earned, as 'vergoeding' right under 'naar net' (user's request,
+        # 2026-11-14; first below the saving as 'Teruglevering').
+        fee = [("&nbsp;&nbsp;vergoeding €", {c: dashboards.number(e(f"solar_home_revenue_{k}"))
+                                             for c, k in periods})]
         earned = [
-            ("Teruglevering €", {c: dashboards.number(e(f"solar_home_revenue_{k}"))
-                                 for c, k in periods}),
             ("Totaal €", {c: dashboards.number_sum(e(f"solar_home_benefit_{k}"),
                                                    e(f"solar_home_revenue_{k}"))
                           for c, k in periods if e(f"solar_home_benefit_{k}")})]
@@ -389,9 +391,8 @@ def views(ids, use_power=None):
                                   (e(f"solar_home_{col}_week"), "Deze week"),
                                   (e(f"solar_home_{col}_month"), "Deze maand")])
         for label, col in (("naar net", "export"), ("naar huis", "self"))],
-        # Below the saving what the feed-in earned and the total of both (user's request,
-        # 2026-11-14).
-        after=earned)
+        # Below the saving the total of saving and compensation (user's request, 2026-11-14).
+        after=earned, under={0: fee})
     C = dashboards.COLORS
     # To the house first, so it is the bottom of the stack with to the grid on top (user's
     # request, 2026-11-13).
