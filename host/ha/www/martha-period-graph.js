@@ -1,6 +1,7 @@
 // HA's statistics graph with a toggle between per 5 minutes and per hour when the date
 // picker shows one day (user's request, 2026-11-14: Opwek on Zonnepanelen and Gebruik on
-// Gebruik woning). For a day it starts on per 5 minutes; for a week, month or year the picker
+// Gebruik woning). For a day it starts on per hour (user's request, 2026-11-14; first per 5
+// minutes); for a week, month or year the picker
 // chooses the period as before and the toggle is hidden.
 //
 //   type: custom:martha-period-graph
@@ -10,7 +11,7 @@
 // 2026.9: config.period, else the period that suits the picker's range). This card creates
 // the HA card and shadows that getter on the instance, so it depends on that internal name;
 // without it the card simply behaves as HA's own. The choice is not stored: every page load
-// starts on per 5 minutes.
+// starts on per hour.
 // Per 5 minutes the graph opens zoomed in on the last two hours (user's request, 2026-11-14):
 // up to now for today, the end of the day for an earlier day. Zooming out works as in HA's
 // graphs (ctrl + scroll wheel, two fingers, the reset button).
@@ -23,7 +24,7 @@ class MarthaPeriodGraph extends HTMLElement {
   setConfig(config) {
     if (!config.card) throw new Error("card is required");
     this._config = config;
-    this._mode = "5minute";
+    this._mode = "hour";
     this._inner = null;
     this._build();
   }
