@@ -425,15 +425,17 @@ def views(ids, use_power=None):
     total = [e("solar_total_export"), e("solar_total_self_use"), e("solar_total_saving_self")]
     if all(total):
         ex, house, saving = total
-        rows = [("Opwek", f"{dashboards.number_sum(ex, house)} kWh"),
-                ("Teruggeleverd aan het net", f"{dashboards.number(ex)} kWh"),
-                ("Gebruikt in het huis", f"{dashboards.number(house)} kWh"),
-                ("Besparing", f"{dashboards.number(saving)} €")]
-        # What the feed-in earned and the total earned (user's request, 2026-11-14).
+        # What the feed-in earned as 'Vergoeding' right under what went to the grid, and the
+        # total earned at the bottom (user's request, 2026-11-14).
         revenue = e("solar_total_revenue_export")
+        rows = [("Opwek", f"{dashboards.number_sum(ex, house)} kWh"),
+                ("Teruggeleverd aan het net", f"{dashboards.number(ex)} kWh")]
         if revenue:
-            rows += [("Verdiend door teruglevering", f"{dashboards.number(revenue)} €"),
-                     ("Totaal verdiend", f"{dashboards.number_sum(saving, revenue)} €")]
+            rows.append(("Vergoeding", f"{dashboards.number(revenue)} €"))
+        rows += [("Gebruikt in het huis", f"{dashboards.number(house)} kWh"),
+                 ("Besparing", f"{dashboards.number(saving)} €")]
+        if revenue:
+            rows.append(("Totaal verdiend", f"{dashboards.number_sum(saving, revenue)} €"))
         cards.append({"type": "markdown", "content":
             "**Sinds 11-11-2026**\n\n<table>" + "".join(
                 f'<tr><td>{label}</td><td align="right">{v}</td></tr>' for label, v in rows)
