@@ -522,6 +522,12 @@ def views(ids, use_power=None):
                                 '<th align="right">Per dag</th><th align="right">Per jaar</th>'
                                 '<th align="right">Per cyclus</th></tr>'
                                 + "".join(
+                                    # What is still in the battery has only a total, so the
+                                    # kWh rows add up (user's request, 2026-11-14).
+                                    f'<tr><td>{label}</td>'
+                                    f'<td align="right">{dashboards.number(e(key))} {unit}</td>'
+                                    '<td></td><td></td><td></td></tr>'
+                                    if key == "solar_battery_stored" else
                                     f'<tr><td>{label}</td>'
                                     f'<td align="right">{dashboards.number(e(key))} {unit}</td>'
                                     f'<td align="right">{dashboards.number(e(key + "_day"))} {unit}</td>'
@@ -537,6 +543,8 @@ def views(ids, use_power=None):
                                          "solar_battery_charged", "kWh"),
                                         ("Verlies door omvormers",
                                          "solar_battery_loss", "kWh"),
+                                        ("Nog in de batterij",
+                                         "solar_battery_stored", "kWh"),
                                         ("Uit de batterij in plaats van het net",
                                          "solar_battery_from_battery", "kWh"),
                                         ("Wat dat uit het net had gekost",
@@ -550,8 +558,8 @@ def views(ids, use_power=None):
                                 + "</table>\n\nCycli: "
                                 + dashboards.number(e("solar_battery_cycles"))
                                 + " volle cycli (wat in de batterij ging, na het verlies bij "
-                                "opladen, gedeeld door de capaciteit). Geladen min verlies is wat uit de batterij "
-                                "kwam, plus wat er nu nog in zit. De gemiste "
+                                "opladen, gedeeld door de capaciteit). Geladen = verlies + nog in de batterij "
+                                "(eind van het laatste hele uur) + uit de batterij. De gemiste "
                                 "terugleververgoeding geldt voor alles wat uit de pv in de "
                                 "batterij ging, vóór het verlies. Per jaar is het gemiddelde per "
                                 "dag keer 365; dat volgt de seizoenen niet."}]
@@ -563,7 +571,8 @@ def views(ids, use_power=None):
                                   "solar_battery_net_saving",
                                   "solar_battery_net_saving_day", "solar_battery_charged",
                                   "solar_battery_charged_day", "solar_battery_loss",
-                                  "solar_battery_loss_day", "solar_battery_cycles")) else [])]]}]}
+                                  "solar_battery_loss_day", "solar_battery_cycles",
+                                  "solar_battery_stored")) else [])]]}]}
     # Omvormer, Investering, Overschot and Contract are not shown (user's request, 2026-11-11);
     # their sensors and helpers stay.
     views = [("Instellingen", "instellingen", "mdi:cog", settings)]

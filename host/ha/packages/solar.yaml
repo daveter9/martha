@@ -374,6 +374,17 @@ sql:
       SELECT round((sum(coalesce(loss, 0)) * 24 / nullif(count(*), 0))::numeric, 4) AS v
       FROM solar_battery_1h;
 
+  # Still in the battery at the end of the last whole hour: charged - loss - discharged, so
+  # the kWh rows of Besparing add up (user's request, 2026-11-14).
+  - name: Batterij nog in batterij
+    unique_id: solar_battery_stored
+    icon: mdi:battery
+    unit_of_measurement: kWh
+    column: v
+    query: >-
+      SELECT round(coalesce(sum(charged - coalesce(loss, 0) - discharged), 0)::numeric, 2) AS v
+      FROM solar_battery_1h;
+
   # Full cycles: kWh into the battery (after the charging loss) / the saved capacity, for the
   # column Per cyclus (user's request, 2026-11-14).
   - name: Batterij cycli
