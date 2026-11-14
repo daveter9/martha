@@ -338,7 +338,9 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   vergoeding geldt voor die kWh, niet voor de ontladen kWh. Daaronder het **verlies door
   omvormers** (kolom `loss`, `solar_battery_loss`; verzoek van de gebruiker, 2026-11-14):
   geladen × (1 − rendement opladen) + ontladen × (1 / rendement ontladen − 1); geladen min
-  verlies is ontladen plus wat er nog in de batterij zit. Elke rij heeft ook een kolom **Per
+  verlies is ontladen plus wat er nog in de batterij zit; dat laatste staat als eigen rij
+  *Nog in de batterij* tussen verlies en ontladen (`solar_battery_stored`, alleen een totaal),
+  zodat de kWh-rijen sluiten (verzoek van de gebruiker, 2026-11-14). Elke rij heeft ook een kolom **Per
   cyclus** (verzoek van de gebruiker, 2026-11-14: om batterijen te vergelijken): het totaal
   gedeeld door het aantal volle cycli (`solar_battery_cycles`: wat in de batterij ging, na het
   verlies bij opladen, gedeeld door de opgeslagen capaciteit), dat onder de tabel staat.
