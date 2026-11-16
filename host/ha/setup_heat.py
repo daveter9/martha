@@ -352,10 +352,11 @@ def litres_view(sensor):
               "{%% if l is number and t is number and c is number %%}"
               "{{ (l * (t - c) / (40 - c)) | round(0) | int }}{%% else %%}–{%% endif %%}"
               ) % {"e": sensor}
+    day = "{{ state_attr('%s', 'day') or '–' }}" % sensor   # a text, not a number
     content = (
         "De liters op Tapwater (*Tapwater per uur*) en Boilervat zijn liters water van de "
         f"temperatuur van het boilervat ({a('temp')} °C), berekend uit de gasmeter. Het voorbeeld "
-        f"is gisteren ({a('day')}).\n\n"
+        f"is gisteren ({day}).\n\n"
         "| Stap | Berekening | Gisteren |\n|---|---|---|\n"
         "| 1. Gas voor tapwater | De gasmeter meldt elke 5 minuten zijn stand; die stap wordt over "
         f"de 5 minuten verdeeld. Een melding van minstens {a('min_kw')} kW, hooguit "
