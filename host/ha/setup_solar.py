@@ -377,7 +377,7 @@ def views(ids, use_power=None):
                 "{%% if v is number %%}%(s)s{{ ('%%.2f' %% v) | replace('.', ',') }}"
                 "{%% else %%}–{%% endif %%}") % {"e": entity, "a": name, "s": sign}
 
-    def table(title, rows):
+    def summary(title, rows):
         return {"type": "markdown", "content": f"**{title}**\n\n<table>" + "".join(
             f'<tr><td>{label}</td><td align="right">{v}</td></tr>' for label, v in rows)
             + "</table>"}
@@ -461,7 +461,7 @@ def views(ids, use_power=None):
                  ("Besparing", f"{dashboards.number(saving)} €")]
         if revenue:
             rows.append(("Totaal verdiend", f"{dashboards.number_sum(saving, revenue)} €"))
-        cards.append(table("Sinds 11-11-2026", rows))
+        cards.append(summary("Sinds 11-11-2026", rows))
     # Under it the same per period (user's request, 2026-11-16): first from 2027, with the
     # feed-in compensation, then November and December 2026, with netting (the full import
     # price per kWh fed in; solar_netting_end() in solar.sql).
@@ -471,7 +471,7 @@ def views(ids, use_power=None):
              "Gesaldeerd (volle prijs)")):
         per = e(uid)
         if per:
-            cards.append(table(title, [
+            cards.append(summary(title, [
                 ("Opwek", f"{attr_of(per, 'pv')} kWh"),
                 ("Teruggeleverd aan het net", f"{attr_of(per, 'export')} kWh"),
                 (fee_label, f"{attr_of(per, 'revenue')} €"),
