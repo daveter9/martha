@@ -33,6 +33,7 @@ HEADINGS_GAS = "Gasmeter"
 # no subtitle under it (user's request, 2026-11-11).
 HEADINGS = {
     ("electricity", "gebruik-woning"): "Gebruik woning",
+    ("electricity", "levering"): "Levering",
     ("electricity", "zonnepanelen"): "Zonnepanelen",
     ("electricity", "batterij"): "Batterij",
     ("electricity", "instellingen"): "Instellingen stroom",
@@ -283,11 +284,17 @@ def write(ws, token):
                                 if "<table" not in c.get("content", "")]
             pages = [v for v in pages if v["path"] != "tapwater"]
         # Progressive disclosure: an overview, the pages as subviews that go back to it.
-        first = overview(path, title, pages, home.get(key, []), extra.get(key, []),
-                         TABLES.get(key), splits.get(key, ()))
+        # A page with a 'parent' gets no button on the overview; its parent page has one, and
+        # its back arrow goes there (Zonnepanelen under Levering, user's request, 2026-11-16).
+        first = overview(path, title, [v for v in pages if not v.get("parent")],
+                         home.get(key, []), extra.get(key, []), TABLES.get(key),
+                         splits.get(key, ()))
+
+        def back(v):
+            return f"/{path}/{v.get('parent') or 'overzicht'}"
         views[key] = [titled(first, (title, ""), START)] + [
-            {**titled(v, (HEADINGS.get((key, v["path"]), v["title"]), ""), f"/{path}/overzicht"),
-             "subview": True, "back_path": f"/{path}/overzicht"} for v in pages]
+            {**titled(v, (HEADINGS.get((key, v["path"]), v["title"]), ""), back(v)),
+             "subview": True, "back_path": back(v)} for v in pages]
         if split and any(v["path"] == "gas" for v in pages):
             views[key].append(gas_split_page(split, path))
         if path not in existing:

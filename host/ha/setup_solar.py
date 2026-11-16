@@ -425,16 +425,18 @@ def views(ids, use_power=None):
     use = [{"entity": x, "name": n, "color": c}
            for x, n, c in ((e("solar_total_self_use"), "PV", C["pv_self"]),
                            (e("solar_total_import"), "Net", C["grid"])) if x]
-    cards = []
+    # The page Levering has only this graph and under it a button to the page Zonnepanelen
+    # with all the PV information (user's request, 2026-11-16), each with its own picker.
+    supply = []
     if len(use) == 2:
-        cards += dashboards.picked("solar", {
+        supply += dashboards.picked("solar", {
             "type": "statistics-graph", "title": "Gebruik woning", "chart_type": "bar-stack",
             "entities": use, "stat_types": ["change"]}, toggle=True)
-    cards += [c for c in (table,) if c]
+    cards = [c for c in (table,) if c]
     if split:
         cards += dashboards.picked("solar", {
             "type": "statistics-graph", "title": "Opwek", "chart_type": "bar-stack",
-            "entities": split, "stat_types": ["change"]}, toggle=True, picker=len(use) != 2)
+            "entities": split, "stat_types": ["change"]}, toggle=True)
     if e("solar_growatt_power"):
         cards += dashboards.picked("solar", {
             "type": "statistics-graph", "title": "Vermogen", "chart_type": "line",
@@ -444,7 +446,7 @@ def views(ids, use_power=None):
             # Always per 5 minutes, whatever the date picker chose (user's request,
             # 2026-11-13: per hour was too smooth). HA keeps 5-minute statistics only as long
             # as the recorder keeps its states, so older ranges stay empty.
-            "stat_types": ["mean"], "period": "5minute"}, picker=not (split or len(use) == 2))
+            "stat_types": ["mean"], "period": "5minute"}, picker=not split)
     # At the bottom a short summary since the panels deliver (user's request, 2026-11-11):
     # nothing went to the grid before 2026-11-11, so the totals since the start date are the
     # totals since then. Generation = to the grid + to the house; saving = to the house x the
@@ -502,12 +504,24 @@ def views(ids, use_power=None):
             "dagen sinds de panelen leveren (" + "{{ state_attr('%s', 'since') or '–' }}" % inv
             + "). "
             "Positief bij *Panelen min aflossen*: de panelen leverden meer op dan aflossen."})
-    # The button says Levering (user's request, 2026-11-16); the heading stays Zonnepanelen.
+    # 'parent': a page reached from the page Levering instead of from the overview
+    # (dashboards.write).
+    pv_page = {"type": "sections", "max_columns": 4, "title": "Zonnepanelen",
+               "path": "zonnepanelen", "icon": "mdi:solar-power", "parent": "levering",
+               "sections": [{"type": "grid", "column_span": 4,
+                             "cards": [{**c, "grid_options": {"columns": "full"}} for c in cards]}]
+               } if cards else None
+    if pv_page:
+        supply.append({"type": "grid", "columns": 3, "square": False, "cards": [{
+            "type": "button", "name": "Zonnepanelen", "icon": "mdi:solar-power",
+            "show_state": False, "tap_action": {
+                "action": "navigate",
+                "navigation_path": f"/{dashboards.DASHBOARDS['electricity'][0]}/zonnepanelen"}}]})
     overview = {"type": "sections", "max_columns": 4, "title": "Levering",
-                "path": "zonnepanelen", "icon": "mdi:solar-power",
+                "path": "levering", "icon": "mdi:transmission-tower",
                 "sections": [{"type": "grid", "column_span": 4,
-                              "cards": [{**c, "grid_options": {"columns": "full"}} for c in cards]}]
-                } if cards else None
+                              "cards": [{**c, "grid_options": {"columns": "full"}} for c in supply]}]
+                } if supply else None
     settings = [
         {"type": "entities", "title": "Start", "entities": ["input_datetime.solar_start"]},
         helpers("Contract (incl. btw)", ["import_normal", "import_low", "feed_in"]),
@@ -665,7 +679,7 @@ def views(ids, use_power=None):
     views = [("Instellingen", "instellingen", "mdi:cog", settings)]
     if not ids:
         return []
-    return ([overview] if overview else []) + [battery_page] + [
+    return [v for v in (overview, pv_page) if v] + [battery_page] + [
         {"title": t, "path": p, "icon": i, "cards": clean(c)} for t, p, i, c in views]
 
 
