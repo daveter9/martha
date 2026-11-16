@@ -481,11 +481,14 @@ pagina geeft de **servicegraad**: het deel van de warmte voor tapwater dat uit h
   (`heat_boiler_1h`, hele uren) en zet de uren als externe statistieken in HA
   (`martha:boiler_*`); ook elk nieuw uur. `setup_heat.py` maakt de helpers en draait het met
   `--force`.
-- **Pagina Boilervat** op Tapwater, met één datumkiezer (standaard vandaag): eerst *Warm water in
-  het vat* (liters op de maximale temperatuur; de liters eerst, verzoek van de gebruiker,
-  2026-11-16), dan *Overschot met boilervat* (*Naar boilervat*, *Naar het net*) en *Tapwater met
+- **Pagina Boilervat** op Tapwater, met één datumkiezer (standaard vandaag): eerst *Tapwater uit
+  het vat*, hoeveel liter het vat als tapwater leverde (per uur, liters op de maximale
+  temperatuur: de warmte uit het vat / (0,001163 × (maximale temperatuur − 10 °C)),
+  `delivered_l`; verzoek van de gebruiker, 2026-11-16), dan *Warm water in het vat* (liters op de
+  maximale temperatuur, dezelfde maat), dan *Overschot met boilervat* (*Naar boilervat*, *Naar het net*) en *Tapwater met
   boilervat* (*Uit boilervat*, *Uit gas*), in de kleuren van C27; dan de instellingen, de knop, de
-  werking en de tabel *Servicegraad sinds* de eerste meting (sensor `heat_boiler`,
+  werking en de tabel *Servicegraad sinds* de eerste meting (met onder *Uit het boilervat* de
+  liters als tapwater) (sensor `heat_boiler`,
   `heat_boiler_summary()`, de waarden als attributen).
 
 ### Back-ups en deploy (alleen productie)
