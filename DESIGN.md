@@ -276,8 +276,9 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   *Gebruik* en *Levering* (verzoek van de gebruiker, 2026-11-16); de titel van Gebruik blijft
   *Gebruik woning* (`HEADINGS`).
 - **De pagina Levering** (`/levering`, verzoek van de gebruiker, 2026-11-16) toont alleen de
-  grafiek *Gebruik woning* (het gebruik uit het net en uit pv, met een datumkiezer) en daaronder
-  een knop **Zonnepanelen** naar de pagina met alle pv-informatie hieronder. Die pagina heeft
+  grafiek *Gebruik woning* (het gebruik uit het net en uit pv, met een datumkiezer), daaronder
+  de tabel van het overzicht van Elektriciteit (dezelfde `now_table()`, die ook op het overzicht
+  blijft; verzoek van de gebruiker, 2026-11-16) en dan een knop **Zonnepanelen** naar de pagina met alle pv-informatie hieronder. Die pagina heeft
   geen knop op het overzicht en haar terugpijl gaat naar Levering (`parent` in de view,
   `dashboards.write()`).
 - **De pagina Zonnepanelen** (verzoek van de gebruiker, 2026-11-11; sinds 2026-11-16 onder Levering) toont alleen drie dingen, onder
