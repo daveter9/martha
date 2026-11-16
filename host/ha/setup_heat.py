@@ -335,7 +335,7 @@ def boiler_view(e):
     """Boilervat on Tapwater (user's request, 2026-11-16, a first version, after the page
     Batterij): a hot water tank heated from the solar surplus by an element (COP 1) as a
     preheater of the gas boiler, simulated by boiler.py. The graphs first, then the settings
-    with the button, how it works and the service level since 11-11-2026."""
+    with the button, how it works and the service level since the first measurement."""
     C = dashboards.COLORS
     summary = e("heat_boiler")
 
@@ -363,7 +363,8 @@ def boiler_view(e):
             ("<b>Netto besparing</b>", f"<b>{attr('net_saving')}</b>", "€"),
             ("Kosten tapwater zonder boilervat", attr("cost_without"), "€"),
             ("Kosten tapwater met boilervat", attr("cost_with"), "€")]
-    table = ("**Servicegraad sinds 11-11-2026** (" + attr("volume", 0) + " L)\n\n<table>" + "".join(
+    since = "{{ state_attr('%s', 'since') or '–' }}" % summary
+    table = (f"**Servicegraad sinds {since}** (" + attr("volume", 0) + " L)\n\n<table>" + "".join(
         f'<tr><td>{label}</td><td align="right">{value} {unit}</td></tr>'
         for label, value, unit in rows) + "</table>\n\n"
         "Servicegraad = uit het boilervat / warmte voor tapwater. Opgewarmd = uit het boilervat "
@@ -409,9 +410,9 @@ def boiler_view(e):
             "rest stookt de CV met gas.\n"
             "- **Warmteverlies**: per dag het ingestelde verlies bij een vol vat, naar "
             "verhouding van de warmte in het vat.\n\n"
-            "Gerekend per minuut op de metingen vanaf 11-11-2026 (sinds die dag leveren de "
-            "panelen) tot het laatste hele uur, met de opgeslagen instellingen, los van de "
-            "batterij. De warmte voor tapwater is die van de herkenning op deze pagina (gas × "
+            "Gerekend per minuut op alle metingen, vanaf de eerste (" + since + ") met een leeg "
+            "vat, tot het laatste hele uur, met de opgeslagen instellingen, los van de batterij. "
+            "Vóór 11-11-2026 leverden de panelen niets, dus bleef het vat leeg. De warmte voor tapwater is die van de herkenning op deze pagina (gas × "
             "verbrandingswaarde × rendement CV-ketel bij warm water). Een opzet: het vat is "
             "overal even warm, en elke warmte in het vat telt, hoe weinig ook. Een gewijzigde "
             "instelling telt pas na *Opslaan en herberekenen*; martha rekent het dan binnen "

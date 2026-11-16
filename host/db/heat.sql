@@ -1449,13 +1449,21 @@ END $$;
 -- solar surplus, as a preheater of the gas boiler (user's request, 2026-11-16, a first
 -- version): what the tap water gets warmer than the cold water in the tank, the gas boiler
 -- does not have to heat. Like the battery in solar.sql: minute by minute over heat_1m from
--- solar_battery_start() (the day the panels began to deliver), with the settings saved by the
--- button Opslaan en herberekenen; whole hours in heat_boiler_1h. host/ha/boiler.py recomputes
+-- heat_boiler_start() with an empty tank, with the settings saved by the button Opslaan en
+-- herberekenen; whole hours in heat_boiler_1h. host/ha/boiler.py recomputes
 -- it and puts it in HA as external statistics (page Boilervat on Tapwater).
 -- Assumptions: the tank is fully mixed (one temperature); cold water is heat_boiler_cold();
 -- all heat in the tank can be used, however little (the gas boiler tops up); the standing
 -- loss is the setting for a full tank per day, in proportion to the heat in the tank; the
 -- surplus is the measured feed-in (heat_1m.export_kwh), independent of the battery.
+-- From the first minute of the measurements, with an empty tank (user's request, 2026-11-16;
+-- first from 2026-11-11, when the panels began to deliver). Before that day there was no
+-- surplus, so the tank stays empty and the gas boiler heats all hot water.
+CREATE OR REPLACE FUNCTION heat_boiler_start() RETURNS timestamptz
+LANGUAGE sql STABLE AS $$
+    SELECT min(minute) FROM heat_1m
+$$;
+
 CREATE OR REPLACE FUNCTION heat_boiler_cold() RETURNS double precision
 LANGUAGE sql IMMUTABLE AS $$ SELECT 10.0::double precision $$;
 
@@ -1525,7 +1533,7 @@ BEGIN
         SELECT minute, export_kwh, q_dhw, gas_dhw, coalesce(p_gas, 0) AS p_gas,
                coalesce(p_export, 0) AS p_export
         FROM heat_1m
-        WHERE minute >= solar_battery_start() AND minute < date_trunc('hour', now())
+        WHERE minute >= heat_boiler_start() AND minute < date_trunc('hour', now())
         ORDER BY minute
     LOOP
         IF h IS DISTINCT FROM date_trunc('hour', rec.minute) THEN
@@ -1578,6 +1586,7 @@ RETURNS TABLE (service double precision, demand double precision,
                from_boiler double precision, from_gas double precision,
                gas_saved double precision, charged double precision, loss double precision,
                stored double precision, volume double precision, days double precision,
+               since date,
                gas_value double precision, feed_in_lost double precision,
                net_saving double precision, cost_without double precision,
                cost_with double precision)
@@ -1587,6 +1596,7 @@ LANGUAGE sql STABLE AS $$
            sum(b.charged), sum(b.loss),
            (SELECT stored FROM heat_boiler_1h ORDER BY hour DESC LIMIT 1),
            heat_boiler_setting('boiler_volume', 0), count(*) / 24.0,
+           (min(b.hour) AT TIME ZONE 'Europe/Amsterdam')::date,
            -- The net saving = gas saved - feed-in given up; the costs of hot water without
            -- the tank (all gas) and with it (the gas left + the feed-in given up).
            sum(b.gas_value), sum(b.feed_in_lost), sum(b.gas_value) - sum(b.feed_in_lost),

@@ -6,7 +6,8 @@ on Tapwater (DESIGN.md, *Boilervat*). Run as root on martha:
 
 heat_boiler_recompute() (host/db/heat.sql) simulates the tank minute by minute over heat_1m
 with the saved settings (heat_boiler_saved: volume, element power, temperature, standing
-loss) and stores whole hours in heat_boiler_1h, from solar_battery_start() (2026-11-11). This
+loss) and stores whole hours in heat_boiler_1h, from heat_boiler_start() (the first
+measurement, 2026-10-08) with an empty tank. This
 script puts them in HA (recorder/import_statistics):
   martha:boiler_charge       kWh from the solar surplus into the tank (sum)
   martha:boiler_grid_export  kWh of the surplus still to the grid (sum)
@@ -63,7 +64,7 @@ def key_now(token):
     pressed = m.ha_api("GET", f"/api/states/{BUTTON}", token)["state"]
     return pressed + "|" + m.psql(
         "SELECT concat_ws('|', (SELECT string_agg(key || '=' || value, ',' ORDER BY key) "
-        "FROM heat_boiler_saved), solar_battery_start(), date_trunc('hour', now()))").strip()
+        "FROM heat_boiler_saved), heat_boiler_start(), date_trunc('hour', now()))").strip()
 
 
 def save(token, only_if_empty=False):

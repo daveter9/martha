@@ -501,7 +501,8 @@ sql:
     icon: mdi:water-boiler
     unit_of_measurement: "%"
     column: v
-    # The service level: the share of the heat for hot water from the tank since 11-11-2026;
+    # The service level: the share of the heat for hot water from the tank since the first
+    # measurement;
     # the totals behind it as attributes (heat_boiler_summary(), user's request, 2026-11-16).
     query: >-
       SELECT round(service::numeric, 1) AS v, round(demand::numeric, 2) AS demand,
@@ -509,6 +510,7 @@ sql:
              round(gas_saved::numeric, 3) AS gas_saved, round(charged::numeric, 2) AS charged,
              round(loss::numeric, 2) AS loss, round(stored::numeric, 2) AS stored,
              round(volume::numeric) AS volume, round(days::numeric, 1) AS days,
+             to_char(since, 'DD-MM-YYYY') AS since,
              round(gas_value::numeric, 2) AS gas_value,
              round(feed_in_lost::numeric, 2) AS feed_in_lost,
              round(net_saving::numeric, 2) AS net_saving,
