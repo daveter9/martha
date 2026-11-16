@@ -669,7 +669,8 @@ def write_start(ws, groups):
     # The title is HA's location name (Instellingen > Systeem > Algemeen), so the address
     # stays out of this repository.
     name = ws.call("get_config").get("location_name") or "Thuis"
-    cards, buttons = [heading(name)], []
+    # No heading with the name on the page (user's request, 2026-11-16).
+    cards, buttons = [], []
     for flow, pages in groups:
         group = [{"type": "button", "name": n, "icon": icon, "show_state": False,
                   "tap_action": {"action": "navigate", "navigation_path": to}}
