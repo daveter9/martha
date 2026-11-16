@@ -430,7 +430,8 @@ def views(ids, use_power=None):
     supply = []
     if len(use) == 2:
         supply += dashboards.picked("solar", {
-            "type": "statistics-graph", "title": "Gebruik woning", "chart_type": "bar-stack",
+            # Titled Levering (user's request, 2026-11-16; before, Gebruik woning).
+            "type": "statistics-graph", "title": "Levering", "chart_type": "bar-stack",
             "entities": use, "stat_types": ["change"]}, toggle=True)
     cards = [c for c in (table,) if c]
     if split:
