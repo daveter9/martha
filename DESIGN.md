@@ -272,7 +272,9 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   niet meer op, en bij *Instellingen* ook niet de helpers van het dynamische contract. De
   sensoren, helpers en berekeningen erachter blijven bestaan. De **terugleverkosten** (per kWh
   en per maand) zijn wel weg, ook als helper (verzoek van de gebruiker, 2026-11-14: niet in
-  gebruik); de berekeningen rekenen ze als 0 (`coalesce`).
+  gebruik); de berekeningen rekenen ze als 0 (`coalesce`). De knoppen op het overzicht heten
+  *Gebruik* en *Levering* (verzoek van de gebruiker, 2026-11-16); de titels op de pagina's zelf
+  blijven *Gebruik woning* en *Zonnepanelen* (`HEADINGS`), de URL's ook.
 - **De pagina Zonnepanelen** (verzoek van de gebruiker, 2026-11-11) toont alleen drie dingen, onder
   een titel zonder ondertitel,
   en wijkt dus af van de vaste indeling (C25):
@@ -284,6 +286,8 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
      kolom blijft). Uit `solar_home()`: *Nu* uit het laatste vermogen van de omvormer en de
      teruglevering van de P1-meter (rol `export_power`), de periodes uit `solar_1d`. Linksboven
      hoe lang de laatste meting van de omvormer geleden is. Onder *Opwek kWh* staat de verdeling: *naar net* (teruglevering) en *naar huis* (eigen gebruik), met *Nu* in kW (verzoek van de gebruiker, 2026-11-11; extra rijen via `split` van `now_table()`). Direct onder *naar net* staat *vergoeding €* (wat de teruglevering opleverde: `revenue_export` uit `solar_1d`, *Nu* = teruglevering nu × de terugleververgoeding van nu, in €/u; via `under` van `now_table()`, sensoren `solar_home_revenue_*`) en onder *Besparing €* *Totaal €* (besparing + vergoeding, via `after`) (verzoek van de gebruiker, 2026-11-14; de vergoeding stond eerst als *Teruglevering €* onder de besparing);
+  0. bovenaan, boven de tabel, de grafiek *Gebruik woning* (verzoek van de gebruiker, 2026-11-16;
+     eerst tussen *Opwek* en *Vermogen*) met de datumkiezer voor alle drie de grafieken;
   2. drie grafieken onder **één datumkiezer** (verzoek van de gebruiker, 2026-11-16; eerst elk een
      eigen; `dashboards.picked()` met `picker=False` voor de tweede en derde, zie *Datumkiezers*
      hieronder). *Opwek* (standaard vandaag; verzoek van de gebruiker, 2026-11-13): een gestapelde balk met onderaan wat naar het huis ging
@@ -313,7 +317,7 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
      als blauwe lijn (verzoek van de gebruiker, 2026-11-13): de SQL-sensor
      `heat_home_elec_power`, hetzelfde als *Stroomverbruik nu* (`elec_now` van `heat_home()`)
      maar in W en met statistieken, zodat beide lijnen één as delen. De lijn begint op
-     2026-11-13; eerder gebruik staat niet in HA's statistieken. Tussen *Opwek* en *Vermogen* staat
+     2026-11-13; eerder gebruik staat niet in HA's statistieken. Bovenaan de pagina (zie 0) staat
      *Gebruik woning* (standaard vandaag, met dezelfde schakelaar *5 min | uur*; verzoek van de
      gebruiker, 2026-11-16, eerst op de pagina Gebruik woning): het gebruik van het huis
      gestapeld als *PV* (`solar_total_self_use`, limoen, onderaan) en *Net* (`solar_total_import`,
