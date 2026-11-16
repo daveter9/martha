@@ -28,6 +28,8 @@ DASHBOARDS = {
 }
 OLD = ("p1-meter", "zonne-energie", "warmte-pomp")
 
+# The page Gas on the start screen: path and title (write_start).
+GAS_PAGE = ("gas", "Gas")
 HEADINGS_GAS = "Gasmeter"
 # Every page starts with a title that says what is on it (C25), by dashboard and view path;
 # no subtitle under it (user's request, 2026-11-11).
@@ -232,16 +234,21 @@ def write(ws, token):
     write_resource(ws, "martha-defaults.js")
     write_resource(ws, "martha-period-graph.js")
     existing = {d["url_path"]: d for d in ws.call("lovelace/dashboards/list")}
-    # Under the blocks of Elektriciteit: where the power comes from and goes to, now. Our own
-    # card: HA's power-sankey always shows "untracked consumption" (C25).
-    extra = {}
+    # On the start screen (user's request, 2026-11-16; before, on the overviews of
+    # Elektriciteit and Verwarming, and not shown twice): where the power comes from and goes
+    # to, now, and where the gas goes. A tap on the power flow opens Elektriciteit, a tap on
+    # the gas flow the page Gas with the buttons to Verwarming and Tapwater. Our own cards:
+    # HA's power-sankey always shows "untracked consumption" (C25).
+    extra, flows = {}, []
     if "current_electricity_usage" in p1_ids and write_resource(ws, "martha-power-flow.js"):
-        card = {"type": "custom:martha-power-flow", "grid_import": p1_ids["current_electricity_usage"]}
+        card = {"type": "custom:martha-power-flow", "title": DASHBOARDS["electricity"][1],
+                "grid_import": p1_ids["current_electricity_usage"],
+                "navigation_path": f"/{DASHBOARDS['electricity'][0]}"}
         if p1_ids.get("current_electricity_delivery"):
             card["grid_export"] = p1_ids["current_electricity_delivery"]
         if solar_ids.get("solar_growatt_power"):
             card["solar"] = solar_ids["solar_growatt_power"]
-        extra["electricity"] = [card]
+        flows.append(card)
     # Under the table of Verwarming: room temperature and setpoint of the thermostat, with gas
     # for heating now on a second axis. Our own card: HA's history-graph has one axis.
     import setup_thermostat
@@ -249,12 +256,11 @@ def write(ws, token):
     if climate and write_resource(ws, "martha-thermostat-graph.js"):
         extra["heating"] = setup_thermostat.extra(climate, heat_ids.get("heat_home_space_now"),
                                                   heat_ids.get("heat_outdoor_temperature"))
-    # Above it, like the power flow on Elektriciteit, where the gas goes now: heating and hot
-    # water (user's request, 2026-11-16; martha-gas-flow.js).
+    # Where the gas goes now: heating and hot water (martha-gas-flow.js).
     space, dhw = heat_ids.get("heat_home_space_now"), heat_ids.get("heat_home_dhw_now")
     if space and dhw and write_resource(ws, "martha-gas-flow.js"):
-        extra["heating"] = [{"type": "custom:martha-gas-flow", "space": space, "dhw": dhw},
-                            *extra.get("heating", [])]
+        flows.append({"type": "custom:martha-gas-flow", "title": GAS_PAGE[1], "space": space,
+                      "dhw": dhw, "navigation_path": f"/lovelace/{GAS_PAGE[0]}"})
     # The page Gasmeter: first the last hour per meter report, split into heating and hot water
     # as the detection chose; the page is on Tapwater too (user's request, 2026-10-30).
     # A tap on it opens the page Gas verdeeld with the graph large, to zoom and move through
@@ -343,7 +349,8 @@ def write(ws, token):
             under_use[path]["Dag"] = [f"{percent(grid, use_today)} net",
                                        f"{percent(pv, use_today, [grid])} pv"]
     write_start(ws, [(*DASHBOARDS[k], home.get(k, [])) for k in shown], more,
-                under_use)   # last: it may restart HA
+                under_use, flows,
+                [DASHBOARDS[k][0] for k in ("heating", "dhw") if k in shown])   # last: it may restart HA
 
 
 def gas_split_page(card, path):
@@ -644,7 +651,7 @@ def now_today(values, horizontal=False, labels=None, more=None, under_use=None, 
     return {"type": "markdown", "content": "\n\n".join(blocks)}
 
 
-def write_start(ws, dashboards, more=None, under_use=None):
+def write_start(ws, dashboards, more=None, under_use=None, flows=(), gas_paths=()):
     """The start screen (C25): per dashboard a button, with its use now and today under it,
     as the default panel for everyone instead of HA's generated home screen (weather,
     devices). 'dashboards' are (url_path, title, icon, [(entity_id, name), ...]).
@@ -653,7 +660,11 @@ def write_start(ws, dashboards, more=None, under_use=None):
     entry with that url_path; otherwise it falls back to the home screen. HA turns the legacy
     default config into such an entry when it starts, so the first time this saves the legacy
     config and restarts HA; after that it writes to the entry. Call it last: a restart closes
-    the websocket."""
+    the websocket.
+
+    'flows': cards above the buttons (the power and gas flow now). 'gas_paths': the
+    dashboards that use gas; their buttons are also on the page Gas (GAS_PAGE), which the gas
+    flow opens."""
     # The title is HA's location name (Instellingen > Systeem > Algemeen), so the address
     # stays out of this repository.
     name = ws.call("get_config").get("location_name") or "Thuis"
@@ -668,7 +679,7 @@ def write_start(ws, dashboards, more=None, under_use=None):
     for path, _, _, values in dashboards:
         for label, lines in block_lines(values, **args[path]):
             pad[label] = max(pad.get(label, 0), len(lines))
-    buttons = []
+    buttons, gas_buttons = [], []
     for path, title, icon, values in dashboards:
         body = now_today(values, age_last=True, pad=pad, **args[path])
         content = (f'<center><ha-icon icon="{icon}"></ha-icon><br><b>{title}</b>'
@@ -676,10 +687,17 @@ def write_start(ws, dashboards, more=None, under_use=None):
                    + "</center>")
         buttons.append({"type": "markdown", "content": content,
                         "tap_action": {"action": "navigate", "navigation_path": f"/{path}"}})
+        if path in gas_paths:
+            gas_buttons.append(buttons[-1])
     config = {"title": name, "views": [
         {"title": name, "path": "thuis", "icon": "mdi:home",
-         "cards": [heading(name),
+         "cards": [heading(name), *flows,
                    {"type": "grid", "columns": 3, "square": False, "cards": buttons}]}]}
+    if gas_buttons:
+        page = {"title": GAS_PAGE[1], "path": GAS_PAGE[0], "icon": "mdi:fire", "cards": [
+            {"type": "grid", "columns": 3, "square": False, "cards": gas_buttons}]}
+        config["views"].append({**titled(page, (GAS_PAGE[1], ""), START), "subview": True,
+                                "back_path": START})
     core = ws.call("frontend/get_system_data", key="core").get("value") or {}
     if core.get("default_panel") != "lovelace":
         ws.call("frontend/set_system_data", key="core", value={**core, "default_panel": "lovelace"})

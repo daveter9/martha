@@ -3,6 +3,7 @@
 //
 //   type: custom:martha-gas-flow
 //   title: ...
+//   navigation_path: /a/b   (optional: a tap opens that page)
 //   space: sensor.x   (gas for heating now, m³/h)
 //   dhw: sensor.y     (gas for hot water now, m³/h)
 
@@ -33,6 +34,14 @@ class MarthaGasFlow extends HTMLElement {
     if (!this._card) {
       this._card = document.createElement("ha-card");
       this.appendChild(this._card);
+      // With a navigation_path a tap opens that page (user's request, 2026-11-16).
+      if (this._config.navigation_path) {
+        this._card.style.cursor = "pointer";
+        this._card.addEventListener("click", () => {
+          history.pushState(null, "", this._config.navigation_path);
+          window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+        });
+      }
     }
     const gas = space + dhw;
     const left = [{ id: "gas", name: "Gas", value: gas, color: COLOR.gas, always: true }];

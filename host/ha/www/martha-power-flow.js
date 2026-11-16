@@ -3,6 +3,7 @@
 //
 //   type: custom:martha-power-flow
 //   title: ...
+//   navigation_path: /a/b   (optional: a tap opens that page)
 //   grid_import: sensor.x   (power from the grid, W or kW)
 //   grid_export: sensor.y   (power to the grid, optional)
 //   solar: sensor.z         (power of the panels, optional)
@@ -35,6 +36,14 @@ class MarthaPowerFlow extends HTMLElement {
     if (!this._card) {
       this._card = document.createElement("ha-card");
       this.appendChild(this._card);
+      // With a navigation_path a tap opens that page (user's request, 2026-11-16).
+      if (this._config.navigation_path) {
+        this._card.style.cursor = "pointer";
+        this._card.addEventListener("click", () => {
+          history.pushState(null, "", this._config.navigation_path);
+          window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+        });
+      }
     }
     grid = grid || 0;
     exp = exp || 0;
