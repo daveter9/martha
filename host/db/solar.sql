@@ -101,6 +101,15 @@ LANGUAGE sql STABLE AS $$
     ORDER BY time DESC LIMIT 1
 $$;
 
+-- End of netting (salderen) in the Netherlands (user's request, 2026-11-16): until then a kWh
+-- fed in is credited at the full price of a kWh from the grid, per tariff; from then the
+-- feed-in compensation applies. Netting is per year, but in 2026 the feed-in (from 11-11) stays
+-- far below the use, so every kWh fed in is netted.
+CREATE OR REPLACE FUNCTION solar_netting_end() RETURNS timestamptz
+LANGUAGE sql STABLE AS $$
+    SELECT '2027-01-01 00:00 Europe/Amsterdam'::timestamptz
+$$;
+
 -- Validity ranges of input_number.solar_<key>. The electricity tariffs (solar_tariff_keys)
 -- have no history: the value last entered holds for all data (user's request, 2026-11-11);
 -- solar_job and heat_job recompute everything when one changes. For the other helpers a
@@ -427,11 +436,15 @@ BEGIN
     SELECT t, import_low, import_normal, export_low, export_normal, tariff,
            pv, self_use, import_kwh + self_use, day_ahead, price_import, price_export_net,
            import_low * p_low + import_normal * p_normal,
-           export_kwh * p_feed_in,
+           -- Netting until solar_netting_end(): the full import price of the tariff.
+           CASE WHEN t < solar_netting_end() THEN export_low * p_low + export_normal * p_normal
+                ELSE export_kwh * p_feed_in END,
            export_kwh * p_feed_in_cost,
            self_use * price_import,
            import_kwh * (day_ahead + coalesce(dyn_in, 0) + coalesce(tax, 0)) * vat_factor,
-           export_kwh * (day_ahead - coalesce(dyn_out, 0)) * vat_factor
+           CASE WHEN t < solar_netting_end()
+                THEN export_kwh * (day_ahead + coalesce(dyn_in, 0) + coalesce(tax, 0)) * vat_factor
+                ELSE export_kwh * (day_ahead - coalesce(dyn_out, 0)) * vat_factor END
     FROM calc
     ON CONFLICT (minute) DO UPDATE SET
         import_low = EXCLUDED.import_low, import_normal = EXCLUDED.import_normal,
@@ -527,6 +540,23 @@ LANGUAGE sql STABLE AS $$
     WHERE day >= (solar_start() AT TIME ZONE 'Europe/Amsterdam')::date
 $$;
 
+-- The totals of the days p_first..p_last (NULL: no bound), for the tables per period under
+-- 'Sinds 11-11-2026' (user's request, 2026-11-16): netting in 2026, the feed-in compensation
+-- from 2027. earned = saving + revenue, as 'Totaal verdiend'.
+DROP FUNCTION IF EXISTS solar_period(date, date);
+CREATE OR REPLACE FUNCTION solar_period(p_first date, p_last date)
+RETURNS TABLE (pv double precision, export double precision, revenue double precision,
+               self_use double precision, saving double precision, earned double precision)
+LANGUAGE sql STABLE AS $$
+    SELECT coalesce(sum(export_low + export_normal), 0) + coalesce(sum(self_use), 0),
+           coalesce(sum(export_low + export_normal), 0), coalesce(sum(revenue_export), 0),
+           coalesce(sum(self_use), 0), coalesce(sum(saving_self), 0),
+           coalesce(sum(saving_self), 0) + coalesce(sum(revenue_export), 0)
+    FROM solar_1d
+    WHERE day >= (solar_start() AT TIME ZONE 'Europe/Amsterdam')::date
+      AND (p_first IS NULL OR day >= p_first) AND (p_last IS NULL OR day <= p_last)
+$$;
+
 -- The table on the page Zonnepanelen: generation (= export + self_use), its split to the
 -- grid (export) and to the house (self_use), and the saving now, today, this week (from
 -- Monday) and this month. Saving = kWh to the house x the import price of that minute
@@ -569,7 +599,10 @@ BEGIN
                                                             ELSE 'import_normal' END), 0);
     -- Earned by the feed-in (user's request, 2026-11-14): now the feed-in power at the
     -- compensation of now (EUR/h), the periods revenue_export of solar_1d.
-    revenue_now := v_export * coalesce(solar_setting_now('feed_in'), 0);
+    -- Until solar_netting_end() the full import price of the tariff of now (netting).
+    revenue_now := v_export * coalesce(solar_setting_now(
+        CASE WHEN now() >= solar_netting_end() THEN 'feed_in'
+             WHEN v_tariff = 'low' THEN 'import_low' ELSE 'import_normal' END), 0);
     IF e_pv IS NOT NULL THEN
         pv_now := v_pv;
         export_now := v_export;

@@ -371,6 +371,17 @@ def views(ids, use_power=None):
         return {"type": "entities", "title": title,
                 "entities": [f"input_number.solar_{k}" for k in keys]}
 
+    def attr_of(entity, name, sign=""):
+        """An attribute of 'entity' with two decimals and a decimal comma, or – if unknown."""
+        return ("{%% set v = state_attr('%(e)s', '%(a)s') %%}"
+                "{%% if v is number %%}%(s)s{{ ('%%.2f' %% v) | replace('.', ',') }}"
+                "{%% else %%}–{%% endif %%}") % {"e": entity, "a": name, "s": sign}
+
+    def table(title, rows):
+        return {"type": "markdown", "content": f"**{title}**\n\n<table>" + "".join(
+            f'<tr><td>{label}</td><td align="right">{v}</td></tr>' for label, v in rows)
+            + "</table>"}
+
     # Zonnepanelen (user's request, 2026-11-11): only the table Nu, Dag, Week and Maand as on
     # the overviews (generation, its split and the saving of the feed-in, solar_home) and per day what went to the grid
     # and what to the house, stacked.
@@ -450,18 +461,29 @@ def views(ids, use_power=None):
                  ("Besparing", f"{dashboards.number(saving)} €")]
         if revenue:
             rows.append(("Totaal verdiend", f"{dashboards.number_sum(saving, revenue)} €"))
-        cards.append({"type": "markdown", "content":
-            "**Sinds 11-11-2026**\n\n<table>" + "".join(
-                f'<tr><td>{label}</td><td align="right">{v}</td></tr>' for label, v in rows)
-            + "</table>"})
+        cards.append(table("Sinds 11-11-2026", rows))
+    # Under it the same per period (user's request, 2026-11-16): first from 2027, with the
+    # feed-in compensation, then November and December 2026, with netting (the full import
+    # price per kWh fed in; solar_netting_end() in solar.sql).
+    for uid, title, fee_label in (
+            ("solar_period_feed_in", "Vanaf 1-1-2027 (terugleververgoeding)", "Vergoeding"),
+            ("solar_period_netting", "11-11 t/m 31-12-2026 (salderen)",
+             "Gesaldeerd (volle prijs)")):
+        per = e(uid)
+        if per:
+            cards.append(table(title, [
+                ("Opwek", f"{attr_of(per, 'pv')} kWh"),
+                ("Teruggeleverd aan het net", f"{attr_of(per, 'export')} kWh"),
+                (fee_label, f"{attr_of(per, 'revenue')} €"),
+                ("Gebruikt in het huis", f"{attr_of(per, 'self_use')} kWh"),
+                ("Besparing", f"{attr_of(per, 'saving')} €"),
+                ("Totaal verdiend", f"{attr_of(per, 'earned')} €")]))
     # Below it the investment (user's request, 2026-11-14): net costs, what the panels earned
     # back and what paying off the mortgage with that money would have saved.
     inv = e("solar_investment")
     if inv:
         def attr(name, sign=""):
-            return ("{%% set v = state_attr('%(e)s', '%(a)s') %%}"
-                    "{%% if v is number %%}%(s)s{{ ('%%.2f' %% v) | replace('.', ',') }}"
-                    "{%% else %%}–{%% endif %%}") % {"e": inv, "a": name, "s": sign}
+            return attr_of(inv, name, sign)
         rows = [("Kosten zonnepanelen", f"{attr('costs')} €"),
                 ("Teruggekregen", f"{attr('refund', '-')} €"),
                 ("<b>Netto investering</b>", f"<b>{dashboards.number(inv)} €</b>"),
