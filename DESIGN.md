@@ -284,7 +284,8 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
      kolom blijft). Uit `solar_home()`: *Nu* uit het laatste vermogen van de omvormer en de
      teruglevering van de P1-meter (rol `export_power`), de periodes uit `solar_1d`. Linksboven
      hoe lang de laatste meting van de omvormer geleden is. Onder *Opwek kWh* staat de verdeling: *naar net* (teruglevering) en *naar huis* (eigen gebruik), met *Nu* in kW (verzoek van de gebruiker, 2026-11-11; extra rijen via `split` van `now_table()`). Direct onder *naar net* staat *vergoeding €* (wat de teruglevering opleverde: `revenue_export` uit `solar_1d`, *Nu* = teruglevering nu × de terugleververgoeding van nu, in €/u; via `under` van `now_table()`, sensoren `solar_home_revenue_*`) en onder *Besparing €* *Totaal €* (besparing + vergoeding, via `after`) (verzoek van de gebruiker, 2026-11-14; de vergoeding stond eerst als *Teruglevering €* onder de besparing);
-  2. drie grafieken, elk met een eigen datumkiezer (`dashboards.picked()`, zie *Datumkiezers*
+  2. drie grafieken onder **één datumkiezer** (verzoek van de gebruiker, 2026-11-16; eerst elk een
+     eigen; `dashboards.picked()` met `picker=False` voor de tweede en derde, zie *Datumkiezers*
      hieronder). *Opwek* (standaard vandaag; verzoek van de gebruiker, 2026-11-13): een gestapelde balk met onderaan wat naar het huis ging
      (`solar_total_self_use`, geel) en daarop wat naar het net (`solar_total_export`, grijs;
      volgorde op verzoek van de gebruiker, 2026-11-13), bij een dag **een schakelaar *5 min | uur*,
@@ -387,7 +388,8 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
     `setup_solar.py` draait het altijd aan het eind.
 - **Datumkiezers** (verzoek van de gebruiker, 2026-11-11): HA's `energy-date-selection` met
   knoppen voor dag, week, maand en jaar en pijlen om te bladeren; elke grafiek heeft een eigen
-  kiezer met een eigen `collection_key` (`COLLECTIONS` in `dashboards.py`). HA onthoudt de
+  kiezer met een eigen `collection_key`, behalve waar grafieken één kiezer delen (Zonnepanelen,
+  Batterij) (`COLLECTIONS` in `dashboards.py`). HA onthoudt de
   laatst gekozen periode per collectie in `localStorage` (`energy-default-period-_<key>`) en
   kent geen instelling voor een standaardperiode. Daarom zet de eigen resource
   `host/ha/www/martha-defaults.js` bij elke keer dat de frontend laadt de standaard: deze week
