@@ -286,9 +286,10 @@ def write(ws, token):
         # Progressive disclosure: an overview, the pages as subviews that go back to it.
         # A page with a 'parent' gets no button on the overview; its parent page has one, and
         # its back arrow goes there (Zonnepanelen under Levering, user's request, 2026-11-16).
+        # On Elektriciteit the table is only on Levering (user's request, 2026-11-16).
         first = overview(path, title, [v for v in pages if not v.get("parent")],
                          home.get(key, []), extra.get(key, []), TABLES.get(key),
-                         splits.get(key, ()))
+                         splits.get(key, ()), use=key != "electricity")
 
         # The table of the overview also on Levering, under its graph and above the button to
         # Zonnepanelen (user's request, 2026-11-16).
@@ -410,15 +411,16 @@ def write_energy(ws, p1, solar):
         m.log(f"energy settings: {len(wanted)} sources (grid per tariff" + (", solar)" if len(wanted) > 2 else ")"))
 
 
-def overview(path, title, subviews, values, extra=(), table=None, split=()):
+def overview(path, title, subviews, values, extra=(), table=None, split=(), use=True):
     """Progressive disclosure (C25): a dashboard opens on an overview with its use now and
     today and a button per page; the pages are subviews (no tab bar, a back arrow). With
     'table' (the unit labels of the use and the costs row) the use is a table instead of
-    blocks (now_table), with the extra rows 'split'."""
+    blocks (now_table), with the extra rows 'split'. 'use' False: without the use."""
     buttons = [{"type": "button", "name": v["title"], "icon": v.get("icon"), "show_state": False,
                 "tap_action": {"action": "navigate", "navigation_path": f"/{path}/{v['path']}"}}
                for v in subviews]
-    top = now_table(values, *table, split=split) if table else now_today(values, horizontal=True)
+    top = (None if not use else now_table(values, *table, split=split) if table
+           else now_today(values, horizontal=True))
     cards = [top, *extra,
              {"type": "grid", "columns": 3, "square": False, "cards": buttons} if buttons else None]
     return {"title": title, "path": "overzicht", "icon": "mdi:view-dashboard",
