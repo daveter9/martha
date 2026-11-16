@@ -413,6 +413,15 @@ def views(ids, use_power=None):
         cards += dashboards.picked("solar", {
             "type": "statistics-graph", "title": "Opwek", "chart_type": "bar-stack",
             "entities": split, "stat_types": ["change"]}, toggle=True)
+    # The use of the house split into from the panels and from the grid, stacked, PV at the
+    # bottom (user's request, 2026-11-16; moved here from Gebruik woning).
+    use = [{"entity": x, "name": n, "color": c}
+           for x, n, c in ((e("solar_total_self_use"), "PV", C["pv"]),
+                           (e("solar_total_import"), "Net", C["grid"])) if x]
+    if len(use) == 2:
+        cards += dashboards.picked("solar_use", {
+            "type": "statistics-graph", "title": "Gebruik woning", "chart_type": "bar-stack",
+            "entities": use, "stat_types": ["change"]}, toggle=True)
     if e("solar_growatt_power"):
         cards += dashboards.picked("power", {
             "type": "statistics-graph", "title": "Vermogen", "chart_type": "line",

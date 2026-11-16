@@ -50,7 +50,7 @@ HIDDEN_PANELS = ["home", "energy", "logbook", "history", "media-browser"]
 # 2026-11-13).
 COLLECTIONS = {"solar": "energy_martha_solar", "power": "energy_martha_power",
                "use": "energy_martha_use", "gas": "energy_martha_gas", "dhw": "energy_martha_dhw",
-               "battery": "energy_martha_battery"}
+               "battery": "energy_martha_battery", "solar_use": "energy_martha_solar_use"}
 
 
 def picked(name, graph, toggle=False):
@@ -155,8 +155,7 @@ def collect(ws, token):
     if entry:
         p1_ids = setup_p1.by_key(ws, entry)
         # Gebruik woning shows the use of the house, grid plus solar, when the panels are there.
-        p1 = setup_p1.views(p1_ids, use_split=[(solar.get("solar_total_import"), "Net"),
-                                               (solar.get("solar_total_self_use"), "PV")],
+        p1 = setup_p1.views(p1_ids, use_total=solar.get("solar_total_use"),
                               use_power=heat.get("heat_home_elec_power"))
         out["electricity"] += p1["electricity"]
         out["heating"] += p1["gas"]

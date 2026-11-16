@@ -138,10 +138,10 @@ NAMES = {
 }
 
 
-def views(ids, use_split=(), use_power=None):
+def views(ids, use_total=None, use_power=None):
     """The P1 pages: Gebruik woning for the dashboard Elektriciteit, Gas for Verwarming. Only
-    cards for sensors this meter actually has. 'use_split' are the use of the house from the
-    grid and from the panels (solar_total_import, solar_total_self_use)."""
+    cards for sensors this meter actually has. 'use_total' is the use of the house from the
+    grid and from the panels together (solar_total_use)."""
     def named(*keys):
         return [(ids[k], NAMES.get(k)) for k in keys if k in ids]
 
@@ -153,18 +153,11 @@ def views(ids, use_split=(), use_power=None):
         return [{"entity": e, **({"name": n} if n else {}), "color": c}
                 for (e, n), c in zip(pairs, colors)]
 
-    # Gebruik woning and Gas (user's request, 2026-11-11): only the use, with a date picker
-    # that starts on this week (per hour for a day, per day for a week or month). The use of
-    # the house is stacked: from the grid and from the panels in yellow (user's request,
-    # 2026-11-11); without the panels the tariffs.
-    split = [e for e, _ in use_split if e]
-    # Fixed colours in all graphs (user's request, 2026-11-13): grid grey, pv yellow, gas green.
-    # PV first, so it is the bottom of the stack and first in the legend (user's request,
-    # 2026-11-13).
-    use = ([{"entity": use_split[1][0], "name": "PV", "color": dashboards.COLORS["pv"]},
-            {"entity": use_split[0][0], "name": "Net", "color": dashboards.COLORS["grid"]}]
-           if len(split) == 2 else
-           ents(used, dashboards.COLORS["grid_tariffs"]))
+    # Gebruik woning and Gas (user's request, 2026-11-11): only the use, with a date picker.
+    # The use of the house as one series, grid plus panels (user's request, 2026-11-16: no
+    # split here; the split PV/Net is on Zonnepanelen); without the panels the tariffs.
+    use = ([{"entity": use_total, "name": "Gebruik", "color": dashboards.COLORS["home"]}]
+           if use_total else ents(used, dashboards.COLORS["grid_tariffs"]))
     home = {"type": "sections", "max_columns": 4, "title": "Gebruik woning", "path": "gebruik-woning",
             "icon": "mdi:home-lightning-bolt", "sections": [{"type": "grid", "column_span": 4, "cards": [
                 {**c, "grid_options": {"columns": "full"}} for c in dashboards.picked("use", {
