@@ -14,8 +14,9 @@
 
 const W = 640, H = 400, L = 44, R = 52, T = 44, B = 26;   // size and margins (viewBox units)
 const MINUTE = 60e3, REFETCH = 15 * MINUTE;
-// Gas is green in all graphs (2026-11-13), so outdoor moved to purple.
-const COLORS = { temp: "#1e88e5", set: "#e8710a", gas: "#43a047", out: "#8e24aa" };
+// Unique colours application-wide (user's request, 2026-11-16; COLORS in dashboards.py): room
+// temperature amber, setpoint deep purple, gas for heating red, outdoor light blue.
+const COLORS = { temp: "#ffb300", set: "#5e35b1", gas: "#e53935", out: "#039be5" };
 
 const fmt = (v, d) => v.toLocaleString("nl-NL", { minimumFractionDigits: d, maximumFractionDigits: d });
 

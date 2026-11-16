@@ -72,16 +72,33 @@ def heading(title, subtitle=""):
             "grid_options": {"columns": "full"}}
 
 
-# Fixed colours in all graphs (user's request, 2026-11-13): power from the grid grey, pv
-# yellow, use of the house blue, gas green. Two series of one kind get really different
-# colours, not shades (user's request, 2026-11-16): the tariffs of the grid grey and brown,
-# gas for heating green and for hot water cyan, the battery charging pink and discharging
-# purple; pv to the grid is grey like the grid. Our own cards (host/ha/www/*.js) use the same
-# values.
-COLORS = {"grid": "#9e9e9e", "grid_tariffs": ["#8d6e63", "#9e9e9e"],
-          "pv": "#fdd835", "pv_export": "#9e9e9e", "home": "#1e88e5",
-          "gas": "#43a047", "gas_space": "#43a047", "gas_dhw": "#00acc1",
-          "battery": "#e91e63", "battery_discharge": "#8e24aa", "boiler": "#fb8c00"}
+# Fixed colours in all graphs (user's request, 2026-11-13), unique application-wide (user's
+# request, 2026-11-16): every series gets its own, really different colour, not a shade, and
+# the same series has the same colour on every page. Gas is green; heating and hot water each
+# have their own. Our own cards (host/ha/www/*.js) use the same values.
+COLORS = {
+    "grid": "#9e9e9e",               # Net: from the grid (grey)
+    "grid_tariffs": ["#795548", "#546e7a"],   # Dal (brown), Normaal (blue grey)
+    "pv": "#fdd835",                 # Opwek, Zonnepanelen: what the panels generate (yellow)
+    "pv_self": "#c0ca33",            # PV, Naar het huis: solar used in the house (lime)
+    "pv_export": "#00897b",          # Naar het net, Teruglevering (teal)
+    "home": "#1e88e5",               # Gebruik, Woning: the use of the house (blue)
+    "battery": "#e91e63",            # Batterij opladen (pink)
+    "battery_discharge": "#8e24aa",  # Batterij ontladen (purple)
+    "battery_level": "#3949ab",      # Lading van de batterij (indigo)
+    "gas": "#43a047",                # gas, all of it (green)
+    "gas_space": "#e53935",          # gas for heating (red)
+    "gas_dhw": "#00acc1",            # gas for hot water (cyan)
+    "heat_demand": "#f4511e",        # Warmtevraag: useful heat (deep orange)
+    "boiler": "#fb8c00",             # Naar boilervat: surplus into the tank (orange)
+    "boiler_out": "#ab47bc",         # Uit boilervat: hot water from the tank (orchid)
+    "boiler_level": "#9e9d24",       # Warm water in het vat (olive)
+    "room_temp": "#ffb300",          # thermostat: Huidige temperatuur (amber)
+    "setpoint": "#5e35b1",           # thermostat: Doeltemperatuur (deep purple)
+    "outdoor": "#039be5",            # Buiten: outdoor temperature (light blue)
+}
+_ALL = [c for v in COLORS.values() for c in (v if isinstance(v, list) else [v])]
+assert len(_ALL) == len(set(_ALL)), "every series needs its own colour (C27)"
 
 
 # The fixed layout of a page with use and costs over time (C25): today first, then ever longer

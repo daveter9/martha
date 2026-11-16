@@ -413,7 +413,7 @@ def views(ids, use_power=None):
     # To the house first, so it is the bottom of the stack with to the grid on top (user's
     # request, 2026-11-13).
     split = [{"entity": x, "name": n, "color": c}
-             for x, n, c in ((e("solar_total_self_use"), "Naar het huis", C["pv"]),
+             for x, n, c in ((e("solar_total_self_use"), "Naar het huis", C["pv_self"]),
                              (e("solar_total_export"), "Naar het net", C["pv_export"])) if x]
     # One date picker for the three graphs (user's request, 2026-11-16; before, each its own),
     # toggling day, week, month and year, starting on today: the generation and the use per
@@ -427,7 +427,7 @@ def views(ids, use_power=None):
     # The use of the house split into from the panels and from the grid, stacked, PV at the
     # bottom (user's request, 2026-11-16; moved here from Gebruik woning).
     use = [{"entity": x, "name": n, "color": c}
-           for x, n, c in ((e("solar_total_self_use"), "PV", C["pv"]),
+           for x, n, c in ((e("solar_total_self_use"), "PV", C["pv_self"]),
                            (e("solar_total_import"), "Net", C["grid"])) if x]
     if len(use) == 2:
         cards += dashboards.picked("solar", {
@@ -548,7 +548,7 @@ def views(ids, use_power=None):
                                 "chart_type": "bar-stack", "stat_types": ["change"],
                                 "entities": [x for x in (
                                     {"entity": e("solar_total_self_use"), "name": "Naar het huis",
-                                     "color": C["pv"]},
+                                     "color": C["pv_self"]},
                                     {"entity": battery.stat_id("charge"), "name": "Batterij opladen",
                                      "color": C["battery"]},
                                     {"entity": battery.stat_id("grid_export"), "name": "Naar het net",
@@ -559,7 +559,7 @@ def views(ids, use_power=None):
                              "collection_key": dashboards.COLLECTIONS["battery"],
                              "entities": [x for x in (
                                  {"entity": e("solar_total_self_use"), "name": "PV",
-                                  "color": C["pv"]},
+                                  "color": C["pv_self"]},
                                  {"entity": battery.stat_id("discharge"),
                                   "name": "Batterij ontladen", "color": C["battery_discharge"]},
                                  {"entity": battery.stat_id("grid_import"), "name": "Net",
@@ -568,7 +568,7 @@ def views(ids, use_power=None):
                              "stat_types": ["mean"], "energy_date_selection": True,
                              "collection_key": dashboards.COLLECTIONS["battery"],
                              "entities": [{"entity": battery.stat_id("level"), "name": "Lading",
-                                           "color": C["battery"]}]},
+                                           "color": C["battery_level"]}]},
                             # The settings count only after the button (user's request,
                             # 2026-11-14).
                             {"type": "entities", "title": "Instellingen", "entities": [

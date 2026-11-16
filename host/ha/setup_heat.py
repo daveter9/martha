@@ -251,9 +251,9 @@ def views(ids, rows, gas_meter=None):
     def e(uid):
         return ids.get(uid)
 
-    def graph(title, uids, period, days, chart_type="bar"):
+    def graph(title, uids, period, days, chart_type="bar", color="heat_demand"):
         return {"type": "statistics-graph", "title": title, "chart_type": chart_type,
-                "entities": [{"entity": e(u), "color": dashboards.COLORS["gas"]} for u in uids if e(u)],
+                "entities": [{"entity": e(u), "color": dashboards.COLORS[color]} for u in uids if e(u)],
                 "stat_types": ["change"],
                 "period": period, "days_to_show": days}
 
@@ -289,7 +289,7 @@ def views(ids, rows, gas_meter=None):
         cards += dashboards.picked("dhw", {
             "type": "statistics-graph", "title": "Tapwater per uur", "chart_type": "bar",
             "entities": [{"entity": e("heat_total_gas_dhw"), "name": "Gas tapwater",
-                          "color": dashboards.COLORS["gas"]}],
+                          "color": dashboards.COLORS["gas_dhw"]}],
             "stat_types": ["change"], "period": "hour"})
     dhw = {"type": "sections", "max_columns": 4, "title": "Tapwater", "path": "tapwater",
            "icon": "mdi:shower-head",
@@ -373,27 +373,28 @@ def boiler_view(e):
         "met boilervat = het gas dat overblijft + de gemiste terugleververgoeding."
         ) if summary else None
     cards = [
-        # As Opwek met batterij: the surplus, into the tank or to the grid.
+        # The litres first (user's request, 2026-11-16), then as Opwek met batterij the
+        # surplus, into the tank or to the grid, and as Gebruik met batterij the heat for hot
+        # water, from the tank or from gas.
         *dashboards.picked("boiler", {
-            "type": "statistics-graph", "title": "Overschot met boilervat",
-            "chart_type": "bar-stack", "stat_types": ["change"],
-            "entities": [{"entity": boiler.stat_id("charge"), "name": "Naar boilervat",
-                          "color": C["boiler"]},
-                         {"entity": boiler.stat_id("grid_export"), "name": "Naar het net",
-                          "color": C["pv_export"]}]}),
-        # As Gebruik met batterij: the heat for hot water, from the tank or from gas.
+            "type": "statistics-graph", "title": "Warm water in het vat", "chart_type": "line",
+            "stat_types": ["mean"],
+            "entities": [{"entity": boiler.stat_id("level"), "name": "Warm water (L)",
+                          "color": C["boiler_level"]}]}),
+        {"type": "statistics-graph", "title": "Overschot met boilervat",
+         "chart_type": "bar-stack", "stat_types": ["change"], "energy_date_selection": True,
+         "collection_key": dashboards.COLLECTIONS["boiler"],
+         "entities": [{"entity": boiler.stat_id("charge"), "name": "Naar boilervat",
+                       "color": C["boiler"]},
+                      {"entity": boiler.stat_id("grid_export"), "name": "Naar het net",
+                       "color": C["pv_export"]}]},
         {"type": "statistics-graph", "title": "Tapwater met boilervat",
          "chart_type": "bar-stack", "stat_types": ["change"], "energy_date_selection": True,
          "collection_key": dashboards.COLLECTIONS["boiler"],
          "entities": [{"entity": boiler.stat_id("from_boiler"), "name": "Uit boilervat",
-                       "color": C["boiler"]},
+                       "color": C["boiler_out"]},
                       {"entity": boiler.stat_id("from_gas"), "name": "Uit gas",
                        "color": C["gas_dhw"]}]},
-        {"type": "statistics-graph", "title": "Warm water in het vat", "chart_type": "line",
-         "stat_types": ["mean"], "energy_date_selection": True,
-         "collection_key": dashboards.COLLECTIONS["boiler"],
-         "entities": [{"entity": boiler.stat_id("level"), "name": "Warm water (L)",
-                       "color": C["boiler"]}]},
         {"type": "entities", "title": "Instellingen",
          "entities": [f"input_number.{k}" for k in boiler.SETTINGS]},
         {"type": "button", "name": "Opslaan en herberekenen", "icon": "mdi:content-save",
