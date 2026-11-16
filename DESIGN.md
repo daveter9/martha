@@ -459,7 +459,9 @@ boilervat dat met het zonne-overschot wordt opgewarmd door een element (COP 1: 1
 1 kWh warmte), om in te schatten hoeveel liter nodig is. De gebruiker stelt de liters in; de
 pagina geeft de **servicegraad**: het deel van de warmte voor tapwater dat uit het vat kwam.
 - **Model** (`heat_boiler_recompute()` in `host/db/heat.sql`): per minuut over `heat_1m` vanaf
-  `solar_battery_start()` (11-11-2026, sinds dan leveren de panelen) tot het laatste hele uur.
+  de eerste meting (`heat_boiler_start()`, 08-10-2026) met een **leeg vat** tot het laatste hele
+  uur (verzoek van de gebruiker, 2026-11-16; eerst vanaf 11-11-2026, toen de panelen gingen
+  leveren). Vóór 11-11-2026 was er geen overschot, dus bleef het vat leeg.
   Opwarmen met het overschot (`export_kwh`, los van de batterij), nooit sneller dan het
   vermogen van het element en nooit voller dan het vat: inhoud × 0,001163 kWh/(L·K) × (maximale
   temperatuur − 10 °C koud water). Het vat is **voorverwarmer van de CV-ketel**: de warmte voor
@@ -482,8 +484,8 @@ pagina geeft de **servicegraad**: het deel van de warmte voor tapwater dat uit h
 - **Pagina Boilervat** op Tapwater, met één datumkiezer (standaard vandaag): *Overschot met
   boilervat* (*Naar boilervat* oranje, *Naar het net* grijs), *Tapwater met boilervat* (*Uit
   boilervat* oranje, *Uit gas* cyaan), *Warm water in het vat* (liters op de maximale
-  temperatuur), dan de instellingen, de knop, de werking en de tabel *Servicegraad sinds
-  11-11-2026* (sensor `heat_boiler`, `heat_boiler_summary()`, de waarden als attributen).
+  temperatuur), dan de instellingen, de knop, de werking en de tabel *Servicegraad sinds* de
+  eerste meting (sensor `heat_boiler`, `heat_boiler_summary()`, de waarden als attributen).
 
 ### Back-ups en deploy (alleen productie)
 De agent-laag (Hermes in NemoClaw, martha-gate, staging en goedkeuren in de Companion-app) is
