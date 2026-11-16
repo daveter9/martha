@@ -175,7 +175,9 @@ def views(ids, use_split=(), use_power=None):
                 {"type": "statistics-graph", "title": "Vermogen", "chart_type": "line",
                  "entities": [{"entity": use_power, "name": "Gebruik",
                                "color": dashboards.COLORS["home"]}],
-                 "stat_types": ["mean"], "energy_date_selection": True,
+                 # Always per 5 minutes, the smallest period of HA's statistics, whatever the
+                 # date picker chose (user's request, 2026-11-16).
+                 "stat_types": ["mean"], "period": "5minute", "energy_date_selection": True,
                  "collection_key": dashboards.COLLECTIONS["use"],
                  "grid_options": {"columns": "full"}}] if use_power else [])}]}
     gas_page = {"type": "sections", "max_columns": 4, "title": "Gas", "path": "gas",
