@@ -1509,6 +1509,9 @@ CREATE TABLE IF NOT EXISTS heat_boiler_1h (
 -- the tank / (kWh per L per K × (set temperature - cold water)), the same measure as level_*
 -- (user's request, 2026-11-16).
 ALTER TABLE heat_boiler_1h ADD COLUMN IF NOT EXISTS delivered_l double precision;
+-- L of all hot water (the heat for hot water, q_dhw) in the same measure, for the first graph on
+-- Tapwater (user's request, 2026-11-16): comparable with the tank's volume and delivered_l.
+ALTER TABLE heat_boiler_1h ADD COLUMN IF NOT EXISTS demand_l double precision;
 
 CREATE OR REPLACE FUNCTION heat_boiler_recompute() RETURNS integer
 LANGUAGE plpgsql AS $$
@@ -1530,6 +1533,8 @@ DECLARE
     a_g double precision; a_l double precision; a_sum double precision; a_min double precision;
     a_max double precision; a_n integer;
     a_gc double precision; a_gv double precision; a_fl double precision; a_dl double precision;
+    a_ql double precision;
+    per_l double precision := heat_boiler_kwh_per_l_k() * greatest(t_max - heat_boiler_cold(), 1);
     g     double precision;
     rec   record;
 BEGIN
@@ -1546,15 +1551,15 @@ BEGIN
                 INSERT INTO heat_boiler_1h (hour, charged, export_after, demand, from_boiler,
                                             gas_saved, loss, level_mean, level_min, level_max,
                                             stored, gas_cost, gas_value, feed_in_lost,
-                                            delivered_l)
+                                            delivered_l, demand_l)
                 VALUES (h, a_c, a_out, a_q, a_d, a_g, a_l, a_sum / a_n, a_min, a_max, soc,
-                        a_gc, a_gv, a_fl, a_dl);
+                        a_gc, a_gv, a_fl, a_dl, a_ql);
                 n := n + 1;
             END IF;
             h := date_trunc('hour', rec.minute);
             lv := CASE WHEN cap > 0 THEN soc / cap * vol ELSE 0 END;
             a_c := 0; a_out := 0; a_q := 0; a_d := 0; a_g := 0; a_l := 0; a_sum := 0; a_n := 0;
-            a_gc := 0; a_gv := 0; a_fl := 0; a_dl := 0;
+            a_gc := 0; a_gv := 0; a_fl := 0; a_dl := 0; a_ql := 0;
             a_min := lv; a_max := lv;
         END IF;
         c := greatest(least(rec.export_kwh, step, cap - soc), 0);
@@ -1566,7 +1571,8 @@ BEGIN
         lv := CASE WHEN cap > 0 THEN soc / cap * vol ELSE 0 END;
         a_c := a_c + c; a_out := a_out + rec.export_kwh - c; a_q := a_q + rec.q_dhw;
         a_d := a_d + d; a_l := a_l + l;
-        a_dl := a_dl + CASE WHEN cap > 0 THEN d / cap * vol ELSE 0 END;
+        a_dl := a_dl + d / per_l;
+        a_ql := a_ql + rec.q_dhw / per_l;
         g := CASE WHEN rec.q_dhw > 0 THEN rec.gas_dhw * d / rec.q_dhw ELSE 0 END;
         a_g := a_g + g;
         a_gc := a_gc + rec.gas_dhw * rec.p_gas; a_gv := a_gv + g * rec.p_gas;
@@ -1577,9 +1583,9 @@ BEGIN
     IF h IS NOT NULL THEN
         INSERT INTO heat_boiler_1h (hour, charged, export_after, demand, from_boiler, gas_saved,
                                     loss, level_mean, level_min, level_max, stored, gas_cost,
-                                    gas_value, feed_in_lost, delivered_l)
+                                    gas_value, feed_in_lost, delivered_l, demand_l)
         VALUES (h, a_c, a_out, a_q, a_d, a_g, a_l, a_sum / a_n, a_min, a_max, soc, a_gc, a_gv,
-                a_fl, a_dl);
+                a_fl, a_dl, a_ql);
         n := n + 1;
     END IF;
     RETURN n;

@@ -89,6 +89,7 @@ COLORS = {
     "gas": "#43a047",                # gas, all of it (green)
     "gas_space": "#e53935",          # gas for heating (red)
     "gas_dhw": "#00acc1",            # gas for hot water (cyan)
+    "dhw_litres": "#1565c0",         # Tapwater in litres (dark blue)
     "heat_demand": "#f4511e",        # Warmtevraag: useful heat (deep orange)
     "boiler": "#fb8c00",             # Naar boilervat: surplus into the tank (orange)
     "boiler_out": "#ab47bc",         # Uit boilervat: hot water from the tank (orchid)

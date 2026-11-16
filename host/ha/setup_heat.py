@@ -274,7 +274,8 @@ def views(ids, rows, gas_meter=None):
 
     by_key = {p["key"] for p in rows}
     # Tapwater (user's request, 2026-11-11): only the table Nu, Dag, Week, Maand as on the
-    # overviews, and the gas per hour of today as before.
+    # overviews, then the hot water per hour in litres (user's request, 2026-11-16; at the
+    # temperature of the tank on Boilervat, from boiler.py, whole hours) and then the gas.
     table = dashboards.now_table([
         (e("heat_home_dhw_now"), "Nu"), (gas_meter, "_age:last_changed"),
         (e("heat_home_dhw_cost_now"), "Kosten nu"),
@@ -285,12 +286,17 @@ def views(ids, rows, gas_meter=None):
     cards = [table] if table else []
     if e("heat_total_gas_dhw"):
         # HA's date picker starts on today and steps through the days, as the power on
-        # Zonnepanelen.
+        # Zonnepanelen; one picker for both graphs.
         cards += dashboards.picked("dhw", {
             "type": "statistics-graph", "title": "Tapwater per uur", "chart_type": "bar",
+            "entities": [{"entity": boiler.stat_id("tapwater"), "name": "Tapwater (L)",
+                          "color": dashboards.COLORS["dhw_litres"]}],
+            "stat_types": ["change"], "period": "hour"})
+        cards += dashboards.picked("dhw", {
+            "type": "statistics-graph", "title": "Gas voor tapwater per uur", "chart_type": "bar",
             "entities": [{"entity": e("heat_total_gas_dhw"), "name": "Gas tapwater",
                           "color": dashboards.COLORS["gas_dhw"]}],
-            "stat_types": ["change"], "period": "hour"})
+            "stat_types": ["change"], "period": "hour"}, picker=False)
     dhw = {"type": "sections", "max_columns": 4, "title": "Tapwater", "path": "tapwater",
            "icon": "mdi:shower-head",
            "sections": [{"type": "grid", "column_span": 4, "cards": [full(c) for c in cards]}]
