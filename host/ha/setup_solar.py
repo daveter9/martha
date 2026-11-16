@@ -419,20 +419,22 @@ def views(ids, use_power=None):
     # toggling day, week, month and year, starting on today: the generation and the use per
     # hour for a day, per day for a week or month, per month for a year; the power always per
     # 5 minutes (statistics kept as long as the recorder keeps its states).
-    cards = [c for c in (table,) if c]
-    if split:
-        cards += dashboards.picked("solar", {
-            "type": "statistics-graph", "title": "Opwek", "chart_type": "bar-stack",
-            "entities": split, "stat_types": ["change"]}, toggle=True)
-    # The use of the house split into from the panels and from the grid, stacked, PV at the
-    # bottom (user's request, 2026-11-16; moved here from Gebruik woning).
+    # At the top the use of the house split into from the panels and from the grid, stacked,
+    # PV at the bottom (user's request, 2026-11-16; moved here from Gebruik woning, then to
+    # the top of the page), with the date picker; the table under it.
     use = [{"entity": x, "name": n, "color": c}
            for x, n, c in ((e("solar_total_self_use"), "PV", C["pv_self"]),
                            (e("solar_total_import"), "Net", C["grid"])) if x]
+    cards = []
     if len(use) == 2:
         cards += dashboards.picked("solar", {
             "type": "statistics-graph", "title": "Gebruik woning", "chart_type": "bar-stack",
-            "entities": use, "stat_types": ["change"]}, toggle=True, picker=not split)
+            "entities": use, "stat_types": ["change"]}, toggle=True)
+    cards += [c for c in (table,) if c]
+    if split:
+        cards += dashboards.picked("solar", {
+            "type": "statistics-graph", "title": "Opwek", "chart_type": "bar-stack",
+            "entities": split, "stat_types": ["change"]}, toggle=True, picker=len(use) != 2)
     if e("solar_growatt_power"):
         cards += dashboards.picked("solar", {
             "type": "statistics-graph", "title": "Vermogen", "chart_type": "line",
@@ -500,7 +502,8 @@ def views(ids, use_power=None):
             "dagen sinds de panelen leveren (" + "{{ state_attr('%s', 'since') or '–' }}" % inv
             + "). "
             "Positief bij *Panelen min aflossen*: de panelen leverden meer op dan aflossen."})
-    overview = {"type": "sections", "max_columns": 4, "title": "Zonnepanelen",
+    # The button says Levering (user's request, 2026-11-16); the heading stays Zonnepanelen.
+    overview = {"type": "sections", "max_columns": 4, "title": "Levering",
                 "path": "zonnepanelen", "icon": "mdi:solar-power",
                 "sections": [{"type": "grid", "column_span": 4,
                               "cards": [{**c, "grid_options": {"columns": "full"}} for c in cards]}]
