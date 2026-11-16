@@ -272,9 +272,9 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   niet meer op, en bij *Instellingen* ook niet de helpers van het dynamische contract. De
   sensoren, helpers en berekeningen erachter blijven bestaan. De **terugleverkosten** (per kWh
   en per maand) zijn wel weg, ook als helper (verzoek van de gebruiker, 2026-11-14: niet in
-  gebruik); de berekeningen rekenen ze als 0 (`coalesce`). De knoppen op het overzicht heten
-  *Gebruik* en *Levering* (verzoek van de gebruiker, 2026-11-16); de titel van Gebruik blijft
-  *Gebruik woning* (`HEADINGS`).
+  gebruik); de berekeningen rekenen ze als 0 (`coalesce`). Op het overzicht staan
+  de knoppen *Levering* (links), *Gebruik woning* (midden) en *Instellingen* (verzoek van de
+  gebruiker, 2026-11-16; Levering eerst via een sortering in `dashboards.collect()`).
 - **De pagina Levering** (`/levering`, verzoek van de gebruiker, 2026-11-16) toont alleen de
   grafiek *Levering* (het gebruik uit het net en uit pv, met een datumkiezer; eerst *Gebruik
   woning* genoemd, verzoek van de gebruiker, 2026-11-16), daaronder
