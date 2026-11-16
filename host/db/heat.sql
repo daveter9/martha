@@ -1443,3 +1443,153 @@ BEGIN
         PERFORM add_job('heat_results_job', INTERVAL '1 hour');
     END IF;
 END $$;
+
+-- --- Boilervat (simulation) ---------------------------------------------------------------
+-- A hot water tank heated by an element (COP 1: 1 kWh electricity = 1 kWh heat) from the
+-- solar surplus, as a preheater of the gas boiler (user's request, 2026-11-16, a first
+-- version): what the tap water gets warmer than the cold water in the tank, the gas boiler
+-- does not have to heat. Like the battery in solar.sql: minute by minute over heat_1m from
+-- solar_battery_start() (the day the panels began to deliver), with the settings saved by the
+-- button Opslaan en herberekenen; whole hours in heat_boiler_1h. host/ha/boiler.py recomputes
+-- it and puts it in HA as external statistics (page Boilervat on Tapwater).
+-- Assumptions: the tank is fully mixed (one temperature); cold water is heat_boiler_cold();
+-- all heat in the tank can be used, however little (the gas boiler tops up); the standing
+-- loss is the setting for a full tank per day, in proportion to the heat in the tank; the
+-- surplus is the measured feed-in (heat_1m.export_kwh), independent of the battery.
+CREATE OR REPLACE FUNCTION heat_boiler_cold() RETURNS double precision
+LANGUAGE sql IMMUTABLE AS $$ SELECT 10.0::double precision $$;
+
+-- kWh per litre per degree: 4.186 kJ/(kg K) / 3600.
+CREATE OR REPLACE FUNCTION heat_boiler_kwh_per_l_k() RETURNS double precision
+LANGUAGE sql IMMUTABLE AS $$ SELECT 0.001163::double precision $$;
+
+-- The settings that count: saved with the button, not the helpers as they are being edited.
+-- host/ha/boiler.py writes them; key = the helper key (boiler_volume, ...).
+CREATE TABLE IF NOT EXISTS heat_boiler_saved (
+    key   text PRIMARY KEY,
+    value double precision NOT NULL,
+    saved timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE OR REPLACE FUNCTION heat_boiler_setting(p_key text, p_default double precision)
+RETURNS double precision
+LANGUAGE sql STABLE AS $$
+    SELECT coalesce((SELECT value FROM heat_boiler_saved WHERE key = p_key), p_default)
+$$;
+
+CREATE TABLE IF NOT EXISTS heat_boiler_1h (
+    hour         timestamptz PRIMARY KEY,
+    charged      double precision NOT NULL,  -- kWh from the surplus into the tank
+    export_after double precision NOT NULL,  -- kWh of the surplus that still goes to the grid
+    demand       double precision NOT NULL,  -- kWh useful heat for hot water (heat_1m.q_dhw)
+    from_boiler  double precision NOT NULL,  -- kWh of it from the tank
+    gas_saved    double precision NOT NULL,  -- m³ the gas boiler did not burn for it
+    loss         double precision NOT NULL,  -- kWh standing loss of the tank
+    level_mean   double precision NOT NULL,  -- L hot water at the set temperature in the tank
+    level_min    double precision NOT NULL,
+    level_max    double precision NOT NULL,
+    stored       double precision NOT NULL,  -- kWh in the tank at the end of the hour
+    -- EUR (user's request, 2026-11-16): the gas for hot water without the tank, the part of
+    -- it not burnt, and the feed-in compensation given up for the surplus put in the tank
+    -- (heat_1m.p_export, as for the battery and the heat pump).
+    gas_cost     double precision NOT NULL,
+    gas_value    double precision NOT NULL,
+    feed_in_lost double precision NOT NULL
+);
+
+CREATE OR REPLACE FUNCTION heat_boiler_recompute() RETURNS integer
+LANGUAGE plpgsql AS $$
+DECLARE
+    vol   double precision := greatest(heat_boiler_setting('boiler_volume', 0), 0);
+    t_max double precision := heat_boiler_setting('boiler_temp', 60);
+    cap   double precision := vol * heat_boiler_kwh_per_l_k()
+                              * greatest(t_max - heat_boiler_cold(), 0);   -- kWh, full tank
+    step  double precision := greatest(heat_boiler_setting('boiler_power', 0), 0) / 60;
+    loss1 double precision := greatest(heat_boiler_setting('boiler_loss', 0), 0) / 1440;
+    soc   double precision := 0;
+    c     double precision;
+    d     double precision;
+    l     double precision;
+    lv    double precision;
+    h     timestamptz;
+    n     integer := 0;
+    a_c double precision; a_out double precision; a_q double precision; a_d double precision;
+    a_g double precision; a_l double precision; a_sum double precision; a_min double precision;
+    a_max double precision; a_n integer;
+    a_gc double precision; a_gv double precision; a_fl double precision;
+    g     double precision;
+    rec   record;
+BEGIN
+    DELETE FROM heat_boiler_1h;
+    FOR rec IN
+        SELECT minute, export_kwh, q_dhw, gas_dhw, coalesce(p_gas, 0) AS p_gas,
+               coalesce(p_export, 0) AS p_export
+        FROM heat_1m
+        WHERE minute >= solar_battery_start() AND minute < date_trunc('hour', now())
+        ORDER BY minute
+    LOOP
+        IF h IS DISTINCT FROM date_trunc('hour', rec.minute) THEN
+            IF h IS NOT NULL THEN
+                INSERT INTO heat_boiler_1h (hour, charged, export_after, demand, from_boiler,
+                                            gas_saved, loss, level_mean, level_min, level_max,
+                                            stored, gas_cost, gas_value, feed_in_lost)
+                VALUES (h, a_c, a_out, a_q, a_d, a_g, a_l, a_sum / a_n, a_min, a_max, soc,
+                        a_gc, a_gv, a_fl);
+                n := n + 1;
+            END IF;
+            h := date_trunc('hour', rec.minute);
+            lv := CASE WHEN cap > 0 THEN soc / cap * vol ELSE 0 END;
+            a_c := 0; a_out := 0; a_q := 0; a_d := 0; a_g := 0; a_l := 0; a_sum := 0; a_n := 0;
+            a_gc := 0; a_gv := 0; a_fl := 0;
+            a_min := lv; a_max := lv;
+        END IF;
+        c := greatest(least(rec.export_kwh, step, cap - soc), 0);
+        soc := soc + c;
+        d := least(rec.q_dhw, soc);
+        soc := soc - d;
+        l := CASE WHEN cap > 0 THEN loss1 * soc / cap ELSE 0 END;
+        soc := soc - l;
+        lv := CASE WHEN cap > 0 THEN soc / cap * vol ELSE 0 END;
+        a_c := a_c + c; a_out := a_out + rec.export_kwh - c; a_q := a_q + rec.q_dhw;
+        a_d := a_d + d; a_l := a_l + l;
+        g := CASE WHEN rec.q_dhw > 0 THEN rec.gas_dhw * d / rec.q_dhw ELSE 0 END;
+        a_g := a_g + g;
+        a_gc := a_gc + rec.gas_dhw * rec.p_gas; a_gv := a_gv + g * rec.p_gas;
+        a_fl := a_fl + c * rec.p_export;
+        a_sum := a_sum + lv; a_n := a_n + 1;
+        a_min := least(a_min, lv); a_max := greatest(a_max, lv);
+    END LOOP;
+    IF h IS NOT NULL THEN
+        INSERT INTO heat_boiler_1h (hour, charged, export_after, demand, from_boiler, gas_saved,
+                                    loss, level_mean, level_min, level_max, stored, gas_cost,
+                                    gas_value, feed_in_lost)
+        VALUES (h, a_c, a_out, a_q, a_d, a_g, a_l, a_sum / a_n, a_min, a_max, soc, a_gc, a_gv,
+                a_fl);
+        n := n + 1;
+    END IF;
+    RETURN n;
+END $$;
+
+-- The totals for the table Servicegraad on the page Boilervat: the service level is the
+-- share of the heat for hot water that came from the tank; and what it saved.
+DROP FUNCTION IF EXISTS heat_boiler_summary();
+CREATE OR REPLACE FUNCTION heat_boiler_summary()
+RETURNS TABLE (service double precision, demand double precision,
+               from_boiler double precision, from_gas double precision,
+               gas_saved double precision, charged double precision, loss double precision,
+               stored double precision, volume double precision, days double precision,
+               gas_value double precision, feed_in_lost double precision,
+               net_saving double precision, cost_without double precision,
+               cost_with double precision)
+LANGUAGE sql STABLE AS $$
+    SELECT 100 * sum(b.from_boiler) / nullif(sum(b.demand), 0), sum(b.demand),
+           sum(b.from_boiler), sum(b.demand) - sum(b.from_boiler), sum(b.gas_saved),
+           sum(b.charged), sum(b.loss),
+           (SELECT stored FROM heat_boiler_1h ORDER BY hour DESC LIMIT 1),
+           heat_boiler_setting('boiler_volume', 0), count(*) / 24.0,
+           -- The net saving = gas saved - feed-in given up; the costs of hot water without
+           -- the tank (all gas) and with it (the gas left + the feed-in given up).
+           sum(b.gas_value), sum(b.feed_in_lost), sum(b.gas_value) - sum(b.feed_in_lost),
+           sum(b.gas_cost), sum(b.gas_cost) - sum(b.gas_value) + sum(b.feed_in_lost)
+    FROM heat_boiler_1h b
+$$;

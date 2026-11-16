@@ -1,0 +1,14 @@
+[Unit]
+Description=Martha: simulated hot water tank as statistics in Home Assistant (boiler.py --watch)
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/lib/martha/boiler.py --watch
+Restart=always
+RestartSec=30
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

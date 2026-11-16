@@ -39,6 +39,7 @@ HEADINGS = {
     ("heating", "gas"): HEADINGS_GAS,
     ("heating", "berekening"): "Berekening",
     ("heating", "instellingen"): "Instellingen verwarming",
+    ("dhw", "boilervat"): "Boilervat",
 }
 # Built-in panels hidden from the sidebar (C24). They stay loaded: the dashboards need history
 # (history graphs) and energy (period selection); logbook and media come with them.
@@ -50,7 +51,7 @@ HIDDEN_PANELS = ["home", "energy", "logbook", "history", "media-browser"]
 # 2026-11-13).
 COLLECTIONS = {"solar": "energy_martha_solar",
                "use": "energy_martha_use", "gas": "energy_martha_gas", "dhw": "energy_martha_dhw",
-               "battery": "energy_martha_battery"}
+               "battery": "energy_martha_battery", "boiler": "energy_martha_boiler"}
 
 
 def picked(name, graph, toggle=False, picker=True):
@@ -253,14 +254,15 @@ def write(ws, token):
         if not views[key]:
             continue
         pages = views[key]
-        # Tapwater (user's request, 2026-11-11): one page, the overview, with the graph of
-        # the page Tapwater under its table; no buttons, no page Gas.
+        # Tapwater (user's request, 2026-11-11): the overview with the graph of the page
+        # Tapwater under its table, no page Gas; the other pages (Boilervat, user's request,
+        # 2026-11-16) get a button.
         if key == "dhw":
             dhw_page = next((v for v in pages if v["path"] == "tapwater"), None)
             if dhw_page:
                 extra["dhw"] = [c for s in dhw_page.get("sections", []) for c in s["cards"]
                                 if "<table" not in c.get("content", "")]
-            pages = []
+            pages = [v for v in pages if v["path"] != "tapwater"]
         # Progressive disclosure: an overview, the pages as subviews that go back to it.
         first = overview(path, title, pages, home.get(key, []), extra.get(key, []),
                          TABLES.get(key), splits.get(key, ()))

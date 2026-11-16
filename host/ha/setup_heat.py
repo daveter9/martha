@@ -23,7 +23,8 @@ Idempotent; each run:
      --no-backfill);
   8. writes the dashboards per domain (host/ha/dashboards.py): the comparison on
      Verwarming, hot water on Tapwater;
-  9. calculates all minutes since the first gas data, and the forecast.
+  9. calculates all minutes since the first gas data, and the forecast;
+ 10. simulates the hot water tank (boiler.py) for the page Boilervat on Tapwater.
 """
 
 import argparse
@@ -36,6 +37,7 @@ import urllib.request
 
 sys.path.insert(0, "/usr/local/lib/martha")
 import martha_ha as m  # noqa: E402
+import boiler  # noqa: E402
 import dashboards  # noqa: E402
 import setup_p1  # noqa: E402
 import setup_solar  # noqa: E402
@@ -141,6 +143,26 @@ def create_helpers(ws, rows):
         setup_solar.rename(ws, f"input_number.{item_id}", p["label"])
         created += 1
     m.log(f"created {created} helpers" if created else "helpers already present")
+
+
+def create_boiler_helpers(ws):
+    """The settings of the hot water tank (boiler.HELPERS) and its button Opslaan en
+    herberekenen; never change existing ones or their values."""
+    numbers = {i["id"] for i in ws.call("input_number/list")}
+    created = []
+    for key, (label, unit, lo, hi, step, initial) in boiler.HELPERS.items():
+        if key in numbers:
+            continue
+        ws.call("input_number/create", name=key, min=lo, max=hi, step=step, initial=initial,
+                mode="box", unit_of_measurement=unit, icon="mdi:water-boiler")
+        setup_solar.rename(ws, f"input_number.{key}", label)
+        created.append(f"input_number.{key}")
+    if boiler.BUTTON_ID not in {i["id"] for i in ws.call("input_button/list")}:
+        ws.call("input_button/create", name=boiler.BUTTON_ID, icon="mdi:content-save")
+        setup_solar.rename(ws, boiler.BUTTON, "Opslaan en herberekenen")
+        created.append(boiler.BUTTON)
+    if created:
+        m.log("created " + ", ".join(created))
 
 
 PLATFORMS = ("sql", "template", "rest")
@@ -273,6 +295,7 @@ def views(ids, rows, gas_meter=None):
            "icon": "mdi:shower-head",
            "sections": [{"type": "grid", "column_span": 4, "cards": [full(c) for c in cards]}]
            } if cards else None
+    boiler_page = boiler_view(e) if dhw else None
     grouped = {k for _, keys in GROUPS for k in keys} | set(DHW_KEYS)
     missing = sorted(by_key - grouped)
     settings = []
@@ -305,7 +328,100 @@ def views(ids, rows, gas_meter=None):
                ("Instellingen", "instellingen", "mdi:cog", settings)]
     # Kosten, Prognose and Aannames are not shown (user's request, 2026-11-11); their sensors stay.
     return {"heating": [{"title": t, "path": p, "icon": i, "cards": clean(c)} for t, p, i, c in heating],
-            "dhw": [dhw] if dhw else []}
+            "dhw": [v for v in (dhw, boiler_page) if v]}
+
+
+def boiler_view(e):
+    """Boilervat on Tapwater (user's request, 2026-11-16, a first version, after the page
+    Batterij): a hot water tank heated from the solar surplus by an element (COP 1) as a
+    preheater of the gas boiler, simulated by boiler.py. The graphs first, then the settings
+    with the button, how it works and the service level since 11-11-2026."""
+    C = dashboards.COLORS
+    summary = e("heat_boiler")
+
+    def attr(name, decimals=2):
+        return ("{%% set v = state_attr('%(e)s', '%(a)s') %%}"
+                "{%% if v is number %%}{{ ('%%.%(d)sf' %% v) | replace('.', ',') }}"
+                "{%% else %%}–{%% endif %%}") % {"e": summary, "a": name, "d": decimals}
+
+    service = ("{%% set v = states('%s') %%}{%% if v | is_number %%}"
+               "{{ ('%%.1f' %% (v | float)) | replace('.', ',') }}{%% else %%}–{%% endif %%}"
+               % summary)
+    rows = [("Warmte voor tapwater", attr("demand"), "kWh"),
+            ("Uit het boilervat", attr("from_boiler"), "kWh"),
+            ("Uit gas (CV-ketel)", attr("from_gas"), "kWh"),
+            ("<b>Servicegraad</b>", f"<b>{service}</b>", "%"),
+            ("Uit het overschot in het vat", attr("charged"), "kWh"),
+            ("Warmteverlies van het vat", attr("loss"), "kWh"),
+            ("Nog in het vat", attr("stored"), "kWh"),
+            # What it saves (user's request, 2026-11-16): the gas not burnt at the gas price,
+            # minus the feed-in compensation given up, and the costs of hot water without and
+            # with the tank.
+            ("Gas bespaard", attr("gas_saved", 3), "m³"),
+            ("Bespaard op gas", attr("gas_value"), "€"),
+            ("Gemiste terugleververgoeding", attr("feed_in_lost"), "€"),
+            ("<b>Netto besparing</b>", f"<b>{attr('net_saving')}</b>", "€"),
+            ("Kosten tapwater zonder boilervat", attr("cost_without"), "€"),
+            ("Kosten tapwater met boilervat", attr("cost_with"), "€")]
+    table = ("**Servicegraad sinds 11-11-2026** (" + attr("volume", 0) + " L)\n\n<table>" + "".join(
+        f'<tr><td>{label}</td><td align="right">{value} {unit}</td></tr>'
+        for label, value, unit in rows) + "</table>\n\n"
+        "Servicegraad = uit het boilervat / warmte voor tapwater. Opgewarmd = uit het boilervat "
+        "+ warmteverlies + nog in het vat. Netto besparing = bespaard op gas − gemiste "
+        "terugleververgoeding (wat het overschot in het vat aan het net had opgeleverd). Kosten "
+        "met boilervat = het gas dat overblijft + de gemiste terugleververgoeding."
+        ) if summary else None
+    cards = [
+        # As Opwek met batterij: the surplus, into the tank or to the grid.
+        *dashboards.picked("boiler", {
+            "type": "statistics-graph", "title": "Overschot met boilervat",
+            "chart_type": "bar-stack", "stat_types": ["change"],
+            "entities": [{"entity": boiler.stat_id("charge"), "name": "Naar boilervat",
+                          "color": C["boiler"]},
+                         {"entity": boiler.stat_id("grid_export"), "name": "Naar het net",
+                          "color": C["pv_export"]}]}),
+        # As Gebruik met batterij: the heat for hot water, from the tank or from gas.
+        {"type": "statistics-graph", "title": "Tapwater met boilervat",
+         "chart_type": "bar-stack", "stat_types": ["change"], "energy_date_selection": True,
+         "collection_key": dashboards.COLLECTIONS["boiler"],
+         "entities": [{"entity": boiler.stat_id("from_boiler"), "name": "Uit boilervat",
+                       "color": C["boiler"]},
+                      {"entity": boiler.stat_id("from_gas"), "name": "Uit gas",
+                       "color": C["gas_dhw"]}]},
+        {"type": "statistics-graph", "title": "Warm water in het vat", "chart_type": "line",
+         "stat_types": ["mean"], "energy_date_selection": True,
+         "collection_key": dashboards.COLLECTIONS["boiler"],
+         "entities": [{"entity": boiler.stat_id("level"), "name": "Warm water (L)",
+                       "color": C["boiler"]}]},
+        {"type": "entities", "title": "Instellingen",
+         "entities": [f"input_number.{k}" for k in boiler.SETTINGS]},
+        {"type": "button", "name": "Opslaan en herberekenen", "icon": "mdi:content-save",
+         "show_state": False,
+         "tap_action": {"action": "perform-action", "perform_action": "input_button.press",
+                        "target": {"entity_id": boiler.BUTTON}}},
+        {"type": "markdown", "content":
+            "**Werking**\n"
+            "- **Opwarmen** met het overschot van de panelen, wat anders naar het net gaat, met "
+            "een element (COP 1: 1 kWh stroom geeft 1 kWh warmte). Nooit sneller dan het "
+            "vermogen, nooit warmer dan de maximale temperatuur.\n"
+            "- **Voorverwarmen**: het tapwater gaat eerst door het vat. Wat het water daar "
+            "warmer wordt dan het koude water (10 °C), hoeft de CV-ketel niet meer te doen; de "
+            "rest stookt de CV met gas.\n"
+            "- **Warmteverlies**: per dag het ingestelde verlies bij een vol vat, naar "
+            "verhouding van de warmte in het vat.\n\n"
+            "Gerekend per minuut op de metingen vanaf 11-11-2026 (sinds die dag leveren de "
+            "panelen) tot het laatste hele uur, met de opgeslagen instellingen, los van de "
+            "batterij. De warmte voor tapwater is die van de herkenning op deze pagina (gas × "
+            "verbrandingswaarde × rendement CV-ketel bij warm water). Een opzet: het vat is "
+            "overal even warm, en elke warmte in het vat telt, hoe weinig ook. Een gewijzigde "
+            "instelling telt pas na *Opslaan en herberekenen*; martha rekent het dan binnen "
+            "enkele seconden opnieuw uit. Herlaad de pagina om het te zien."},
+        *([{"type": "markdown", "content": table}] if table else []),
+    ]
+    return {"type": "sections", "max_columns": 4, "title": "Boilervat", "path": "boilervat",
+            "icon": "mdi:water-boiler",
+            "sections": [{"type": "grid", "column_span": 4,
+                          "cards": [{**c, "grid_options": {"columns": "full"}} for c in cards]}]}
 
 
 FORMULAS = """\
@@ -355,6 +471,7 @@ def main():
     ws = m.WebSocket(m.HA_URL, token)
     try:
         create_helpers(ws, rows)
+        create_boiler_helpers(ws)
         remove_old_sensors(ws)
         ids = heat_entities(ws)
         for uid, role in (("heat_outdoor_temperature", "outdoor_temp"), ("heat_gas_market", "gas_market")):
@@ -373,6 +490,12 @@ def main():
     m.psql("SELECT heat_results()")
     m.log("calculated: " + m.psql("SELECT format('%s days, %s minutes', round((sum(minutes) / 1440.0)::numeric, 1), "
                                   "sum(minutes)) FROM heat_1d"))
+    # The hot water tank on the page Boilervat, from the minutes just calculated.
+    ws = m.WebSocket(m.HA_URL, token)
+    try:
+        boiler.run(ws, token, force=True)
+    finally:
+        ws.close()
 
 
 if __name__ == "__main__":

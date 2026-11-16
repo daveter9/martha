@@ -494,3 +494,24 @@ sql:
     column: v
     # The state is the number of parameters still at their default.
     query: SELECT defaults AS v, md AS tabel FROM heat_assumptions() LIMIT 1;
+
+  # --- Boilervat (simulation, page Boilervat on Tapwater) ---------------------------------
+  - name: Boilervat servicegraad
+    unique_id: heat_boiler
+    icon: mdi:water-boiler
+    unit_of_measurement: "%"
+    column: v
+    # The service level: the share of the heat for hot water from the tank since 11-11-2026;
+    # the totals behind it as attributes (heat_boiler_summary(), user's request, 2026-11-16).
+    query: >-
+      SELECT round(service::numeric, 1) AS v, round(demand::numeric, 2) AS demand,
+             round(from_boiler::numeric, 2) AS from_boiler, round(from_gas::numeric, 2) AS from_gas,
+             round(gas_saved::numeric, 3) AS gas_saved, round(charged::numeric, 2) AS charged,
+             round(loss::numeric, 2) AS loss, round(stored::numeric, 2) AS stored,
+             round(volume::numeric) AS volume, round(days::numeric, 1) AS days,
+             round(gas_value::numeric, 2) AS gas_value,
+             round(feed_in_lost::numeric, 2) AS feed_in_lost,
+             round(net_saving::numeric, 2) AS net_saving,
+             round(cost_without::numeric, 2) AS cost_without,
+             round(cost_with::numeric, 2) AS cost_with
+      FROM heat_boiler_summary() LIMIT 1;

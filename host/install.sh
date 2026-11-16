@@ -360,6 +360,12 @@ install -m 0644 "$ROOT/host/martha-battery.service" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable martha-battery.service
 systemctl restart martha-battery.service
+# The simulated hot water tank as statistics in HA (page Boilervat on Tapwater), the same way.
+install -m 0755 "$ROOT/host/ha/boiler.py" /usr/local/lib/martha/boiler.py
+install -m 0644 "$ROOT/host/martha-boiler.service" /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable martha-boiler.service
+systemctl restart martha-boiler.service
 install -d -m 0755 /usr/local/lib/martha/solar
 install -m 0644 "$ROOT/host/ha/packages/solar.yaml" "$ROOT/host/ha/packages/solar_prices.yaml" \
     "$ROOT/host/ha/packages/solar_growatt.yaml" "$ROOT/host/grott/grott.ini.template" \
