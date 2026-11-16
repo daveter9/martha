@@ -278,8 +278,9 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
 - **De pagina Levering** (`/levering`, verzoek van de gebruiker, 2026-11-16) toont alleen de
   grafiek *Gebruik woning* (het gebruik uit het net en uit pv, met een datumkiezer), daaronder
   de tabel die eerst op het overzicht van Elektriciteit stond (`now_table()`; verzoek van de
-  gebruiker, 2026-11-16; het overzicht heeft sindsdien alleen de stroomkaart en de knoppen) en dan een knop **Zonnepanelen** naar de pagina met alle pv-informatie hieronder. Die pagina heeft
-  geen knop op het overzicht en haar terugpijl gaat naar Levering (`parent` in de view,
+  gebruiker, 2026-11-16; het overzicht heeft sindsdien alleen de stroomkaart en de knoppen) en dan een knop **Zonnepanelen** naar de pagina met alle pv-informatie hieronder, met
+  daarnaast de knop **Batterij** (verzoek van de gebruiker, 2026-11-16; eerst op het overzicht).
+  Die pagina's hebben geen knop op het overzicht en hun terugpijl gaat naar Levering (`parent` in de view,
   `dashboards.write()`).
 - **De pagina Zonnepanelen** (verzoek van de gebruiker, 2026-11-11; sinds 2026-11-16 onder Levering) toont alleen drie dingen, onder
   een titel zonder ondertitel,
