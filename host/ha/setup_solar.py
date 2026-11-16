@@ -511,12 +511,14 @@ def views(ids, use_power=None):
                "sections": [{"type": "grid", "column_span": 4,
                              "cards": [{**c, "grid_options": {"columns": "full"}} for c in cards]}]
                } if cards else None
-    if pv_page:
-        supply.append({"type": "grid", "columns": 3, "square": False, "cards": [{
-            "type": "button", "name": "Zonnepanelen", "icon": "mdi:solar-power",
-            "show_state": False, "tap_action": {
-                "action": "navigate",
-                "navigation_path": f"/{dashboards.DASHBOARDS['electricity'][0]}/zonnepanelen"}}]})
+    # Next to it the button to Batterij, which moved here from the overview (user's request,
+    # 2026-11-16).
+    supply.append({"type": "grid", "columns": 3, "square": False, "cards": [{
+        "type": "button", "name": name, "icon": icon, "show_state": False, "tap_action": {
+            "action": "navigate",
+            "navigation_path": f"/{dashboards.DASHBOARDS['electricity'][0]}/{path}"}}
+        for name, icon, path in ((("Zonnepanelen", "mdi:solar-power", "zonnepanelen"),)
+                                 if pv_page else ()) + (("Batterij", "mdi:home-battery", "batterij"),)]})
     overview = {"type": "sections", "max_columns": 4, "title": "Levering",
                 "path": "levering", "icon": "mdi:transmission-tower",
                 "sections": [{"type": "grid", "column_span": 4,
@@ -551,7 +553,7 @@ def views(ids, use_power=None):
     # would have charged and discharged with the measured surplus and purchase (battery.py:
     # external statistics per hour, recomputed within seconds after a change). Pink (C27).
     battery_page = {"type": "sections", "max_columns": 4, "title": "Batterij", "path": "batterij",
-                    "icon": "mdi:home-battery", "sections": [{"type": "grid", "column_span": 4, "cards": [
+                    "icon": "mdi:home-battery", "parent": "levering", "sections": [{"type": "grid", "column_span": 4, "cards": [
                         {**c, "grid_options": {"columns": "full"}} for c in [
                             # Graphs first, then the settings and the policy (user's
                             # request, 2026-11-13).
