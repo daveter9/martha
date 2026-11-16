@@ -243,7 +243,9 @@ def write(ws, token):
     if "current_electricity_usage" in p1_ids and write_resource(ws, "martha-power-flow.js"):
         card = {"type": "custom:martha-power-flow", "title": DASHBOARDS["electricity"][1],
                 "grid_import": p1_ids["current_electricity_usage"],
-                "navigation_path": f"/{DASHBOARDS['electricity'][0]}"}
+                "navigation_path": f"/{DASHBOARDS['electricity'][0]}",
+                # How long ago the last telegram came (user's request, 2026-11-16).
+                "age": p1_ids["current_electricity_usage"], "age_attribute": "last_reported"}
         if p1_ids.get("current_electricity_delivery"):
             card["grid_export"] = p1_ids["current_electricity_delivery"]
         if solar_ids.get("solar_growatt_power"):
@@ -260,7 +262,10 @@ def write(ws, token):
     space, dhw = heat_ids.get("heat_home_space_now"), heat_ids.get("heat_home_dhw_now")
     if space and dhw and write_resource(ws, "martha-gas-flow.js"):
         flows.append({"type": "custom:martha-gas-flow", "title": GAS_PAGE[1], "space": space,
-                      "dhw": dhw, "navigation_path": f"/lovelace/{GAS_PAGE[0]}"})
+                      "dhw": dhw, "navigation_path": f"/lovelace/{GAS_PAGE[0]}",
+                      # The gas meter only changes with use: its last change.
+                      **({"age": p1_ids["gas_meter_reading"], "age_attribute": "last_changed"}
+                         if p1_ids.get("gas_meter_reading") else {})})
     # The page Gasmeter: first the last hour per meter report, split into heating and hot water
     # as the detection chose; the page is on Tapwater too (user's request, 2026-10-30).
     # A tap on it opens the page Gas verdeeld with the graph large, to zoom and move through

@@ -4,6 +4,8 @@
 //   type: custom:martha-power-flow
 //   title: ...
 //   navigation_path: /a/b   (optional: a tap opens that page)
+//   age: sensor.x           (optional: how long ago this entity was measured, under the flow)
+//   age_attribute: last_reported | last_changed   (default last_reported)
 //   grid_import: sensor.x   (power from the grid, W or kW)
 //   grid_export: sensor.y   (power to the grid, optional)
 //   solar: sensor.z         (power of the panels, optional)
@@ -24,12 +26,30 @@ class MarthaPowerFlow extends HTMLElement {
   getGridOptions() { return { columns: "full", min_rows: 3 }; }
 
   set hass(hass) {
+    this._hass = hass;
+    this._age();
     const keys = ["grid_import", "grid_export", "solar"].map((k) => this._config[k]);
     const states = keys.map((e) => (e ? hass.states[e] : undefined));
     const sig = states.map((s) => (s ? s.state : "")).join("|");
     if (sig === this._sig) return;
     this._sig = sig;
     this._render(states.map(kw));
+  }
+
+  connectedCallback() { this._timer = setInterval(() => this._age(), 1000); }
+
+  disconnectedCallback() { clearInterval(this._timer); }
+
+  // How long ago the last measurement was fetched, as in the tables (user's request,
+  // 2026-11-16).
+  _age() {
+    const el = this._card && this._card.querySelector(".age");
+    const s = this._config.age && this._hass && this._hass.states[this._config.age];
+    if (!el || !s) return;
+    const t = s[this._config.age_attribute || "last_reported"] || s.last_updated;
+    const sec = Math.max(Math.round((Date.now() - new Date(t).getTime()) / 1000), 0);
+    el.textContent = sec < 60 ? `${sec} s geleden`
+      : sec < 7200 ? `${Math.floor(sec / 60)} min geleden` : `${Math.floor(sec / 3600)} uur geleden`;
   }
 
   _render([grid, exp, solar]) {
@@ -102,7 +122,9 @@ class MarthaPowerFlow extends HTMLElement {
       `font: 12px var(--ha-font-family-body, sans-serif); fill: var(--primary-text-color)">${svg}</svg>` +
       (guess ? `<div style="font-size: 12px; color: var(--secondary-text-color); margin-top: 8px">` +
                `Omvormer nog niet gekoppeld: van de zonnepanelen is alleen de teruglevering bekend.</div>` : "") +
+      (this._config.age ? `<div class="age" style="font-size: 12px; text-align: center; color: var(--secondary-text-color); margin-top: 8px"></div>` : "") +
       `</div>`;
+    this._age();
   }
 }
 

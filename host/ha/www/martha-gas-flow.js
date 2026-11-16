@@ -4,6 +4,8 @@
 //   type: custom:martha-gas-flow
 //   title: ...
 //   navigation_path: /a/b   (optional: a tap opens that page)
+//   age: sensor.x           (optional: how long ago this entity was measured, under the flow)
+//   age_attribute: last_reported | last_changed   (default last_reported)
 //   space: sensor.x   (gas for heating now, m³/h)
 //   dhw: sensor.y     (gas for hot water now, m³/h)
 
@@ -23,11 +25,29 @@ class MarthaGasFlow extends HTMLElement {
   getGridOptions() { return { columns: "full", min_rows: 3 }; }
 
   set hass(hass) {
+    this._hass = hass;
+    this._age();
     const states = [this._config.space, this._config.dhw].map((e) => hass.states[e]);
     const sig = states.map((s) => (s ? s.state : "")).join("|");
     if (sig === this._sig) return;
     this._sig = sig;
     this._render(states.map(num));
+  }
+
+  connectedCallback() { this._timer = setInterval(() => this._age(), 1000); }
+
+  disconnectedCallback() { clearInterval(this._timer); }
+
+  // How long ago the last measurement was fetched, as in the tables (user's request,
+  // 2026-11-16).
+  _age() {
+    const el = this._card && this._card.querySelector(".age");
+    const s = this._config.age && this._hass && this._hass.states[this._config.age];
+    if (!el || !s) return;
+    const t = s[this._config.age_attribute || "last_reported"] || s.last_updated;
+    const sec = Math.max(Math.round((Date.now() - new Date(t).getTime()) / 1000), 0);
+    el.textContent = sec < 60 ? `${sec} s geleden`
+      : sec < 7200 ? `${Math.floor(sec / 60)} min geleden` : `${Math.floor(sec / 3600)} uur geleden`;
   }
 
   _render([space, dhw]) {
@@ -83,7 +103,9 @@ class MarthaGasFlow extends HTMLElement {
     this._card.innerHTML = `${title}<div style="padding: ${title ? 0 : 16}px 16px 16px">` +
       `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;overflow:visible;` +
       `font: 12px var(--ha-font-family-body, sans-serif); fill: var(--primary-text-color)">${svg}</svg>` +
+      (this._config.age ? `<div class="age" style="font-size: 12px; text-align: center; color: var(--secondary-text-color); margin-top: 8px"></div>` : "") +
       `</div>`;
+    this._age();
   }
 }
 
