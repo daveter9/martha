@@ -302,6 +302,7 @@ def views(ids, rows, gas_meter=None):
            "sections": [{"type": "grid", "column_span": 4, "cards": [full(c) for c in cards]}]
            } if cards else None
     boiler_page = boiler_view(e) if dhw else None
+    litres_page = litres_view(e("heat_dhw_litres")) if dhw and e("heat_dhw_litres") else None
     grouped = {k for _, keys in GROUPS for k in keys} | set(DHW_KEYS)
     missing = sorted(by_key - grouped)
     settings = []
@@ -334,7 +335,59 @@ def views(ids, rows, gas_meter=None):
                ("Instellingen", "instellingen", "mdi:cog", settings)]
     # Kosten, Prognose and Aannames are not shown (user's request, 2026-11-11); their sensors stay.
     return {"heating": [{"title": t, "path": p, "icon": i, "cards": clean(c)} for t, p, i, c in heating],
-            "dhw": [v for v in (dhw, boiler_page) if v]}
+            "dhw": [v for v in (dhw, boiler_page, litres_page) if v]}
+
+
+def litres_view(sensor):
+    """Berekening on Tapwater (user's request, 2026-11-16): how the litres on Tapwater and
+    Boilervat come from the gas meter, step by step, with yesterday as the worked example
+    (the sensor heat_dhw_litres, its attributes)."""
+    def a(name, decimals=0):
+        return ("{%% set v = state_attr('%(e)s', '%(a)s') %%}"
+                "{%% if v is number %%}{{ ('%%.%(d)sf' %% v) | replace('.', ',') }}"
+                "{%% else %%}–{%% endif %%}") % {"e": sensor, "a": name, "d": decimals}
+
+    shower = ("{%% set l = state_attr('%(e)s', 'litres') %%}{%% set t = state_attr('%(e)s', 'temp') %%}"
+              "{%% set c = state_attr('%(e)s', 'cold') %%}"
+              "{%% if l is number and t is number and c is number %%}"
+              "{{ (l * (t - c) / (40 - c)) | round(0) | int }}{%% else %%}–{%% endif %%}"
+              ) % {"e": sensor}
+    content = (
+        "De liters op Tapwater (*Tapwater per uur*) en Boilervat zijn liters water van de "
+        f"temperatuur van het boilervat ({a('temp')} °C), berekend uit de gasmeter. Het voorbeeld "
+        f"is gisteren ({a('day')}).\n\n"
+        "| Stap | Berekening | Gisteren |\n|---|---|---|\n"
+        "| 1. Gas voor tapwater | De gasmeter meldt elke 5 minuten zijn stand; die stap wordt over "
+        f"de 5 minuten verdeeld. Een melding van minstens {a('min_kw')} kW, hooguit "
+        f"{a('max_minutes')} minuten achter elkaar, of een losse melding is warm water; de rest "
+        f"is verwarming. | {a('gas', 3)} m³ |\n"
+        f"| 2. Warmte in het water | m³ × {a('kwh_per_m3', 3)} kWh/m³ (verbrandingswaarde van "
+        f"aardgas) × {a('eff')}% (rendement van de CV-ketel bij warm water) | {a('heat', 2)} kWh |\n"
+        "| 3. Warmte per liter | 0,001163 kWh per liter per °C (4,186 kJ per kg per °C) × "
+        f"({a('temp')} °C in het vat − {a('cold')} °C koud water) | {a('per_l', 4)} kWh/L |\n"
+        f"| 4. Liters | warmte ÷ warmte per liter | **{a('litres')} L** van {a('temp')} °C |\n\n"
+        f"Kort: 1 m³ gas voor tapwater is ongeveer **{a('litres_per_m3')} L** water van "
+        f"{a('temp')} °C.\n\n"
+        "**Op Boilervat** gaat het net zo, met de warmte van het vat in plaats van uit gas: "
+        "*Tapwater uit het vat* = de warmte die uit het vat kwam ÷ de warmte per liter; *Warm "
+        "water in het vat* = de warmte in het vat ÷ de warmte per liter.\n\n"
+        "**Waar je op moet letten**\n"
+        f"- Het zijn liters van {a('temp')} °C, niet wat er uit de kraan komt. Onder de douche "
+        f"meng je met koud water tot ongeveer 40 °C: gisteren was dat zo'n {shower} L "
+        f"douchewater (liters × ({a('temp')} − {a('cold')}) / (40 − {a('cold')})). Voor de "
+        "grootte van het vat zijn liters van de temperatuur van het vat de juiste maat.\n"
+        f"- Het rendement ({a('eff')}%) en het koude water ({a('cold')} °C) zijn aannames. Is "
+        "de ketel bij warm water zuiniger, dan zijn alle liters naar verhouding hoger.\n"
+        "- De herkenning kan zich vergissen: een korte stookbeurt van de verwarming kan als "
+        "tapwater meetellen, en andersom.\n"
+        "- Een andere temperatuur van het vat (op Boilervat, na *Opslaan en herberekenen*) "
+        "verandert alle liters: hetere liters bevatten meer warmte, dus het worden er minder.\n"
+        "- *Tapwater per uur* in liters toont alleen hele uren; het lopende uur verschijnt als "
+        "het voorbij is.")
+    return {"type": "sections", "max_columns": 4, "title": "Berekening", "path": "berekening",
+            "icon": "mdi:calculator-variant-outline",
+            "sections": [{"type": "grid", "column_span": 4, "cards": [
+                {"type": "markdown", "content": content, "grid_options": {"columns": "full"}}]}]}
 
 
 def boiler_view(e):

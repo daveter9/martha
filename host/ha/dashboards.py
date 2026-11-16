@@ -40,6 +40,7 @@ HEADINGS = {
     ("heating", "berekening"): "Berekening",
     ("heating", "instellingen"): "Instellingen verwarming",
     ("dhw", "boilervat"): "Boilervat",
+    ("dhw", "berekening"): "Berekening liters",
 }
 # Built-in panels hidden from the sidebar (C24). They stay loaded: the dashboards need history
 # (history graphs) and energy (period selection); logbook and media come with them.

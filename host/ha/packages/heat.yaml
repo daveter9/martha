@@ -518,3 +518,18 @@ sql:
              round(cost_without::numeric, 2) AS cost_without,
              round(cost_with::numeric, 2) AS cost_with
       FROM heat_boiler_summary() LIMIT 1;
+
+  # The worked example of the litres (page Berekening on Tapwater, user's request, 2026-11-16):
+  # yesterday, with the parameters as attributes (heat_dhw_litres_example()).
+  - name: Tapwater liters berekening
+    unique_id: heat_dhw_litres
+    icon: mdi:calculator-variant-outline
+    unit_of_measurement: L
+    column: v
+    query: >-
+      SELECT round(litres::numeric) AS v, to_char(day, 'DD-MM-YYYY') AS day,
+             round(gas::numeric, 3) AS gas, round(heat::numeric, 2) AS heat,
+             round(litres::numeric) AS litres, kwh_per_m3, eff, min_kw, max_minutes, temp,
+             cold, round(per_l::numeric, 4) AS per_l,
+             round(litres_per_m3::numeric) AS litres_per_m3
+      FROM heat_dhw_litres_example() LIMIT 1;

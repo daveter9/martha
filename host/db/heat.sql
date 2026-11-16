@@ -1485,6 +1485,14 @@ LANGUAGE sql STABLE AS $$
     SELECT coalesce((SELECT value FROM heat_boiler_saved WHERE key = p_key), p_default)
 $$;
 
+-- kWh to heat one litre from cold water to the set temperature of the tank (saved setting):
+-- the measure of all litres on Tapwater and Boilervat.
+CREATE OR REPLACE FUNCTION heat_boiler_per_l() RETURNS double precision
+LANGUAGE sql STABLE AS $$
+    SELECT heat_boiler_kwh_per_l_k()
+           * greatest(heat_boiler_setting('boiler_temp', 60) - heat_boiler_cold(), 1)
+$$;
+
 CREATE TABLE IF NOT EXISTS heat_boiler_1h (
     hour         timestamptz PRIMARY KEY,
     charged      double precision NOT NULL,  -- kWh from the surplus into the tank
@@ -1534,7 +1542,7 @@ DECLARE
     a_max double precision; a_n integer;
     a_gc double precision; a_gv double precision; a_fl double precision; a_dl double precision;
     a_ql double precision;
-    per_l double precision := heat_boiler_kwh_per_l_k() * greatest(t_max - heat_boiler_cold(), 1);
+    per_l double precision := heat_boiler_per_l();
     g     double precision;
     rec   record;
 BEGIN
@@ -1615,4 +1623,27 @@ LANGUAGE sql STABLE AS $$
            sum(b.gas_value), sum(b.feed_in_lost), sum(b.gas_value) - sum(b.feed_in_lost),
            sum(b.gas_cost), sum(b.gas_cost) - sum(b.gas_value) + sum(b.feed_in_lost)
     FROM heat_boiler_1h b
+$$;
+
+-- The worked example on the page Berekening of Tapwater (user's request, 2026-11-16): how the
+-- litres come from the gas meter, with the numbers of yesterday and the current parameters.
+DROP FUNCTION IF EXISTS heat_dhw_litres_example();
+CREATE OR REPLACE FUNCTION heat_dhw_litres_example()
+RETURNS TABLE (day date, gas double precision, heat double precision, litres double precision,
+               kwh_per_m3 double precision, eff double precision, min_kw double precision,
+               max_minutes double precision, temp double precision, cold double precision,
+               per_l double precision, litres_per_m3 double precision)
+LANGUAGE sql STABLE AS $$
+    WITH d AS (SELECT (now() AT TIME ZONE 'Europe/Amsterdam')::date - 1 AS day)
+    SELECT d.day, coalesce(sum(m.gas_dhw), 0), coalesce(sum(m.q_dhw), 0),
+           coalesce(sum(m.q_dhw), 0) / heat_boiler_per_l(),
+           heat_param_now('gas_kwh_per_m3'), heat_param_now('boiler_eff_dhw'),
+           heat_param_now('dhw_min_kw'), heat_param_now('dhw_max_minutes'),
+           heat_boiler_setting('boiler_temp', 60), heat_boiler_cold(), heat_boiler_per_l(),
+           heat_param_now('gas_kwh_per_m3') * heat_param_now('boiler_eff_dhw') / 100
+               / heat_boiler_per_l()
+    FROM d LEFT JOIN heat_1m m
+      ON m.minute >= d.day::timestamp AT TIME ZONE 'Europe/Amsterdam'
+     AND m.minute < (d.day + 1)::timestamp AT TIME ZONE 'Europe/Amsterdam'
+    GROUP BY d.day
 $$;
