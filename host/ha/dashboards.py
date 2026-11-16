@@ -246,6 +246,12 @@ def write(ws, token):
     if climate and write_resource(ws, "martha-thermostat-graph.js"):
         extra["heating"] = setup_thermostat.extra(climate, heat_ids.get("heat_home_space_now"),
                                                   heat_ids.get("heat_outdoor_temperature"))
+    # Above it, like the power flow on Elektriciteit, where the gas goes now: heating and hot
+    # water (user's request, 2026-11-16; martha-gas-flow.js).
+    space, dhw = heat_ids.get("heat_home_space_now"), heat_ids.get("heat_home_dhw_now")
+    if space and dhw and write_resource(ws, "martha-gas-flow.js"):
+        extra["heating"] = [{"type": "custom:martha-gas-flow", "space": space, "dhw": dhw},
+                            *extra.get("heating", [])]
     # The page Gasmeter: first the last hour per meter report, split into heating and hot water
     # as the detection chose; the page is on Tapwater too (user's request, 2026-10-30).
     # A tap on it opens the page Gas verdeeld with the graph large, to zoom and move through
