@@ -511,6 +511,7 @@ sql:
              round(loss::numeric, 2) AS loss, round(stored::numeric, 2) AS stored,
              round(volume::numeric) AS volume, round(days::numeric, 1) AS days,
              to_char(since, 'DD-MM-YYYY') AS since,
+             round(delivered_l::numeric) AS delivered_l,
              round(gas_value::numeric, 2) AS gas_value,
              round(feed_in_lost::numeric, 2) AS feed_in_lost,
              round(net_saving::numeric, 2) AS net_saving,

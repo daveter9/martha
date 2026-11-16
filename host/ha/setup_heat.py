@@ -349,6 +349,7 @@ def boiler_view(e):
                % summary)
     rows = [("Warmte voor tapwater", attr("demand"), "kWh"),
             ("Uit het boilervat", attr("from_boiler"), "kWh"),
+            ("&nbsp;&nbsp;als tapwater", attr("delivered_l", 0), "L"),
             ("Uit gas (CV-ketel)", attr("from_gas"), "kWh"),
             ("<b>Servicegraad</b>", f"<b>{service}</b>", "%"),
             ("Uit het overschot in het vat", attr("charged"), "kWh"),
@@ -373,14 +374,20 @@ def boiler_view(e):
         "met boilervat = het gas dat overblijft + de gemiste terugleververgoeding."
         ) if summary else None
     cards = [
-        # The litres first (user's request, 2026-11-16), then as Opwek met batterij the
-        # surplus, into the tank or to the grid, and as Gebruik met batterij the heat for hot
-        # water, from the tank or from gas.
+        # First the litres delivered from the tank as tap water (user's request, 2026-11-16),
+        # in the colour of Uit boilervat; then the litres in the tank; then as Opwek met
+        # batterij the surplus, into the tank or to the grid, and as Gebruik met batterij the
+        # heat for hot water, from the tank or from gas.
         *dashboards.picked("boiler", {
-            "type": "statistics-graph", "title": "Warm water in het vat", "chart_type": "line",
-            "stat_types": ["mean"],
-            "entities": [{"entity": boiler.stat_id("level"), "name": "Warm water (L)",
-                          "color": C["boiler_level"]}]}),
+            "type": "statistics-graph", "title": "Tapwater uit het vat", "chart_type": "bar",
+            "stat_types": ["change"],
+            "entities": [{"entity": boiler.stat_id("delivered"), "name": "Uit boilervat (L)",
+                          "color": C["boiler_out"]}]}),
+        {"type": "statistics-graph", "title": "Warm water in het vat", "chart_type": "line",
+         "stat_types": ["mean"], "energy_date_selection": True,
+         "collection_key": dashboards.COLLECTIONS["boiler"],
+         "entities": [{"entity": boiler.stat_id("level"), "name": "Warm water (L)",
+                       "color": C["boiler_level"]}]},
         {"type": "statistics-graph", "title": "Overschot met boilervat",
          "chart_type": "bar-stack", "stat_types": ["change"], "energy_date_selection": True,
          "collection_key": dashboards.COLLECTIONS["boiler"],

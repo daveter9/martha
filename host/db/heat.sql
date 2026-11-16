@@ -1505,6 +1505,11 @@ CREATE TABLE IF NOT EXISTS heat_boiler_1h (
     feed_in_lost double precision NOT NULL
 );
 
+-- L of hot water delivered from the tank as tap water, at the set temperature: the heat from
+-- the tank / (kWh per L per K × (set temperature - cold water)), the same measure as level_*
+-- (user's request, 2026-11-16).
+ALTER TABLE heat_boiler_1h ADD COLUMN IF NOT EXISTS delivered_l double precision;
+
 CREATE OR REPLACE FUNCTION heat_boiler_recompute() RETURNS integer
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -1524,7 +1529,7 @@ DECLARE
     a_c double precision; a_out double precision; a_q double precision; a_d double precision;
     a_g double precision; a_l double precision; a_sum double precision; a_min double precision;
     a_max double precision; a_n integer;
-    a_gc double precision; a_gv double precision; a_fl double precision;
+    a_gc double precision; a_gv double precision; a_fl double precision; a_dl double precision;
     g     double precision;
     rec   record;
 BEGIN
@@ -1540,15 +1545,16 @@ BEGIN
             IF h IS NOT NULL THEN
                 INSERT INTO heat_boiler_1h (hour, charged, export_after, demand, from_boiler,
                                             gas_saved, loss, level_mean, level_min, level_max,
-                                            stored, gas_cost, gas_value, feed_in_lost)
+                                            stored, gas_cost, gas_value, feed_in_lost,
+                                            delivered_l)
                 VALUES (h, a_c, a_out, a_q, a_d, a_g, a_l, a_sum / a_n, a_min, a_max, soc,
-                        a_gc, a_gv, a_fl);
+                        a_gc, a_gv, a_fl, a_dl);
                 n := n + 1;
             END IF;
             h := date_trunc('hour', rec.minute);
             lv := CASE WHEN cap > 0 THEN soc / cap * vol ELSE 0 END;
             a_c := 0; a_out := 0; a_q := 0; a_d := 0; a_g := 0; a_l := 0; a_sum := 0; a_n := 0;
-            a_gc := 0; a_gv := 0; a_fl := 0;
+            a_gc := 0; a_gv := 0; a_fl := 0; a_dl := 0;
             a_min := lv; a_max := lv;
         END IF;
         c := greatest(least(rec.export_kwh, step, cap - soc), 0);
@@ -1560,6 +1566,7 @@ BEGIN
         lv := CASE WHEN cap > 0 THEN soc / cap * vol ELSE 0 END;
         a_c := a_c + c; a_out := a_out + rec.export_kwh - c; a_q := a_q + rec.q_dhw;
         a_d := a_d + d; a_l := a_l + l;
+        a_dl := a_dl + CASE WHEN cap > 0 THEN d / cap * vol ELSE 0 END;
         g := CASE WHEN rec.q_dhw > 0 THEN rec.gas_dhw * d / rec.q_dhw ELSE 0 END;
         a_g := a_g + g;
         a_gc := a_gc + rec.gas_dhw * rec.p_gas; a_gv := a_gv + g * rec.p_gas;
@@ -1570,9 +1577,9 @@ BEGIN
     IF h IS NOT NULL THEN
         INSERT INTO heat_boiler_1h (hour, charged, export_after, demand, from_boiler, gas_saved,
                                     loss, level_mean, level_min, level_max, stored, gas_cost,
-                                    gas_value, feed_in_lost)
+                                    gas_value, feed_in_lost, delivered_l)
         VALUES (h, a_c, a_out, a_q, a_d, a_g, a_l, a_sum / a_n, a_min, a_max, soc, a_gc, a_gv,
-                a_fl);
+                a_fl, a_dl);
         n := n + 1;
     END IF;
     RETURN n;
@@ -1586,7 +1593,7 @@ RETURNS TABLE (service double precision, demand double precision,
                from_boiler double precision, from_gas double precision,
                gas_saved double precision, charged double precision, loss double precision,
                stored double precision, volume double precision, days double precision,
-               since date,
+               since date, delivered_l double precision,
                gas_value double precision, feed_in_lost double precision,
                net_saving double precision, cost_without double precision,
                cost_with double precision)
@@ -1596,7 +1603,7 @@ LANGUAGE sql STABLE AS $$
            sum(b.charged), sum(b.loss),
            (SELECT stored FROM heat_boiler_1h ORDER BY hour DESC LIMIT 1),
            heat_boiler_setting('boiler_volume', 0), count(*) / 24.0,
-           (min(b.hour) AT TIME ZONE 'Europe/Amsterdam')::date,
+           (min(b.hour) AT TIME ZONE 'Europe/Amsterdam')::date, sum(b.delivered_l),
            -- The net saving = gas saved - feed-in given up; the costs of hot water without
            -- the tank (all gas) and with it (the gas left + the feed-in given up).
            sum(b.gas_value), sum(b.feed_in_lost), sum(b.gas_value) - sum(b.feed_in_lost),

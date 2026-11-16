@@ -13,6 +13,7 @@ script puts them in HA (recorder/import_statistics):
   martha:boiler_grid_export  kWh of the surplus still to the grid (sum)
   martha:boiler_from_boiler  kWh heat for hot water from the tank (sum)
   martha:boiler_from_gas     kWh heat for hot water still from the gas boiler (sum)
+  martha:boiler_delivered    L hot water from the tank as tap water, at the set temperature (sum)
   martha:boiler_level        L hot water at the set temperature in the tank (mean, min, max)
 martha-boiler.service runs it with --watch: every 5 seconds it checks whether the button
 input_button.boiler_apply (Opslaan en herberekenen) was pressed or a new hour started (state
@@ -38,9 +39,10 @@ STATS = {   # key: name, unit, unit class
     "grid_export": ("Met boilervat naar het net", "kWh", "energy"),
     "from_boiler": ("Tapwater uit boilervat", "kWh", "energy"),
     "from_gas": ("Tapwater met boilervat uit gas", "kWh", "energy"),
+    "delivered": ("Boilervat geleverd als tapwater", "L", "volume"),
     "level": ("Boilervat warm water", "L", "volume"),
 }
-SUMS = ("charge", "grid_export", "from_boiler", "from_gas")
+SUMS = ("charge", "grid_export", "from_boiler", "from_gas", "delivered")
 # The helpers input_number.<key> (setup_heat.py creates them): label, unit, min, max, step,
 # initial. Saved by the button.
 HELPERS = {
@@ -85,17 +87,17 @@ def import_statistics(ws):
     # Hours that are no longer simulated must not stay in HA.
     ws.call("recorder/clear_statistics", statistic_ids=[stat_id(k) for k in STATS])
     rows = m.psql("SELECT extract(epoch FROM hour)::bigint, charged, export_after, from_boiler, "
-                  "demand - from_boiler, level_mean, level_min, level_max "
+                  "demand - from_boiler, coalesce(delivered_l, 0), level_mean, level_min, level_max "
                   "FROM heat_boiler_1h ORDER BY hour")
     series = {k: [] for k in STATS}
     sums = dict.fromkeys(SUMS, 0.0)
     for line in rows.splitlines():
         t, *vals = line.split("|")
         start = datetime.datetime.fromtimestamp(int(t), datetime.timezone.utc).isoformat()
-        for k, v in zip(SUMS, vals[:4]):
+        for k, v in zip(SUMS, vals[:len(SUMS)]):
             sums[k] += float(v)
             series[k].append({"start": start, "state": round(sums[k], 4), "sum": round(sums[k], 4)})
-        mean, lo, hi = (float(v) for v in vals[4:])
+        mean, lo, hi = (float(v) for v in vals[len(SUMS):])
         series["level"].append({"start": start, "mean": round(mean, 2), "min": round(lo, 2),
                                 "max": round(hi, 2)})
     for key, stats in series.items():
