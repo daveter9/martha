@@ -404,10 +404,10 @@ def views(ids, use_power=None):
     split = [{"entity": x, "name": n, "color": c}
              for x, n, c in ((e("solar_total_self_use"), "Naar het huis", C["pv"]),
                              (e("solar_total_export"), "Naar het net", C["pv_export"])) if x]
-    # Each graph with its own date picker (user's request, 2026-11-11), toggling day, week,
-    # month and year: the generation starts on this week (per hour for a day, per day for a
-    # week or month, per month for a year), the power of the inverter on today (5-minute
-    # statistics, kept as long as the recorder keeps its states).
+    # One date picker for the three graphs (user's request, 2026-11-16; before, each its own),
+    # toggling day, week, month and year, starting on today: the generation and the use per
+    # hour for a day, per day for a week or month, per month for a year; the power always per
+    # 5 minutes (statistics kept as long as the recorder keeps its states).
     cards = [c for c in (table,) if c]
     if split:
         cards += dashboards.picked("solar", {
@@ -419,11 +419,11 @@ def views(ids, use_power=None):
            for x, n, c in ((e("solar_total_self_use"), "PV", C["pv"]),
                            (e("solar_total_import"), "Net", C["grid"])) if x]
     if len(use) == 2:
-        cards += dashboards.picked("solar_use", {
+        cards += dashboards.picked("solar", {
             "type": "statistics-graph", "title": "Gebruik woning", "chart_type": "bar-stack",
-            "entities": use, "stat_types": ["change"]}, toggle=True)
+            "entities": use, "stat_types": ["change"]}, toggle=True, picker=not split)
     if e("solar_growatt_power"):
-        cards += dashboards.picked("power", {
+        cards += dashboards.picked("solar", {
             "type": "statistics-graph", "title": "Vermogen", "chart_type": "line",
             "entities": [{"entity": e("solar_growatt_power"), "name": "Opwek", "color": C["pv"]}]
             # The gross use of the house as a blue line (user's request, 2026-11-13).
@@ -431,7 +431,7 @@ def views(ids, use_power=None):
             # Always per 5 minutes, whatever the date picker chose (user's request,
             # 2026-11-13: per hour was too smooth). HA keeps 5-minute statistics only as long
             # as the recorder keeps its states, so older ranges stay empty.
-            "stat_types": ["mean"], "period": "5minute"})
+            "stat_types": ["mean"], "period": "5minute"}, picker=not (split or len(use) == 2))
     # At the bottom a short summary since the panels deliver (user's request, 2026-11-11):
     # nothing went to the grid before 2026-11-11, so the totals since the start date are the
     # totals since then. Generation = to the grid + to the house; saving = to the house x the

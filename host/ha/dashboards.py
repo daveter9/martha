@@ -48,20 +48,21 @@ HIDDEN_PANELS = ["home", "energy", "logbook", "history", "media-browser"]
 # HA's date pickers with their own period (collection) per graph; martha-defaults.js gives
 # each its default period: today, or this week for the gas (user's requests, 2026-11-11 and
 # 2026-11-13).
-COLLECTIONS = {"solar": "energy_martha_solar", "power": "energy_martha_power",
+COLLECTIONS = {"solar": "energy_martha_solar",
                "use": "energy_martha_use", "gas": "energy_martha_gas", "dhw": "energy_martha_dhw",
-               "battery": "energy_martha_battery", "solar_use": "energy_martha_solar_use"}
+               "battery": "energy_martha_battery"}
 
 
-def picked(name, graph, toggle=False):
+def picked(name, graph, toggle=False, picker=True):
     """A date picker and the statistics-graph 'graph' that follows it, in the collection
     COLLECTIONS[name]. 'toggle': for a day per 5 minutes, with a toggle to per hour
-    (martha-period-graph.js; user's request, 2026-11-14)."""
+    (martha-period-graph.js; user's request, 2026-11-14). 'picker' False: only the graph, on
+    the picker of an earlier graph in the same collection."""
     key = COLLECTIONS[name]
     graph = {**graph, "energy_date_selection": True, "collection_key": key}
     if toggle:
         graph = {"type": "custom:martha-period-graph", "card": graph}
-    return [{"type": "energy-date-selection", "collection_key": key}, graph]
+    return ([{"type": "energy-date-selection", "collection_key": key}] if picker else []) + [graph]
 
 
 def heading(title, subtitle=""):
