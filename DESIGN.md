@@ -323,6 +323,19 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
      gebruikt in het huis (`solar_total_self_use`) en de besparing (naar huis × de kWh-prijs van
      die minuut, `solar_total_saving_self`); direct onder *Teruggeleverd aan het net* staat *Vergoeding* (`solar_total_revenue_export`) en onderaan *Totaal verdiend* (besparing + vergoeding) (verzoek van de gebruiker, 2026-11-14; de vergoeding stond eerst als *Verdiend door teruglevering* onder de besparing). Vóór 2026-11-11 is er niets teruggeleverd, dus de
      totalen sinds de startdatum zijn de totalen sinds die dag.
+     **Salderen in 2026** (verzoek van de gebruiker, 2026-11-16): tot 1-1-2027
+     (`solar_netting_end()`) krijgt een teruggeleverde kWh de volle prijs van een kWh uit het net
+     terug, per tarief (`export_low` × dal + `export_normal` × normaal); daarna de
+     terugleververgoeding (`feed_in`). Dat geldt voor `revenue_export` in `solar_1m` (dus ook
+     *vergoeding* in de tabel *Nu*/*Dag*/*Week*/*Maand*, *Totaal verdiend* en *Terugverdiend*),
+     voor *vergoeding* *Nu* in `solar_home()`, en bij de vergelijking met een dynamisch contract
+     (`dyn_revenue_export`: de volle dynamische inkoopprijs). Salderen gaat per jaar, maar de
+     teruglevering van 11-11 t/m 31-12-2026 blijft ver onder het gebruik, dus alles wordt
+     gesaldeerd. De batterij en de warmtepomp waarderen teruglevering nog tegen de
+     terugleververgoeding (`price_export_net`). Onder *Sinds 11-11-2026* dezelfde rijen per
+     periode (`solar_period()`, sensoren `solar_period_feed_in` en `solar_period_netting` met de
+     waarden als attributen): eerst *Vanaf 1-1-2027 (terugleververgoeding)*, dan *11-11 t/m
+     31-12-2026 (salderen)*, met *Gesaldeerd (volle prijs)* in plaats van *Vergoeding*.
   4. daaronder de tabel *Investering* (verzoek van de gebruiker, 2026-11-14; `solar_investment()`, sensor `solar_investment` met de waarden als attributen): kosten zonnepanelen (`investment` + `extra_costs`, 4100 €), teruggekregen (`refund`, subsidie en btw: 750 + 375 €), de **netto investering** (`solar_invested()`, ook gebruikt door de prognose en *terugverdiend*), terugverdiend (besparing + vergoeding sinds de start, `benefit` van `solar_totals()`), nog terug te verdienen, en de rente die aflossen van de hypotheek met de netto investering had bespaard: netto investering × hypotheekrente × (1 − aftrek) × dagen sinds de eerste dag dat de panelen leverden (11-11-2026: de gebruiker heeft de panelen sinds die dag; `solar_start()` is 23-10-2026 en telt hier niet, 2026-11-14) / 365,25, enkelvoudig. De hypotheekrente (`mortgage_rate`, 3,88%) is **bruto** (antwoord van de gebruiker, 2026-11-14); de aftrek (`mortgage_deduction`) staat standaard op 37,56%, het tarief van 2026. Onderaan *Panelen min aflossen* = terugverdiend − die rente. De helpers staan op *Instellingen* onder *Investering*.
 - **De pagina Batterij** (verzoek van de gebruiker, 2026-11-13): een thuisbatterij doorrekenen op
   de gemeten data. Bovenaan de grafieken, daaronder de instellingen en het beleid. De instellingen: de capaciteit (kWh) en het laad- en ontlaadvermogen (kW), de
