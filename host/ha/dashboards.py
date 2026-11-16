@@ -290,6 +290,17 @@ def write(ws, token):
                          home.get(key, []), extra.get(key, []), TABLES.get(key),
                          splits.get(key, ()))
 
+        # The table of the overview also on Levering, under its graph and above the button to
+        # Zonnepanelen (user's request, 2026-11-16).
+        if key == "electricity" and TABLES.get(key):
+            for v in pages:
+                if v["path"] == "levering":
+                    cards = v["sections"][0]["cards"]
+                    at = next((i for i, c in enumerate(cards) if c.get("type") == "grid"), len(cards))
+                    tab = now_table(home.get(key, []), *TABLES[key], split=splits.get(key, ()))
+                    if tab:
+                        cards.insert(at, {**tab, "grid_options": {"columns": "full"}})
+
         def back(v):
             return f"/{path}/{v.get('parent') or 'overzicht'}"
         views[key] = [titled(first, (title, ""), START)] + [
