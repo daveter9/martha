@@ -691,8 +691,10 @@ def write_start(ws, dashboards, more=None, under_use=None, flows=(), gas_paths=(
             gas_buttons.append(buttons[-1])
     config = {"title": name, "views": [
         {"title": name, "path": "thuis", "icon": "mdi:home",
-         "cards": [heading(name), *flows,
-                   {"type": "grid", "columns": 3, "square": False, "cards": buttons}]}]}
+         # Only the flows; the columns with a button per dashboard are gone (user's request,
+         # 2026-11-16). Without flows the buttons stay, so the dashboards can be reached.
+         "cards": [heading(name), *(flows or [
+             {"type": "grid", "columns": 3, "square": False, "cards": buttons}])]}]}
     if gas_buttons:
         page = {"title": GAS_PAGE[1], "path": GAS_PAGE[0], "icon": "mdi:fire", "cards": [
             {"type": "grid", "columns": 3, "square": False, "cards": gas_buttons}]}
