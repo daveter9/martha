@@ -158,8 +158,8 @@ def views(ids, use_total=None, use_power=None):
     # split here; the split PV/Net is on Zonnepanelen); without the panels the tariffs.
     use = ([{"entity": use_total, "name": "Gebruik", "color": dashboards.COLORS["home"]}]
            if use_total else ents(used, dashboards.COLORS["grid_tariffs"]))
-    # The button says Gebruik (user's request, 2026-11-16); the heading stays Gebruik woning.
-    home = {"type": "sections", "max_columns": 4, "title": "Gebruik", "path": "gebruik-woning",
+    # The button says Gebruik woning (user's request, 2026-11-16; for a moment Gebruik).
+    home = {"type": "sections", "max_columns": 4, "title": "Gebruik woning", "path": "gebruik-woning",
             "icon": "mdi:home-lightning-bolt", "sections": [{"type": "grid", "column_span": 4, "cards": [
                 {**c, "grid_options": {"columns": "full"}} for c in dashboards.picked("use", {
                     "type": "statistics-graph", "title": "Gebruik", "entities": use,

@@ -185,6 +185,9 @@ def collect(ws, token):
         out["heating"] += p1["gas"]
 
     out["electricity"] += setup_solar.views(solar, use_power=heat.get("heat_home_elec_power"))
+    # Levering first, so its button is on the left, Gebruik woning next to it (user's request,
+    # 2026-11-16); the rest keeps its order.
+    out["electricity"].sort(key=lambda v: v["path"] != "levering")
     if rows:
         h = setup_heat.views(heat, rows, p1_ids.get("gas_meter_reading"))
         out["heating"] += h["heating"]
