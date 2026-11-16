@@ -18,8 +18,9 @@
 const L = 44, R = 16, T = 34, B = 26;   // margins (px)
 const MINUTE = 60e3, SLOT = 5 * MINUTE, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 const MIN_SPAN = 15 * MINUTE, MAX_SPAN = 7 * DAY;
-// Gas is green in all graphs (2026-11-13): dark for heating, light for hot water.
-const COLORS = { space: "#2e7d32", dhw: "#81c784" };
+// Gas is green in all graphs (2026-11-13); hot water cyan, a really different colour, not a
+// shade (user's request, 2026-11-16).
+const COLORS = { space: "#43a047", dhw: "#00acc1" };
 
 const fmt = (v, d) => v.toLocaleString("nl-NL", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pad = (n) => String(n).padStart(2, "0");

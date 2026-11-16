@@ -72,13 +72,15 @@ def heading(title, subtitle=""):
 
 
 # Fixed colours in all graphs (user's request, 2026-11-13): power from the grid grey, pv
-# yellow, use of the house blue, gas green. Two series of one kind get two shades: the tariffs
-# of the grid, pv to the grid and to the house, gas for heating and for hot water. Our own
-# cards (host/ha/www/*.js) use the same values.
-COLORS = {"grid": "#9e9e9e", "grid_tariffs": ["#757575", "#bdbdbd"],
+# yellow, use of the house blue, gas green. Two series of one kind get really different
+# colours, not shades (user's request, 2026-11-16): the tariffs of the grid grey and brown,
+# gas for heating green and for hot water cyan, the battery charging pink and discharging
+# purple; pv to the grid is grey like the grid. Our own cards (host/ha/www/*.js) use the same
+# values.
+COLORS = {"grid": "#9e9e9e", "grid_tariffs": ["#8d6e63", "#9e9e9e"],
           "pv": "#fdd835", "pv_export": "#9e9e9e", "home": "#1e88e5",
-          "gas": "#43a047", "gas_space": "#2e7d32", "gas_dhw": "#81c784",
-          "battery": "#e91e63", "battery_discharge": "#f48fb1"}
+          "gas": "#43a047", "gas_space": "#43a047", "gas_dhw": "#00acc1",
+          "battery": "#e91e63", "battery_discharge": "#8e24aa", "boiler": "#fb8c00"}
 
 
 # The fixed layout of a page with use and costs over time (C25): today first, then ever longer
