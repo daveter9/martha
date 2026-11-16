@@ -687,8 +687,11 @@ def write_start(ws, dashboards, more=None, under_use=None, flows=(), gas_paths=(
                    + "</center>")
         buttons.append({"type": "markdown", "content": content,
                         "tap_action": {"action": "navigate", "navigation_path": f"/{path}"}})
+        # On the page Gas plain buttons, as on the overviews (user's request, 2026-11-16).
         if path in gas_paths:
-            gas_buttons.append(buttons[-1])
+            gas_buttons.append({"type": "button", "name": title, "icon": icon, "show_state": False,
+                                "tap_action": {"action": "navigate",
+                                               "navigation_path": f"/{path}"}})
     config = {"title": name, "views": [
         {"title": name, "path": "thuis", "icon": "mdi:home",
          # Only the flows; the columns with a button per dashboard are gone (user's request,
