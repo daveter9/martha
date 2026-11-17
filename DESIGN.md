@@ -309,6 +309,8 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   *bespaard* (verzoek van de gebruiker, 2026-11-17), bv. `PV 1,11 kWh · -0,30 €`
   (`cost_label: "-"`); ook bij *Naar huis* op *Opwek*, waar *Totaal* de besparing en de
   vergoeding nog steeds optelt.
+  Tussen kWh en euro's staat geen punt meer, alleen wat ruimte (verzoek van de gebruiker,
+  2026-11-17).
 - **De pagina Levering** (`/levering`, verzoek van de gebruiker, 2026-11-16; icoon de bliksem van Elektriciteit, `mdi:flash`, 2026-11-17) toont alleen de
   grafiek *Levering* (het gebruik uit het net en uit pv, met een datumkiezer; eerst *Gebruik
   woning* genoemd, verzoek van de gebruiker, 2026-11-16), daaronder
