@@ -307,8 +307,9 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   er niet: daarvoor ontbreekt de verwachte opwek per jaar.
   Sindsdien staat een besparing overal als **een min voor het bedrag** in plaats van het woord
   *bespaard* (verzoek van de gebruiker, 2026-11-17), bv. `PV 1,11 kWh · -0,30 €`
-  (`cost_label: "-"`); ook bij *Naar huis* op *Opwek*, waar *Totaal* de besparing en de
-  vergoeding nog steeds optelt.
+  (`cost_label: "-"`); ook op *Opwek* bij *Naar huis* en *Naar net* (de vergoeding), en daar
+  dus ook bij *Totaal*: krijgen alle regels die meetellen een min, dan *Totaal* ook (verzoek van
+  de gebruiker, 2026-11-17).
   Tussen kWh en euro's staat geen punt meer, alleen wat ruimte (verzoek van de gebruiker,
   2026-11-17); de totalen staan in drie kolommen (naam, hoeveelheid, euro's), de bedragen rechts
   uitgelijnd, zodat ze onder elkaar staan (verzoek van de gebruiker, 2026-11-17).
