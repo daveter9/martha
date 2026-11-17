@@ -404,10 +404,10 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   van de opwek, ontladen als het huis anders uit het net gebruikt; niet laden uit of ontladen
   naar het net.
   De grafieken, op één datumkiezer (standaard vandaag; verzoek van de gebruiker, 2026-11-13):
-  eerst *Opwek met batterij*, zoals *Opwek*, gestapeld *Naar het huis*, *Batterij opladen* (roze)
-  en *Naar het net*; daaronder *Gebruik met batterij*, zoals *Gebruik woning* op Zonnepanelen,
-  gestapeld *PV*, *Batterij ontladen* (paars) en *Net* (volgorde op verzoek van de gebruiker,
-  2026-11-16); en *Lading* (lijn, kWh). *Net* en *Naar het net*
+  eerst *Levering met batterij* (verzoek van de gebruiker, 2026-11-17; was *Gebruik met
+  batterij*, onder *Opwek met batterij*), zoals *Levering*, gestapeld *PV*, *Batterij ontladen*
+  (paars) en *Net*; daaronder *Opwek met batterij*, zoals *Opwek*, gestapeld *Naar het huis*,
+  *Batterij opladen* (roze) en *Naar het net*; en *Lading* (lijn, kWh). *Net* en *Naar het net*
   zijn daar wat met de batterij nog uit of naar het net zou gaan (`import_after`, `export_after`
   in `solar_battery_1h`). Helemaal onderaan *Besparing sinds 11-11-2026* (verzoek van de
   gebruiker, 2026-11-13): hoeveel kWh uit de batterij kwam in plaats van uit het net
