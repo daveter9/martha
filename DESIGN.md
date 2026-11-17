@@ -236,7 +236,7 @@ config-flow-API en de websocket met het root-token:
   history-graphs (24 uur, uit de Recorder) en statistics-graphs (uur tot en met jaar, uit de
   long-term statistics). Spanning, stroom, fasen en storingen staan niet meer op een pagina. Het minuutdetail van langer dan 10 dagen geleden staat alleen in
   TimescaleDB; HA zelf toont dat niet.
-- **Gasverbruik:** een staafgrafiek met een datumkiezer (standaard deze week), uit HA's
+- **Gasverbruik:** een staafgrafiek met een datumkiezer (standaard vandaag sinds 2026-11-17, eerst deze week), uit HA's
   statistieken van de gasmeter (zie *Datumkiezers* bij Zonnepanelen; 2026-11-11). Eerder een
   lijngrafiek per 5 minuten over 24 uur.
 - **Gas verdeeld (afgelopen uur)**, als tweede op de pagina *Gas* (verzoek van de gebruiker,
@@ -275,6 +275,17 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   gebruik); de berekeningen rekenen ze als 0 (`coalesce`). Op het overzicht staan
   de knoppen *Levering* (links), *Gebruik woning* (midden) en *Instellingen* (verzoek van de
   gebruiker, 2026-11-16; Levering eerst via een sortering in `dashboards.collect()`).
+- **Totalen naast de titel in plaats van tabellen** (verzoek van de gebruiker, 2026-11-17): de
+  tabellen *Nu*, *Dag*, *Week*, *Maand* staan nergens meer (overzichten van Verwarming en
+  Tapwater, Zonnepanelen, Levering; wat elders in dit document over die tabellen staat, geldt
+  niet meer). De totalen van de gekozen dagen staan rechts naast de titel van de eerste grafiek
+  (`picked(summary=...)`): *Opwek* op Zonnepanelen: *Naar huis* (kWh, besparing
+  `martha:pv_saving`) en *Naar net* (kWh, vergoeding `martha:pv_revenue`, `revenue_export`, in
+  2026 gesaldeerd) en *Totaal*; *Gasverbruik* op Gas: *Verwarming* en *Tapwater* in m³ en €
+  (`martha:gas_space`, `gas_dhw`, `gas_space_cost`, `gas_dhw_cost` uit `heat_1m`, door
+  `boiler.py` per heel uur geschreven) en *Totaal*; *Tapwater per uur* op Tapwater: *Tapwater* in
+  L en *Gas* in m³ en € (geen totaal: andere eenheden). Bij een totaalregel moeten alle regels
+  dezelfde eenheid hebben. *Gasverbruik* begint sindsdien op vandaag (eerst deze week).
 - **Totalen naast de titel van *Levering*** (verzoek van de gebruiker, 2026-11-17; in plaats van
   de tabel, die daarom van Levering weg is): rechts naast de titel per regel *Net*, *PV* en
   *Totaal*, elk in kWh en €, over de dagen van de datumkiezer (hele uren, zoals de grafiek).
