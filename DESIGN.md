@@ -275,6 +275,14 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   gebruik); de berekeningen rekenen ze als 0 (`coalesce`). Op het overzicht staan
   de knoppen *Levering* (links), *Gebruik woning* (midden) en *Instellingen* (verzoek van de
   gebruiker, 2026-11-16; Levering eerst via een sortering in `dashboards.collect()`).
+- **Totalen naast de titel van *Levering*** (verzoek van de gebruiker, 2026-11-17; in plaats van
+  de tabel, die daarom van Levering weg is): rechts naast de titel per regel *Net*, *PV* en
+  *Totaal*, elk in kWh en €, over de dagen van de datumkiezer (hele uren, zoals de grafiek).
+  Net € = `martha:grid_cost`, PV € = `martha:pv_saving` (wat die stroom uit het net had gekost,
+  `saving_self` uit `solar_1m`), beide per heel uur door `battery.py` geschreven; kWh uit
+  `solar_total_import` en `solar_total_self_use`. `martha-period-graph.js` met `summary` tekent
+  dan zelf de kop (titel en schakelaar links, totalen rechts) en zet HA's grafiek zonder titel,
+  rand en achtergrond eronder.
 - **De pagina Levering** (`/levering`, verzoek van de gebruiker, 2026-11-16; icoon de bliksem van Elektriciteit, `mdi:flash`, 2026-11-17) toont alleen de
   grafiek *Levering* (het gebruik uit het net en uit pv, met een datumkiezer; eerst *Gebruik
   woning* genoemd, verzoek van de gebruiker, 2026-11-16), daaronder
