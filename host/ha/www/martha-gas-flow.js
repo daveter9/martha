@@ -4,12 +4,14 @@
 //   type: custom:martha-gas-flow
 //   title: ...
 //   navigation_path: /a/b   (optional: a tap opens that page)
-//   age: sensor.x           (optional: how long ago this entity was measured, under the flow)
+//   age: sensor.x           (optional: how long ago this entity was measured, right of the title)
 //   age_attribute: last_reported | last_changed   (default last_reported)
 //   space: sensor.x   (gas for heating now, m³/h)
 //   dhw: sensor.y     (gas for hot water now, m³/h)
 
-const W = 400, H = 170, NODE = 10, GAP = 14, TOP = 18, LABEL = 4;
+// Low, with the title and the age on one line, so both flows and their buttons fit on a
+// phone screen at a glance (user's request, 2026-11-17).
+const W = 400, H = 120, NODE = 10, GAP = 14, TOP = 18, LABEL = 4;
 // Unique colours application-wide (COLORS in dashboards.py): gas green, for heating red, for
 // hot water cyan.
 const COLOR = { gas: "#43a047", space: "#e53935", dhw: "#00acc1" };
@@ -20,7 +22,7 @@ class MarthaGasFlow extends HTMLElement {
     this._config = config;
   }
 
-  getCardSize() { return 4; }
+  getCardSize() { return 3; }
 
   getGridOptions() { return { columns: "full", min_rows: 3 }; }
 
@@ -99,11 +101,15 @@ class MarthaGasFlow extends HTMLElement {
     for (const n of left) svg += node(n, 0, "start", 0);
     for (const n of right) svg += node(n, W - NODE, "end", W);
 
-    const title = this._config.title ? `<h1 class="card-header">${this._config.title}</h1>` : "";
-    this._card.innerHTML = `${title}<div style="padding: ${title ? 0 : 16}px 16px 16px">` +
+    // The title on the left, how long ago the measurement is on the right, on one line.
+    const title = this._config.title || this._config.age
+      ? `<div style="display: flex; justify-content: space-between; align-items: baseline; ` +
+        `padding: 12px 16px 0"><span style="font-size: 16px; font-weight: 500">` +
+        `${this._config.title || ""}</span><span class="age" style="font-size: 12px; ` +
+        `color: var(--secondary-text-color)"></span></div>` : "";
+    this._card.innerHTML = `${title}<div style="padding: ${title ? 8 : 16}px 16px 12px">` +
       `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;overflow:visible;` +
       `font: 12px var(--ha-font-family-body, sans-serif); fill: var(--primary-text-color)">${svg}</svg>` +
-      (this._config.age ? `<div class="age" style="font-size: 12px; text-align: center; color: var(--secondary-text-color); margin-top: 8px"></div>` : "") +
       `</div>`;
     this._age();
   }

@@ -4,7 +4,7 @@
 //   type: custom:martha-power-flow
 //   title: ...
 //   navigation_path: /a/b   (optional: a tap opens that page)
-//   age: sensor.x           (optional: how long ago this entity was measured, under the flow)
+//   age: sensor.x           (optional: how long ago this entity was measured, right of the title)
 //   age_attribute: last_reported | last_changed   (default last_reported)
 //   grid_import: sensor.x   (power from the grid, W or kW)
 //   grid_export: sensor.y   (power to the grid, optional)
@@ -13,7 +13,9 @@
 // Without a solar sensor, feed-in still means the panels produce: they are shown with the
 // feed-in as a lower bound ("≥"), and so is the home, since its share of the panels is unknown.
 
-const W = 400, H = 170, NODE = 10, GAP = 14, TOP = 18, LABEL = 4;
+// Low, with the title and the age on one line, so both flows and their buttons fit on a
+// phone screen at a glance (user's request, 2026-11-17).
+const W = 400, H = 120, NODE = 10, GAP = 14, TOP = 18, LABEL = 4;
 
 class MarthaPowerFlow extends HTMLElement {
   setConfig(config) {
@@ -21,7 +23,7 @@ class MarthaPowerFlow extends HTMLElement {
     this._config = config;
   }
 
-  getCardSize() { return 4; }
+  getCardSize() { return 3; }
 
   getGridOptions() { return { columns: "full", min_rows: 3 }; }
 
@@ -116,13 +118,17 @@ class MarthaPowerFlow extends HTMLElement {
     for (const n of left) svg += node(n, 0, "start", 0);
     for (const n of right) svg += node(n, W - NODE, "end", W);
 
-    const title = this._config.title ? `<h1 class="card-header">${this._config.title}</h1>` : "";
-    this._card.innerHTML = `${title}<div style="padding: ${title ? 0 : 16}px 16px 16px">` +
+    // The title on the left, how long ago the measurement is on the right, on one line.
+    const title = this._config.title || this._config.age
+      ? `<div style="display: flex; justify-content: space-between; align-items: baseline; ` +
+        `padding: 12px 16px 0"><span style="font-size: 16px; font-weight: 500">` +
+        `${this._config.title || ""}</span><span class="age" style="font-size: 12px; ` +
+        `color: var(--secondary-text-color)"></span></div>` : "";
+    this._card.innerHTML = `${title}<div style="padding: ${title ? 8 : 16}px 16px 12px">` +
       `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;overflow:visible;` +
       `font: 12px var(--ha-font-family-body, sans-serif); fill: var(--primary-text-color)">${svg}</svg>` +
       (guess ? `<div style="font-size: 12px; color: var(--secondary-text-color); margin-top: 8px">` +
                `Omvormer nog niet gekoppeld: van de zonnepanelen is alleen de teruglevering bekend.</div>` : "") +
-      (this._config.age ? `<div class="age" style="font-size: 12px; text-align: center; color: var(--secondary-text-color); margin-top: 8px"></div>` : "") +
       `</div>`;
     this._age();
   }
