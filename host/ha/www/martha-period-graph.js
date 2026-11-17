@@ -8,8 +8,9 @@
 //   card: {type: statistics-graph, energy_date_selection: true, collection_key: ..., ...}
 //   summary:                 (optional) totals of the chosen days next to the title:
 //     - {name: Net, value: <statistic id>, unit: kWh, cost: <statistic id in EUR, optional>}
-//     - {name: PV, ..., cost_label: bespaard, in_total: false}   euros that are no costs: with
-//       a word before them and not counted in the euros of Totaal (user's request, 2026-11-17)
+//     - {name: PV, ..., cost_label: "-", in_total: false}   euros that are no costs: with a
+//       word before them, or "-" right before the amount for a saving (user's request,
+//       2026-11-17; was the word bespaard), and not counted in the euros of Totaal
 //     - ...                  and first a line Totaal with the sums when all rows have one unit
 //   toggle: false            (optional) no toggle per 5 minutes, only the summary
 //
@@ -199,7 +200,7 @@ class MarthaPeriodGraph extends HTMLElement {
     const n = (v, d) => v.toLocaleString("nl-NL", { minimumFractionDigits: d, maximumFractionDigits: d });
     // Litres without decimals, the rest with two.
     el.innerHTML = rows.map((r) => `<b>${r.name}</b> ${n(r.value || 0, r.unit === "L" ? 0 : 2)} ${r.unit}` +
-      (r.eur !== null ? ` · ${r.label ? r.label + " " : ""}${n(r.eur, 2)} €` : "")).join("<br>");
+      (r.eur !== null ? ` · ${r.label === "-" ? "-" : r.label ? r.label + " " : ""}${n(r.eur, 2)} €` : "")).join("<br>");
   }
 
   _showToggle() {

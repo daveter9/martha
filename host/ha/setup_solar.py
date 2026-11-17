@@ -447,7 +447,7 @@ def views(ids, use_power=None, net=None):
             {"name": "Net", "value": e("solar_total_import"), "unit": "kWh",
              "cost": battery.GRID_COST},
             {"name": "PV", "value": e("solar_total_self_use"), "unit": "kWh",
-             "cost": battery.PV_SAVING, "cost_label": "bespaard", "in_total": False}]
+             "cost": battery.PV_SAVING, "cost_label": "-", "in_total": False}]
     # No table (user's request, 2026-11-17): next to the title of Opwek the totals of the
     # chosen days, to the house (kWh, saving) and to the grid (kWh, compensation).
     cards = [] if split else [c for c in (table,) if c]
@@ -457,7 +457,7 @@ def views(ids, use_power=None, net=None):
             "entities": split, "stat_types": ["change"]}, toggle=True, summary=[
                 # Which euros these are (user's request, 2026-11-17).
                 {"name": "Naar huis", "value": e("solar_total_self_use"), "unit": "kWh",
-                 "cost": battery.PV_SAVING, "cost_label": "bespaard"},
+                 "cost": battery.PV_SAVING, "cost_label": "-"},
                 {"name": "Naar net", "value": e("solar_total_export"), "unit": "kWh",
                  "cost": battery.PV_REVENUE, "cost_label": "vergoeding"}])
     if e("solar_growatt_power"):
@@ -621,12 +621,12 @@ def views(ids, use_power=None, net=None):
                                      "unit": "kWh", "cost": battery.stat_id("grid_import_cost")},
                                     {"name": "PV", "value": e("solar_total_self_use"),
                                      "unit": "kWh", "cost": battery.PV_SAVING,
-                                     "cost_label": "bespaard", "in_total": False},
+                                     "cost_label": "-", "in_total": False},
                                     {"name": "Batterij", "value": battery.stat_id("discharge"),
                                      # What it saved, as PV, not the wear (user's request,
                                      # 2026-11-17), so not in the euros of Totaal.
                                      "unit": "kWh", "cost": battery.stat_id("discharge_value"),
-                                     "cost_label": "bespaard", "in_total": False})
+                                     "cost_label": "-", "in_total": False})
                                     if r["value"]]),
                             *dashboards.picked("battery", {
                                 "type": "statistics-graph", "title": "Opwek met batterij",
