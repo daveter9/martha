@@ -421,7 +421,7 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
     telt voor 1 / (2 × capaciteit): bij 2 kWh is 200 Wh laden 1/20 en 400 Wh ontladen 2/20. Het
     zijn de kWh in de batterij zelf, zoals bij de sensor *Batterij cycli* en de afschrijving:
     opladen na het laadverlies, ontladen vóór het ontlaadverlies (`battery.CYCLES`,
-    `martha:battery_cycle_charge` en `_discharge`, eenheid *cycli*).
+    `martha:battery_cycle_charge` en `_discharge`, eenheid *cycli*). Rechtsboven de totalen van de gekozen dagen: *Totaal*, *Opladen*, *Ontladen* in cycli (verzoek van de gebruiker, 2026-11-17).
   - **Investering** (`/batterij-investering`): de grafiek **Opbrengst**, altijd **per uur**, een
     gestapelde staaf (verzoek van de gebruiker, 2026-11-17; eerst *Kosten en opbrengst* met
     drie losse staven): onderaan *Kosten* = cycli × cyclusprijs (de cycli van *Cycli per uur*,
@@ -429,7 +429,7 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
     magenta `#d500f9`; eerst zwart, onzichtbaar in het donkere thema, verzoek van de gebruiker, 2026-11-17), daarboven *Netto winst* = opbrengst − kosten (`martha:battery_result`,
     lichtgroen `#7cb342`). De bovenkant is de opbrengst: de netto besparing, wat de ontladen kWh
     uit het net hadden gekost min de gemiste terugleververgoeding (`martha:battery_net_saving`,
-    nog geschreven maar niet getoond). Is de netto winst negatief, dan staat dat deel onder
+    nog geschreven maar niet getoond). Rechtsboven de totalen van de gekozen dagen: *Totaal* (de opbrengst), *Kosten* en *Netto winst* in € (verzoek van de gebruiker, 2026-11-17). Is de netto winst negatief, dan staat dat deel onder
     nul. De afschrijving valt sindsdien in de uren van opladen én ontladen, half om half per
     capaciteit; in totaal verandert er niets. Daaronder de
     tabel *Besparing sinds 11-11-2026* en de financiële instellingen (*aanschafprijs*, *aantal
