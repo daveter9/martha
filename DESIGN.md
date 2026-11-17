@@ -282,7 +282,8 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   gebruiker, 2026-11-16; het overzicht heeft sindsdien alleen de stroomkaart en de knoppen) en dan een knop **Zonnepanelen** naar de pagina met alle pv-informatie hieronder, met
   daarnaast de knop **Batterij** (verzoek van de gebruiker, 2026-11-16; eerst op het overzicht).
   Die pagina's hebben geen knop op het overzicht en hun terugpijl gaat naar Levering (`parent` in de view,
-  `dashboards.write()`).
+  `dashboards.write()`). De knoppen staan direct onder de grafiek, de tabel daaronder (verzoek
+  van de gebruiker, 2026-11-17; eerst de tabel boven de knoppen).
 - **De pagina Zonnepanelen** (verzoek van de gebruiker, 2026-11-11; sinds 2026-11-16 onder Levering) toont alleen drie dingen, onder
   een titel zonder ondertitel,
   en wijkt dus af van de vaste indeling (C25):
