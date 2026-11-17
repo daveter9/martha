@@ -280,8 +280,11 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   woning* genoemd, verzoek van de gebruiker, 2026-11-16), daaronder
   de tabel die eerst op het overzicht van Elektriciteit stond (`now_table()`; verzoek van de
   gebruiker, 2026-11-16; het overzicht heeft sindsdien alleen de stroomkaart en de knoppen) en dan een knop **Zonnepanelen** naar de pagina met alle pv-informatie hieronder, met
-  daarnaast de knoppen **Batterij** (verzoek van de gebruiker, 2026-11-16; eerst op het overzicht)
-  en **Instellingen** (verzoek van de gebruiker, 2026-11-17; eerst op Thuis).
+  daarnaast de knop **Batterij** (verzoek van de gebruiker, 2026-11-16; eerst op het overzicht).
+  Een pagina *Instellingen* is er niet meer (verzoek van de gebruiker, 2026-11-17): de
+  instellingen van het net (*Contract*: de tarieven en de terugleververgoeding) staan onderaan
+  Levering, die van de panelen (*Start* en *Investering*) onderaan Zonnepanelen; de batterij
+  heeft haar eigen pagina *Instellingen batterij*.
   Die pagina's hebben geen knop op het overzicht en hun terugpijl gaat naar Levering (`parent` in de view,
   `dashboards.write()`). De knoppen staan direct onder de grafiek, de tabel daaronder (verzoek
   van de gebruiker, 2026-11-17; eerst de tabel boven de knoppen).
