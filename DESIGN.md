@@ -415,7 +415,13 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   toont alleen *Levering met batterij* met de totalen, daaronder drie knoppen en dan het beleid.
   De knoppen gaan naar drie pagina's met terugpijl naar Batterij:
   - **Lading** (`/batterij-lading`): *Opladen van de batterij* en *Lading*, op een eigen
-    datumkiezer.
+    datumkiezer. Daaronder **Cycli per uur** (verzoek van de gebruiker, 2026-11-17): welk deel
+    van een volle cyclus elk uur gebruikt, *Opladen* (roze) en *Ontladen* (paars) gestapeld, zodat
+    de bovenkant het totaal is. Een volle cyclus is de capaciteit erin én eruit, dus elke kWh
+    telt voor 1 / (2 × capaciteit): bij 2 kWh is 200 Wh laden 1/20 en 400 Wh ontladen 2/20. Het
+    zijn de kWh in de batterij zelf, zoals bij de sensor *Batterij cycli* en de afschrijving:
+    opladen na het laadverlies, ontladen vóór het ontlaadverlies (`battery.CYCLES`,
+    `martha:battery_cycle_charge` en `_discharge`, eenheid *cycli*).
   - **Investering** (`/batterij-investering`): de grafiek *Kosten en opbrengst*, altijd **per
     uur**, met drie staven: *Kosten* (de afschrijving, `martha:battery_wear`, zwart `#212121`),
     *Opbrengst* (de netto besparing: wat de ontladen kWh uit het net hadden gekost min de
