@@ -519,21 +519,22 @@ def views(ids, use_power=None):
             "action": "navigate",
             "navigation_path": f"/{dashboards.DASHBOARDS['electricity'][0]}/{path}"}}
         for name, icon, path in ((("Zonnepanelen", "mdi:solar-power", "zonnepanelen"),)
-                                 if pv_page else ()) + (("Batterij", "mdi:home-battery", "batterij"),
-                                                        # From the start screen (user's
-                                                        # request, 2026-11-17).
-                                                        ("Instellingen", "mdi:cog", "instellingen"))]})
+                                 if pv_page else ()) + (("Batterij", "mdi:home-battery", "batterij"),)]})
     overview = {"type": "sections", "max_columns": 4, "title": "Levering",
                 "path": "levering", "icon": "mdi:transmission-tower",
                 "sections": [{"type": "grid", "column_span": 4,
                               "cards": [{**c, "grid_options": {"columns": "full"}} for c in supply]}]
                 } if supply else None
-    settings = [
-        {"type": "entities", "title": "Start", "entities": ["input_datetime.solar_start"]},
+    # No page Instellingen (user's request, 2026-11-17): the settings of the grid contract are
+    # at the bottom of Levering, those of the panels at the bottom of Zonnepanelen.
+    grid_settings = [
         helpers("Contract (incl. btw)", ["import_normal", "import_low", "feed_in"]),
         {"type": "markdown", "content":
             "Een tarief geldt voor alle data, ook de dagen hiervoor. Na een wijziging rekent "
             "martha binnen 5 minuten alles opnieuw uit."},
+    ]
+    pv_settings = [
+        {"type": "entities", "title": "Start", "entities": ["input_datetime.solar_start"]},
         # For the investment overview (user's request, 2026-11-14).
         helpers("Investering", ["investment", "extra_costs", "refund", "mortgage_rate",
                                 "mortgage_deduction"]),
@@ -552,6 +553,14 @@ def views(ids, use_power=None):
                 continue
             out.append(c)
         return out
+
+    def add(page, cards):
+        page["sections"][0]["cards"] += [{**c, "grid_options": {"columns": "full"}}
+                                         for c in clean(cards)]
+    if overview:
+        add(overview, grid_settings + ([] if pv_page else pv_settings))
+    if pv_page:
+        add(pv_page, pv_settings)
 
     # Batterij (user's request, 2026-11-13): the size and power of a home battery, and how it
     # would have charged and discharged with the measured surplus and purchase (battery.py:
@@ -692,14 +701,11 @@ def views(ids, use_power=None):
             {"type": "markdown", "content":
                 "Een gewijzigde instelling telt pas na *Opslaan en herberekenen*; martha rekent "
                 "het dan binnen enkele seconden opnieuw uit."}]}
-    # Omvormer, Investering, Overschot and Contract are not shown (user's request, 2026-11-11);
+    # Omvormer, Overschot and the dynamic contract are not shown (user's request, 2026-11-11);
     # their sensors and helpers stay.
-    views = [("Instellingen", "instellingen", "mdi:cog", settings)]
     if not ids:
         return []
-    return [v for v in (overview, pv_page) if v] + [battery_page, battery_settings] + [
-        {"title": t, "path": p, "icon": i, "parent": "levering", "cards": clean(c)}
-        for t, p, i, c in views]
+    return [v for v in (overview, pv_page) if v] + [battery_page, battery_settings]
 
 
 def main():
