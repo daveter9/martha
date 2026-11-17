@@ -281,20 +281,10 @@ def write(ws, token):
                         # The gas meter only changes with use: its last change.
                         **({"age": p1_ids["gas_meter_reading"], "age_attribute": "last_changed"}
                            if p1_ids.get("gas_meter_reading") else {})}
-    # The page Gasmeter: first the last hour per meter report, split into heating and hot water
-    # as the detection chose; the page is on Tapwater too (user's request, 2026-10-30).
-    # A tap on it opens the page Gas verdeeld with the graph large, to zoom and move through
-    # time (gas_split_page).
+    # The page Gas. The graph per meter report (martha-gas-split.js) and its page Gas verdeeld
+    # are gone (user's request, 2026-11-17): Gasverbruik itself shows heating and hot water.
     gas_page = next((v for v in views["heating"] if v["path"] == "gas"), None)
-    split = None
     if gas_page:
-        if heat_ids.get("heat_gas_split") and write_resource(ws, "martha-gas-split.js"):
-            split = {"type": "custom:martha-gas-split", "entity": heat_ids["heat_gas_split"], "hours": 1}
-        # Second on the page, under the use with its date picker (user's request, 2026-11-11).
-        if split:
-            gas_page["sections"][0]["cards"].append({
-                **split, "navigation_path": f"/{DASHBOARDS['heating'][0]}/gas-verdeeld",
-                "grid_options": {"columns": "full"}})
         if heat_ids:
             import boiler
             cards = gas_page["sections"][0]["cards"]
@@ -305,6 +295,11 @@ def write(ws, token):
             # overview of Verwarming).
             if at and cards[at - 1].get("type") == "statistics-graph":
                 graph = {k: v for k, v in cards[at - 1].items() if k != "grid_options"}
+                # The bars split: heating at the bottom, hot water on top (user's request,
+                # 2026-11-17; before, the gas meter as one bar). Whole hours (boiler.py).
+                graph.update(chart_type="bar-stack", entities=[
+                    {"entity": boiler.GAS_SPACE, "name": "Verwarming", "color": COLORS["gas_space"]},
+                    {"entity": boiler.GAS_DHW, "name": "Tapwater", "color": COLORS["gas_dhw"]}])
                 cards[at - 1] = {
                     "type": "custom:martha-period-graph", "card": graph, "toggle": False,
                     "grid_options": {"columns": "full"}, "summary": [
@@ -378,8 +373,6 @@ def write(ws, token):
         views[key] = [titled(first, (title, ""), START)] + [
             {**titled(v, (HEADINGS.get((key, v["path"]), v["title"]), ""), back(v)),
              "subview": True, "back_path": back(v)} for v in pages]
-        if split and any(v["path"] == "gas" for v in pages):
-            views[key].append(gas_split_page(split, path))
         if path not in existing:
             ws.call("lovelace/dashboards/create", url_path=path, title=title, icon=icon,
                     show_in_sidebar=True, require_admin=False, mode="storage")
@@ -400,18 +393,6 @@ def write(ws, token):
                   (DASHBOARDS[k][1], DASHBOARDS[k][2], f"/{DASHBOARDS[k][0]}")
                   for k in ("heating", "dhw") if k in shown])]
     write_start(ws, groups)   # last: it may restart HA
-
-
-def gas_split_page(card, path):
-    """The gas per meter report, heating and hot water, large and interactive; a subview of
-    the page Gas (no button on the overview)."""
-    view = {"title": "Gas verdeeld", "path": "gas-verdeeld", "icon": "mdi:chart-areaspline",
-            "type": "sections", "max_columns": 4,
-            "sections": [{"type": "grid", "column_span": 4,
-                          "cards": [{**card, "height": 480, "grid_options": {"columns": "full"}}]}]}
-    back = f"/{path}/gas"
-    return {**titled(view, ("Gas verdeeld", ""), back),
-            "subview": True, "back_path": back}
 
 
 CARDS = m.CONFIG + "/www/martha/"   # our own cards, installed by install.sh
