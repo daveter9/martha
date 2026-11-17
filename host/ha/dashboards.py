@@ -28,7 +28,7 @@ DASHBOARDS = {
 }
 OLD = ("p1-meter", "zonne-energie", "warmte-pomp")
 
-HEADINGS_GAS = "Gasmeter"
+HEADINGS_GAS = "Gas"   # user's request, 2026-11-17; before, Gasmeter
 # Pages whose button is on the start screen under the gas flow, not on the overview of their
 # dashboard, and that go back to the start screen (user's request, 2026-11-17: Gas).
 START_PAGES = {("heating", "gas")}
@@ -287,6 +287,14 @@ def write(ws, token):
         if split:
             gas_page["sections"][0]["cards"].append({
                 **split, "navigation_path": f"/{DASHBOARDS['heating'][0]}/gas-verdeeld",
+                "grid_options": {"columns": "full"}})
+        # At the bottom the gas price of the contract (user's request, 2026-11-17; before, on
+        # Instellingen of Verwarming).
+        if heat_ids:
+            import setup_heat
+            gas_page["sections"][0]["cards"].append({
+                "type": "entities", "title": "Contract (geldt vanaf het moment van wijzigen)",
+                "entities": [f"input_number.heat_{k}" for k in setup_heat.GAS_KEYS],
                 "grid_options": {"columns": "full"}})
     # Under the use on Elektriciteit: from the grid and from the panels (user's request,
     # 2026-11-11); without the panels the use is all from the grid.

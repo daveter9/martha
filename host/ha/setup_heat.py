@@ -50,7 +50,7 @@ ENERGYZERO = ("https://api.energyzero.nl/v1/energyprices?fromDate={start}T00:00:
               "&tillDate={end}T23:59:59.999Z&interval=4&usageType=3&inclBtw=false")
 GROUPS = [   # dashboard 'Instellingen': title, keys
     ("Contract (geldt vanaf het moment van wijzigen)",
-     ["gas_price", "electricity_price", "gas_fixed_month", "maint_boiler", "maint_hp"]),
+     ["electricity_price", "gas_fixed_month", "maint_boiler", "maint_hp"]),
     ("Marktprijs (geldt vanaf het moment van wijzigen)",
      ["market_gas_markup", "gas_energy_tax", "market_elec_markup", "elec_energy_tax", "vat"]),
     ("Huis en ketel (geldt voor alle historie)",
@@ -59,6 +59,7 @@ GROUPS = [   # dashboard 'Instellingen': title, keys
      ["supply_design", "supply_min", "carnot_eff", "cop_a7w35", "cop_max", "defrost_loss",
       "hp_capacity"]),
 ]
+GAS_KEYS = ["gas_price"]   # on the page Gas (user's request, 2026-11-17; dashboards.write)
 DHW_KEYS = ["dhw_min_kw", "dhw_max_minutes", "boiler_eff_dhw", "dhw_temp"]   # on Tapwater
 
 
@@ -303,7 +304,7 @@ def views(ids, rows, gas_meter=None):
            } if cards else None
     boiler_page = boiler_view(e) if dhw else None
     litres_page = litres_view(e("heat_dhw_litres")) if dhw and e("heat_dhw_litres") else None
-    grouped = {k for _, keys in GROUPS for k in keys} | set(DHW_KEYS)
+    grouped = {k for _, keys in GROUPS for k in keys} | set(DHW_KEYS) | set(GAS_KEYS)
     missing = sorted(by_key - grouped)
     settings = []
     for title, keys in GROUPS + ([("Overig", missing)] if missing else []):
@@ -311,7 +312,7 @@ def views(ids, rows, gas_meter=None):
                          "entities": [f"input_number.heat_{k}" for k in keys if k in by_key]})
     settings.append({"type": "markdown", "content":
         "De stroomprijs van het contract komt van **Inkoopprijs normaal/dal** (dashboard "
-        "Elektriciteit, tab Instellingen); zolang die op 0 staan (en voor de tijd dat ze dat stonden), geldt *Stroomprijs "
+        "Elektriciteit, pagina Net); de gasprijs staat op de pagina Gas; zolang die op 0 staan (en voor de tijd dat ze dat stonden), geldt *Stroomprijs "
         "contract als die bij Zonnepanelen ontbreekt*. Na een wijziging rekent martha binnen 5 minuten "
         "alles opnieuw uit."})
 
