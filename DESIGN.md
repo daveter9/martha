@@ -298,7 +298,7 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   rand en achtergrond eronder.
   **Besparing is geen kosten** (verzoek van de gebruiker, 2026-11-17): bij *PV* (op *Levering* en
   *Levering met batterij*) staat het bedrag als *bespaard* en telt het **niet** mee in de euro's
-  van *Totaal*; *Totaal* € is daar dus wat je echt betaalt (net, en bij de batterij de
+  van *Totaal*; bij *Batterij* staat het als *afschrijving* en telt het wel mee (kosten); *Totaal* € is daar dus wat je echt betaalt (net, en bij de batterij de
   afschrijving). Op *Opwek* staan *bespaard* (naar huis) en *vergoeding* (naar net), en telt
   *Totaal* beide op. In `summary` per regel `cost_label` (het woord voor het bedrag) en
   `in_total: false`. Echte kosten van de PV-stroom (afschrijving van de panelen per kWh) staan
