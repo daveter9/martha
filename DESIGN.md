@@ -283,7 +283,9 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   daarnaast de knop **Batterij** (verzoek van de gebruiker, 2026-11-16; eerst op het overzicht).
   Links daarvan de knop **Net** (verzoek van de gebruiker, 2026-11-17) naar de pagina *Net*
   (`/net`, `setup_p1.views()`): onder één datumkiezer (standaard vandaag, collectie `grid`)
-  *Uit het net* (per tarief gestapeld, dal bruin en normaal blauwgrijs), *Naar het net* (teal) en
+  *Uit het net* (per tarief gestapeld, dal bruin en normaal blauwgrijs), *Kosten* (wat dat
+  kostte in €, zalm `#ff8a65`; verzoek van de gebruiker, 2026-11-17: `martha:grid_cost`, per heel
+  uur `cost_import` uit `solar_1m`, door `battery.py` bij elk nieuw uur geschreven), *Naar het net* (teal) en
   *Vermogen* (uit en naar het net, per 5 minuten), dan de kaart *Meter* (tarief nu, de vier
   meterstanden, spanning en stroom per fase, laatste meting) en het contract.
   Een pagina *Instellingen* is er niet meer (verzoek van de gebruiker, 2026-11-17): de
