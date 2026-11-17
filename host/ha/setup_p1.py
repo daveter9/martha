@@ -138,11 +138,11 @@ NAMES = {
 }
 
 
-def views(ids, use_total=None, use_power=None, export_total=None):
+def views(ids, use_total=None, use_power=None, export_total=None, costs=False):
     """The P1 pages: Gebruik woning for the dashboard Elektriciteit, Gas for Verwarming. Only
     cards for sensors this meter actually has. 'use_total' is the use of the house from the
     grid and from the panels together (solar_total_use); 'export_total' what went to the grid
-    (solar_total_export)."""
+    (solar_total_export); 'costs': the solar calculations exist, so the costs of the grid."""
     def named(*keys):
         return [(ids[k], NAMES.get(k)) for k in keys if k in ids]
 
@@ -189,6 +189,14 @@ def views(ids, use_total=None, use_power=None, export_total=None):
     net_cards = dashboards.picked("grid", {
         "type": "statistics-graph", "title": "Uit het net", "chart_type": "bar-stack",
         "entities": ents(used, C["grid_tariffs"]), "stat_types": ["change"]})
+    # Under it what that cost (user's request, 2026-11-17): kWh x the tariff of each minute,
+    # per whole hour (battery.py, martha:grid_cost).
+    if costs:
+        import battery
+        net_cards += dashboards.picked("grid", {
+            "type": "statistics-graph", "title": "Kosten", "chart_type": "bar",
+            "entities": [{"entity": battery.GRID_COST, "name": "Uit het net", "color": C["grid_cost"]}],
+            "stat_types": ["change"]}, picker=False)
     if export_total:
         net_cards += dashboards.picked("grid", {
             "type": "statistics-graph", "title": "Naar het net", "chart_type": "bar",

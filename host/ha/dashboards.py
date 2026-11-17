@@ -85,6 +85,7 @@ def heading(title, subtitle=""):
 # have their own. Our own cards (host/ha/www/*.js) use the same values.
 COLORS = {
     "grid": "#9e9e9e",               # Net: from the grid (grey)
+    "grid_cost": "#ff8a65",          # Kosten of power from the grid in euros (salmon)
     "grid_tariffs": ["#795548", "#546e7a"],   # Dal (brown), Normaal (blue grey)
     "pv": "#fdd835",                 # Opwek, Zonnepanelen: what the panels generate (yellow)
     "pv_self": "#c0ca33",            # PV, Naar het huis: solar used in the house (lime)
@@ -187,7 +188,7 @@ def collect(ws, token):
         # Gebruik woning shows the use of the house, grid plus solar, when the panels are there.
         p1 = setup_p1.views(p1_ids, use_total=solar.get("solar_total_use"),
                               use_power=heat.get("heat_home_elec_power"),
-                              export_total=solar.get("solar_total_export"))
+                              export_total=solar.get("solar_total_export"), costs=bool(solar))
         # The page Net goes to setup_solar.views(), which puts its button on Levering and
         # the contract settings on it.
         net = next((v for v in p1["electricity"] if v["path"] == "net"), None)
