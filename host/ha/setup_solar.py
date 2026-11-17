@@ -519,7 +519,10 @@ def views(ids, use_power=None):
             "action": "navigate",
             "navigation_path": f"/{dashboards.DASHBOARDS['electricity'][0]}/{path}"}}
         for name, icon, path in ((("Zonnepanelen", "mdi:solar-power", "zonnepanelen"),)
-                                 if pv_page else ()) + (("Batterij", "mdi:home-battery", "batterij"),)]})
+                                 if pv_page else ()) + (("Batterij", "mdi:home-battery", "batterij"),
+                                                        # From the start screen (user's
+                                                        # request, 2026-11-17).
+                                                        ("Instellingen", "mdi:cog", "instellingen"))]})
     overview = {"type": "sections", "max_columns": 4, "title": "Levering",
                 "path": "levering", "icon": "mdi:transmission-tower",
                 "sections": [{"type": "grid", "column_span": 4,
@@ -683,7 +686,8 @@ def views(ids, use_power=None):
     if not ids:
         return []
     return [v for v in (overview, pv_page) if v] + [battery_page] + [
-        {"title": t, "path": p, "icon": i, "cards": clean(c)} for t, p, i, c in views]
+        {"title": t, "path": p, "icon": i, "parent": "levering", "cards": clean(c)}
+        for t, p, i, c in views]
 
 
 def main():
