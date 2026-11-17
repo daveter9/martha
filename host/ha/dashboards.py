@@ -29,6 +29,9 @@ DASHBOARDS = {
 OLD = ("p1-meter", "zonne-energie", "warmte-pomp")
 
 HEADINGS_GAS = "Gasmeter"
+# Pages whose button is on the start screen under the gas flow, not on the overview of their
+# dashboard, and that go back to the start screen (user's request, 2026-11-17: Gas).
+START_PAGES = {("heating", "gas")}
 # Every page starts with a title that says what is on it (C25), by dashboard and view path;
 # no subtitle under it (user's request, 2026-11-11).
 HEADINGS = {
@@ -233,7 +236,7 @@ def write(ws, token):
     write_resource(ws, "martha-defaults.js")
     write_resource(ws, "martha-period-graph.js")
     existing = {d["url_path"]: d for d in ws.call("lovelace/dashboards/list")}
-    start_pages = []
+    start_pages, start_gas = [], []
     # On the start screen (user's request, 2026-11-16; before, on the overviews of
     # Elektriciteit and Verwarming, and not shown twice): where the power comes from and goes
     # to, now, and where the gas goes, each with its buttons right under it, without a page
@@ -306,7 +309,8 @@ def write(ws, token):
         # A page with a 'parent' gets no button on the overview; its parent page has one, and
         # its back arrow goes there (Zonnepanelen under Levering, user's request, 2026-11-16).
         # On Elektriciteit the table is only on Levering (user's request, 2026-11-16).
-        first = overview(path, title, [v for v in pages if not v.get("parent")],
+        first = overview(path, title, [v for v in pages if not v.get("parent")
+                                       and (key, v["path"]) not in START_PAGES],
                          home.get(key, []), extra.get(key, []), TABLES.get(key),
                          splits.get(key, ()), use=key != "electricity")
 
@@ -329,11 +333,17 @@ def write(ws, token):
         if key == "electricity":
             start_pages = [(v["title"], v.get("icon"), f"/{path}/{v['path']}")
                            for v in pages if not v.get("parent")]
+        # Pages with their button on the start screen, under the gas flow, instead of on
+        # their overview (START_PAGES).
+        start_gas += [(v["title"], v.get("icon"), f"/{path}/{v['path']}")
+                      for v in pages if (key, v["path"]) in START_PAGES]
 
         def back(v, key=key, path=path):
             if v.get("parent"):
                 return f"/{path}/{v['parent']}"
-            return START if key == "electricity" else f"/{path}/overzicht"
+            if key == "electricity" or (key, v["path"]) in START_PAGES:
+                return START
+            return f"/{path}/overzicht"
         views[key] = [titled(first, (title, ""), START)] + [
             {**titled(v, (HEADINGS.get((key, v["path"]), v["title"]), ""), back(v)),
              "subview": True, "back_path": back(v)} for v in pages]
@@ -355,7 +365,7 @@ def write(ws, token):
     # the dashboards that use gas.
     groups = [(flows.get("electricity"), start_pages),
               (flows.get("gas"), [(DASHBOARDS[k][1], DASHBOARDS[k][2], f"/{DASHBOARDS[k][0]}")
-                                  for k in ("heating", "dhw") if k in shown])]
+                                  for k in ("heating", "dhw") if k in shown] + start_gas)]
     write_start(ws, groups)   # last: it may restart HA
 
 
