@@ -138,11 +138,11 @@ NAMES = {
 }
 
 
-def views(ids, use_total=None, use_power=None, export_total=None, costs=False):
+def views(ids, use_total=None, use_power=None, import_total=None, costs=False):
     """The P1 pages: Gebruik woning for the dashboard Elektriciteit, Gas for Verwarming. Only
     cards for sensors this meter actually has. 'use_total' is the use of the house from the
-    grid and from the panels together (solar_total_use); 'export_total' what went to the grid
-    (solar_total_export); 'costs': the solar calculations exist, so the costs of the grid."""
+    grid and from the panels together (solar_total_use); 'import_total' what came from the grid
+    (solar_total_import); 'costs': the solar calculations exist, so the costs of the grid."""
     def named(*keys):
         return [(ids[k], NAMES.get(k)) for k in keys if k in ids]
 
@@ -182,25 +182,25 @@ def views(ids, use_total=None, use_power=None, export_total=None, costs=False):
                         "entities": ents(gas, [dashboards.COLORS["gas"]]),
                         "stat_types": ["change"], "chart_type": "bar"})]}]} if gas else None
     # Net (user's request, 2026-11-17): the details of the grid connection, behind a button on
-    # Levering ('parent'). Under one date picker what came from the grid per tariff, what went
-    # to it and the power from and to the grid per 5 minutes; then the meter itself.
+    # Levering ('parent'). Under one date picker what came from the grid, what that cost and
+    # the power from and to the grid per 5 minutes; then the meter itself.
     # setup_solar.views() adds the contract settings.
+    # Uit het net as one grey series, no Dal and Normaal (user's request, 2026-11-17): the
+    # total from the panels' calculations, else both tariffs, both grey. Naar het net is gone
+    # (user's request, 2026-11-17).
     C = dashboards.COLORS
+    grid = ([{"entity": import_total, "name": "Uit het net", "color": C["grid"]}] if import_total
+            else ents(used, [C["grid"]] * len(used)))
     net_cards = dashboards.picked("grid", {
         "type": "statistics-graph", "title": "Uit het net", "chart_type": "bar-stack",
-        "entities": ents(used, C["grid_tariffs"]), "stat_types": ["change"]})
+        "entities": grid, "stat_types": ["change"]})
     # Under it what that cost (user's request, 2026-11-17): kWh x the tariff of each minute,
-    # per whole hour (battery.py, martha:grid_cost).
+    # per whole hour (battery.py, martha:grid_cost). Grey as well (user's request, 2026-11-17).
     if costs:
         import battery
         net_cards += dashboards.picked("grid", {
             "type": "statistics-graph", "title": "Kosten", "chart_type": "bar",
-            "entities": [{"entity": battery.GRID_COST, "name": "Uit het net", "color": C["grid_cost"]}],
-            "stat_types": ["change"]}, picker=False)
-    if export_total:
-        net_cards += dashboards.picked("grid", {
-            "type": "statistics-graph", "title": "Naar het net", "chart_type": "bar",
-            "entities": [{"entity": export_total, "name": "Naar het net", "color": C["pv_export"]}],
+            "entities": [{"entity": battery.GRID_COST, "name": "Uit het net", "color": C["grid"]}],
             "stat_types": ["change"]}, picker=False)
     power = [{"entity": ids[k], "name": n, "color": c}
              for k, n, c in (("current_electricity_usage", "Uit het net", C["grid"]),
