@@ -7,8 +7,9 @@
 //   type: custom:martha-period-graph
 //   card: {type: statistics-graph, energy_date_selection: true, collection_key: ..., ...}
 //   summary:                 (optional) totals of the chosen days next to the title:
-//     - {name: Net, energy: <statistic id, kWh>, cost: <statistic id, EUR>}
-//     - ...                  and a line Totaal with the sums
+//     - {name: Net, value: <statistic id>, unit: kWh, cost: <statistic id in EUR, optional>}
+//     - ...                  and a line Totaal with the sums when all rows have one unit
+//   toggle: false            (optional) no toggle per 5 minutes, only the summary
 //
 // With a summary this card draws the title itself, as one line with the totals on the right
 // (user's request, 2026-11-17: Levering), and HA's card goes inside it without its own title,
@@ -33,6 +34,7 @@ class MarthaPeriodGraph extends HTMLElement {
     this._config = config;
     this._mode = "hour";
     this._summary = config.summary || null;
+    this._toggle = config.toggle !== false;
     this._inner = null;
     this._build();
   }
@@ -50,7 +52,7 @@ class MarthaPeriodGraph extends HTMLElement {
     }
     customElements.upgrade(inner);
     const proto = Object.getPrototypeOf(inner);
-    const desc = this._getter(proto);
+    const desc = this._toggle ? this._getter(proto) : null;
     const self = this;
     if (desc) {
       Object.defineProperty(inner, "_period", {
@@ -169,7 +171,7 @@ class MarthaPeriodGraph extends HTMLElement {
     const s = this._inner?._energyStart, e = this._inner?._energyEnd;
     if (!this._summary || !el || !this._hass || !s || !e) return;
     const token = (this._sumToken = (this._sumToken || 0) + 1);
-    const ids = this._summary.flatMap((r) => [r.energy, r.cost]).filter(Boolean);
+    const ids = this._summary.flatMap((r) => [r.value, r.cost]).filter(Boolean);
     let res;
     try {
       res = await this._hass.callWS({
@@ -181,19 +183,21 @@ class MarthaPeriodGraph extends HTMLElement {
     }
     if (token !== this._sumToken) return;
     const total = (id) => (id ? (res[id] || []).reduce((a, r) => a + (r.change || 0), 0) : null);
-    const rows = this._summary.map((r) => ({ name: r.name, kwh: total(r.energy), eur: total(r.cost) }));
-    if (rows.length > 1) {
+    const rows = this._summary.map((r) => ({ name: r.name, unit: r.unit || "", value: total(r.value),
+                                             eur: total(r.cost) }));
+    if (rows.length > 1 && rows.every((r) => r.unit === rows[0].unit)) {
       const add = (k) => (rows.every((r) => r[k] !== null) ? rows.reduce((a, r) => a + r[k], 0) : null);
-      rows.push({ name: "Totaal", kwh: add("kwh"), eur: add("eur") });
+      rows.push({ name: "Totaal", unit: rows[0].unit, value: add("value"), eur: add("eur") });
     }
-    const n = (v) => v.toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    el.innerHTML = rows.map((r) => `<b>${r.name}</b> ${n(r.kwh || 0)} kWh` +
-      (r.eur !== null ? ` · ${n(r.eur)} €` : "")).join("<br>");
+    const n = (v, d) => v.toLocaleString("nl-NL", { minimumFractionDigits: d, maximumFractionDigits: d });
+    // Litres without decimals, the rest with two.
+    el.innerHTML = rows.map((r) => `<b>${r.name}</b> ${n(r.value || 0, r.unit === "L" ? 0 : 2)} ${r.unit}` +
+      (r.eur !== null ? ` · ${n(r.eur, 2)} €` : "")).join("<br>");
   }
 
   _showToggle() {
     const t = this.shadowRoot?.querySelector(".toggle");
-    if (t && this._inner) t.classList.toggle("on", this._isDay(this._inner));
+    if (t && this._inner) t.classList.toggle("on", this._toggle && this._isDay(this._inner));
   }
 
   _chart() {

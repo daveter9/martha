@@ -61,15 +61,18 @@ COLLECTIONS = {"solar": "energy_martha_solar",
                "grid": "energy_martha_grid"}
 
 
-def picked(name, graph, toggle=False, picker=True):
+def picked(name, graph, toggle=False, picker=True, summary=None):
     """A date picker and the statistics-graph 'graph' that follows it, in the collection
     COLLECTIONS[name]. 'toggle': for a day per 5 minutes, with a toggle to per hour
     (martha-period-graph.js; user's request, 2026-11-14). 'picker' False: only the graph, on
-    the picker of an earlier graph in the same collection."""
+    the picker of an earlier graph in the same collection. 'summary': the totals of the chosen
+    days next to the title, as rows {name, value, unit, cost} (statistic ids; user's request,
+    2026-11-17, instead of the tables)."""
     key = COLLECTIONS[name]
     graph = {**graph, "energy_date_selection": True, "collection_key": key}
-    if toggle:
-        graph = {"type": "custom:martha-period-graph", "card": graph}
+    if toggle or summary:
+        graph = {"type": "custom:martha-period-graph", "card": graph,
+                 **({"summary": summary, "toggle": bool(toggle)} if summary else {})}
     return ([{"type": "energy-date-selection", "collection_key": key}] if picker else []) + [graph]
 
 
@@ -297,6 +300,18 @@ def write(ws, token):
             cards = gas_page["sections"][0]["cards"]
             at = next((i + 1 for i, c in enumerate(cards) if c.get("type") == "statistics-graph"),
                       len(cards))
+            # Next to the title of Gasverbruik the totals of the chosen days, heating and hot
+            # water in m³ and euros (user's request, 2026-11-17, instead of the table on the
+            # overview of Verwarming).
+            if at and cards[at - 1].get("type") == "statistics-graph":
+                graph = {k: v for k, v in cards[at - 1].items() if k != "grid_options"}
+                cards[at - 1] = {
+                    "type": "custom:martha-period-graph", "card": graph, "toggle": False,
+                    "grid_options": {"columns": "full"}, "summary": [
+                        {"name": "Verwarming", "value": boiler.GAS_SPACE, "unit": "m³",
+                         "cost": boiler.GAS_SPACE_COST},
+                        {"name": "Tapwater", "value": boiler.GAS_DHW, "unit": "m³",
+                         "cost": boiler.GAS_DHW_COST}]}
             cards[at:at] = [{**c, "grid_options": {"columns": "full"}} for c in picked("gas", {
                 "type": "statistics-graph", "title": "Kosten", "chart_type": "bar",
                 "entities": [{"entity": boiler.GAS_COST, "name": "Gas", "color": COLORS["gas_cost"]}],
@@ -335,11 +350,12 @@ def write(ws, token):
         # Progressive disclosure: an overview, the pages as subviews that go back to it.
         # A page with a 'parent' gets no button on the overview; its parent page has one, and
         # its back arrow goes there (Zonnepanelen under Levering, user's request, 2026-11-16).
-        # On Elektriciteit the table is only on Levering (user's request, 2026-11-16).
+        # No table on the overviews (user's request, 2026-11-17): the totals of the chosen
+        # days are next to the titles of the graphs (picked(summary=...)).
         first = overview(path, title, [v for v in pages if not v.get("parent")
                                        and (key, v["path"]) not in START_PAGES],
                          home.get(key, []), extra.get(key, []), TABLES.get(key),
-                         splits.get(key, ()), use=key != "electricity")
+                         splits.get(key, ()), use=False)
 
         # No table on Levering (user's request, 2026-11-17): the totals of the chosen days are
         # next to the title of its graph (setup_solar.views, martha-period-graph.js).

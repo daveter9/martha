@@ -57,6 +57,18 @@ HELPERS = {
 }
 SETTINGS = tuple(HELPERS)
 GAS_COST = f"{SOURCE}:gas_cost"
+GAS_SPACE = f"{SOURCE}:gas_space"
+GAS_DHW = f"{SOURCE}:gas_dhw"
+GAS_SPACE_COST = f"{SOURCE}:gas_space_cost"
+GAS_DHW_COST = f"{SOURCE}:gas_dhw_cost"
+# Gas statistics per whole hour from heat_1m: id, expression, name, unit, unit class. The split
+# into heating and hot water is for the totals next to the titles on Gas and Tapwater (user's
+# request, 2026-11-17).
+GAS_STATS = ((GAS_COST, "gas * coalesce(p_gas, 0)", "Gaskosten", "EUR", None),
+             (GAS_SPACE, "gas_space", "Gas verwarming", "m³", "volume"),
+             (GAS_DHW, "gas_dhw", "Gas tapwater", "m³", "volume"),
+             (GAS_SPACE_COST, "gas_space * coalesce(p_gas, 0)", "Gaskosten verwarming", "EUR", None),
+             (GAS_DHW_COST, "gas_dhw * coalesce(p_gas, 0)", "Gaskosten tapwater", "EUR", None))
 BUTTON_ID = "boiler_apply"
 BUTTON = f"input_button.{BUTTON_ID}"
 
@@ -121,22 +133,27 @@ def import_statistics(ws):
 
 
 def import_gas_cost(ws):
-    """The gas costs per whole hour as a statistic, next to the gas meter's own m³."""
+    """The gas costs, and the gas and its costs split into heating and hot water, per whole
+    hour as statistics (GAS_STATS)."""
     rows = m.psql("SELECT extract(epoch FROM date_trunc('hour', minute))::bigint, "
-                  "sum(gas * coalesce(p_gas, 0)) FROM heat_1m "
-                  "WHERE minute < date_trunc('hour', now()) GROUP BY 1 ORDER BY 1")
-    stats, total = [], 0.0
+                  + ", ".join(f"sum({expr})" for _, expr, *_ in GAS_STATS)
+                  + " FROM heat_1m WHERE minute < date_trunc('hour', now()) GROUP BY 1 ORDER BY 1")
+    series = [[] for _ in GAS_STATS]
+    totals = [0.0] * len(GAS_STATS)
     for line in rows.splitlines():
-        t, v = line.split("|")
-        total += float(v)
+        t, *vals = line.split("|")
         start = datetime.datetime.fromtimestamp(int(t), datetime.timezone.utc).isoformat()
-        stats.append({"start": start, "state": round(total, 4), "sum": round(total, 4)})
-    if stats:
-        ws.call("recorder/import_statistics", stats=stats, metadata={
-            "statistic_id": GAS_COST, "source": SOURCE, "name": "Gaskosten",
-            "has_mean": False, "mean_type": 0, "has_sum": True,
-            "unit_of_measurement": "EUR", "unit_class": None})
-        m.log(f"gas costs: {len(stats)} hours, {total:.2f} EUR")
+        for i, v in enumerate(vals):
+            totals[i] += float(v or 0)
+            series[i].append({"start": start, "state": round(totals[i], 4),
+                              "sum": round(totals[i], 4)})
+    for (stat, _, name, unit, unit_class), stats, total in zip(GAS_STATS, series, totals):
+        if stats:
+            ws.call("recorder/import_statistics", stats=stats, metadata={
+                "statistic_id": stat, "source": SOURCE, "name": name,
+                "has_mean": False, "mean_type": 0, "has_sum": True,
+                "unit_of_measurement": unit, "unit_class": unit_class})
+            m.log(f"{stat}: {len(stats)} hours, {total:.2f} {unit}")
 
 
 def seen_key():

@@ -50,9 +50,12 @@ SETTINGS = ("battery_capacity", "battery_power", "battery_charge_efficiency",
             "battery_discharge_efficiency")
 GRID_COST = "martha:grid_cost"
 PV_SAVING = "martha:pv_saving"
+PV_REVENUE = "martha:pv_revenue"
 # Euro statistics per whole hour from solar_1m: id, column, name.
 COSTS = ((GRID_COST, "cost_import", "Kosten stroom uit het net"),
-         (PV_SAVING, "saving_self", "Waarde stroom uit pv"))
+         (PV_SAVING, "saving_self", "Waarde stroom uit pv"),
+         # What the feed-in earned (netted at the full price in 2026), for Zonnepanelen.
+         (PV_REVENUE, "revenue_export", "Vergoeding teruglevering"))
 BUTTON_ID = "solar_battery_apply"
 BUTTON = f"input_button.{BUTTON_ID}"
 

@@ -6,7 +6,7 @@
 const MARTHA_DEFAULT_PERIODS = {
   energy_martha_solar: "today",   // user's request, 2026-11-13
   energy_martha_use: "today",   // user's request, 2026-11-13
-  energy_martha_gas: "this_week",
+  energy_martha_gas: "today",   // user's request, 2026-11-17; before, this week
   energy_martha_dhw: "today",
   energy_martha_battery: "today",   // user's request, 2026-11-13
   energy_martha_boiler: "today",   // user's request, 2026-11-16

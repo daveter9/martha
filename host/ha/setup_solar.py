@@ -438,13 +438,21 @@ def views(ids, use_power=None, net=None):
         # panels and both (user's request, 2026-11-17; instead of the table). PV in euros: what
         # that power would have cost from the grid (martha-period-graph.js, battery.py).
         supply[-1]["summary"] = [
-            {"name": "Net", "energy": e("solar_total_import"), "cost": battery.GRID_COST},
-            {"name": "PV", "energy": e("solar_total_self_use"), "cost": battery.PV_SAVING}]
-    cards = [c for c in (table,) if c]
+            {"name": "Net", "value": e("solar_total_import"), "unit": "kWh",
+             "cost": battery.GRID_COST},
+            {"name": "PV", "value": e("solar_total_self_use"), "unit": "kWh",
+             "cost": battery.PV_SAVING}]
+    # No table (user's request, 2026-11-17): next to the title of Opwek the totals of the
+    # chosen days, to the house (kWh, saving) and to the grid (kWh, compensation).
+    cards = [] if split else [c for c in (table,) if c]
     if split:
         cards += dashboards.picked("solar", {
             "type": "statistics-graph", "title": "Opwek", "chart_type": "bar-stack",
-            "entities": split, "stat_types": ["change"]}, toggle=True)
+            "entities": split, "stat_types": ["change"]}, toggle=True, summary=[
+                {"name": "Naar huis", "value": e("solar_total_self_use"), "unit": "kWh",
+                 "cost": battery.PV_SAVING},
+                {"name": "Naar net", "value": e("solar_total_export"), "unit": "kWh",
+                 "cost": battery.PV_REVENUE}])
     if e("solar_growatt_power"):
         cards += dashboards.picked("solar", {
             "type": "statistics-graph", "title": "Vermogen", "chart_type": "line",

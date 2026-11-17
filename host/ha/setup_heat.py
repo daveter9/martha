@@ -292,7 +292,11 @@ def views(ids, rows, gas_meter=None):
             "type": "statistics-graph", "title": "Tapwater per uur", "chart_type": "bar",
             "entities": [{"entity": boiler.stat_id("tapwater"), "name": "Tapwater (L)",
                           "color": dashboards.COLORS["dhw_litres"]}],
-            "stat_types": ["change"], "period": "hour"})
+            "stat_types": ["change"], "period": "hour"}, summary=[
+                # The totals of the chosen days (user's request, 2026-11-17, instead of the
+                # table on the overview).
+                {"name": "Tapwater", "value": boiler.stat_id("tapwater"), "unit": "L"},
+                {"name": "Gas", "value": boiler.GAS_DHW, "unit": "m³", "cost": boiler.GAS_DHW_COST}])
         cards += dashboards.picked("dhw", {
             "type": "statistics-graph", "title": "Gas voor tapwater per uur", "chart_type": "bar",
             "entities": [{"entity": e("heat_total_gas_dhw"), "name": "Gas tapwater",
