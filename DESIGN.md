@@ -275,7 +275,7 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   gebruik); de berekeningen rekenen ze als 0 (`coalesce`). Op het overzicht staan
   de knoppen *Levering* (links), *Gebruik woning* (midden) en *Instellingen* (verzoek van de
   gebruiker, 2026-11-16; Levering eerst via een sortering in `dashboards.collect()`).
-- **De pagina Levering** (`/levering`, verzoek van de gebruiker, 2026-11-16) toont alleen de
+- **De pagina Levering** (`/levering`, verzoek van de gebruiker, 2026-11-16; icoon de bliksem van Elektriciteit, `mdi:flash`, 2026-11-17) toont alleen de
   grafiek *Levering* (het gebruik uit het net en uit pv, met een datumkiezer; eerst *Gebruik
   woning* genoemd, verzoek van de gebruiker, 2026-11-16), daaronder
   de tabel die eerst op het overzicht van Elektriciteit stond (`now_table()`; verzoek van de
