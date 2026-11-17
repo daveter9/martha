@@ -429,7 +429,7 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
     magenta `#d500f9`; eerst zwart, onzichtbaar in het donkere thema, verzoek van de gebruiker, 2026-11-17), daarboven *Netto winst* = opbrengst − kosten (`martha:battery_result`,
     lichtgroen `#7cb342`). De bovenkant is de opbrengst: de netto besparing, wat de ontladen kWh
     uit het net hadden gekost min de gemiste terugleververgoeding (`martha:battery_net_saving`,
-    nog geschreven maar niet getoond). Rechtsboven de totalen van de gekozen dagen: *Totaal* (de opbrengst), *Kosten* en *Netto winst* in € (verzoek van de gebruiker, 2026-11-17). Is de netto winst negatief, dan staat dat deel onder
+    nog geschreven maar niet getoond). Rechtsboven de totalen van de gekozen dagen: *Bruto winst* (de opbrengst; de regel *Totaal* met een andere naam, `total_name`), *Kosten* en *Netto winst* in € (verzoek van de gebruiker, 2026-11-17). Is de netto winst negatief, dan staat dat deel onder
     nul. De afschrijving valt sindsdien in de uren van opladen én ontladen, half om half per
     capaciteit; in totaal verandert er niets. Daaronder de
     tabel *Besparing sinds 11-11-2026* en de financiële instellingen (*aanschafprijs*, *aantal
