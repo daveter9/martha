@@ -440,12 +440,14 @@ def views(ids, use_power=None, net=None):
             "entities": use, "stat_types": ["change"]}, toggle=True)
         # Next to the title the totals of the chosen days, kWh and euros, for the grid, the
         # panels and both (user's request, 2026-11-17; instead of the table). PV in euros: what
-        # that power would have cost from the grid (martha-period-graph.js, battery.py).
+        # that power would have cost from the grid (martha-period-graph.js, battery.py): a
+        # saving, not a cost, so marked bespaard and not in the euros of Totaal (user's
+        # request, 2026-11-17).
         supply[-1]["summary"] = [
             {"name": "Net", "value": e("solar_total_import"), "unit": "kWh",
              "cost": battery.GRID_COST},
             {"name": "PV", "value": e("solar_total_self_use"), "unit": "kWh",
-             "cost": battery.PV_SAVING}]
+             "cost": battery.PV_SAVING, "cost_label": "bespaard", "in_total": False}]
     # No table (user's request, 2026-11-17): next to the title of Opwek the totals of the
     # chosen days, to the house (kWh, saving) and to the grid (kWh, compensation).
     cards = [] if split else [c for c in (table,) if c]
@@ -453,10 +455,11 @@ def views(ids, use_power=None, net=None):
         cards += dashboards.picked("solar", {
             "type": "statistics-graph", "title": "Opwek", "chart_type": "bar-stack",
             "entities": split, "stat_types": ["change"]}, toggle=True, summary=[
+                # Which euros these are (user's request, 2026-11-17).
                 {"name": "Naar huis", "value": e("solar_total_self_use"), "unit": "kWh",
-                 "cost": battery.PV_SAVING},
+                 "cost": battery.PV_SAVING, "cost_label": "bespaard"},
                 {"name": "Naar net", "value": e("solar_total_export"), "unit": "kWh",
-                 "cost": battery.PV_REVENUE}])
+                 "cost": battery.PV_REVENUE, "cost_label": "vergoeding"}])
     if e("solar_growatt_power"):
         cards += dashboards.picked("solar", {
             "type": "statistics-graph", "title": "Vermogen", "chart_type": "line",
@@ -617,7 +620,8 @@ def views(ids, use_power=None, net=None):
                                     {"name": "Net", "value": battery.stat_id("grid_import"),
                                      "unit": "kWh", "cost": battery.stat_id("grid_import_cost")},
                                     {"name": "PV", "value": e("solar_total_self_use"),
-                                     "unit": "kWh", "cost": battery.PV_SAVING},
+                                     "unit": "kWh", "cost": battery.PV_SAVING,
+                                     "cost_label": "bespaard", "in_total": False},
                                     {"name": "Batterij", "value": battery.stat_id("discharge"),
                                      "unit": "kWh", "cost": battery.stat_id("wear")})
                                     if r["value"]]),

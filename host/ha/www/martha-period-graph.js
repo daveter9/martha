@@ -8,6 +8,8 @@
 //   card: {type: statistics-graph, energy_date_selection: true, collection_key: ..., ...}
 //   summary:                 (optional) totals of the chosen days next to the title:
 //     - {name: Net, value: <statistic id>, unit: kWh, cost: <statistic id in EUR, optional>}
+//     - {name: PV, ..., cost_label: bespaard, in_total: false}   euros that are no costs: with
+//       a word before them and not counted in the euros of Totaal (user's request, 2026-11-17)
 //     - ...                  and first a line Totaal with the sums when all rows have one unit
 //   toggle: false            (optional) no toggle per 5 minutes, only the summary
 //
@@ -185,16 +187,19 @@ class MarthaPeriodGraph extends HTMLElement {
     if (token !== this._sumToken) return;
     const total = (id) => (id ? (res[id] || []).reduce((a, r) => a + (r.change || 0), 0) : null);
     const rows = this._summary.map((r) => ({ name: r.name, unit: r.unit || "", value: total(r.value),
-                                             eur: total(r.cost) }));
+                                             eur: total(r.cost), label: r.cost_label || "",
+                                             inTotal: r.in_total !== false }));
     if (rows.length > 1 && rows.every((r) => r.unit === rows[0].unit)) {
-      const add = (k) => (rows.every((r) => r[k] !== null) ? rows.reduce((a, r) => a + r[k], 0) : null);
+      const add = (k, list) => (list.length && list.every((r) => r[k] !== null)
+        ? list.reduce((a, r) => a + r[k], 0) : null);
       // Totaal first (user's request, 2026-11-17).
-      rows.unshift({ name: "Totaal", unit: rows[0].unit, value: add("value"), eur: add("eur") });
+      rows.unshift({ name: "Totaal", unit: rows[0].unit, value: add("value", rows),
+                     eur: add("eur", rows.filter((r) => r.inTotal)), label: "" });
     }
     const n = (v, d) => v.toLocaleString("nl-NL", { minimumFractionDigits: d, maximumFractionDigits: d });
     // Litres without decimals, the rest with two.
     el.innerHTML = rows.map((r) => `<b>${r.name}</b> ${n(r.value || 0, r.unit === "L" ? 0 : 2)} ${r.unit}` +
-      (r.eur !== null ? ` · ${n(r.eur, 2)} €` : "")).join("<br>");
+      (r.eur !== null ? ` · ${r.label ? r.label + " " : ""}${n(r.eur, 2)} €` : "")).join("<br>");
   }
 
   _showToggle() {
