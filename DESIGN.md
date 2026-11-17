@@ -437,7 +437,8 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   per uur kWh in de batterij na het laadverlies / capaciteit = cycli, keer aanschafprijs /
   aantal cycli; kolom `wear`, dezelfde cyclus als de sensor *Batterij cycli*; de kosten vallen
   dus in de uren van het opladen). Statistieken `martha:battery_grid_import_cost` en
-  `martha:battery_wear` (EUR, battery.py). Daaronder *Opwek met batterij*, zoals *Opwek*, gestapeld *Naar het huis*,
+  `martha:battery_wear` (EUR, battery.py). Daaronder *Opladen van de batterij* (verzoek van de gebruiker, 2026-11-17; eerst *Opwek met
+  batterij*), zoals *Opwek*, gestapeld *Naar het huis*,
   *Batterij opladen* (roze) en *Naar het net*; en *Lading* (lijn, kWh). *Net* en *Naar het net*
   zijn daar wat met de batterij nog uit of naar het net zou gaan (`import_after`, `export_after`
   in `solar_battery_1h`). Helemaal onderaan *Besparing sinds 11-11-2026* (verzoek van de
