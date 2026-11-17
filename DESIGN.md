@@ -298,8 +298,10 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   rand en achtergrond eronder.
   **Besparing is geen kosten** (verzoek van de gebruiker, 2026-11-17): bij *PV* (op *Levering* en
   *Levering met batterij*) staat het bedrag als *bespaard* en telt het **niet** mee in de euro's
-  van *Totaal*; bij *Batterij* staat het als *afschrijving* en telt het wel mee (kosten); *Totaal* € is daar dus wat je echt betaalt (net, en bij de batterij de
-  afschrijving). Op *Opwek* staan *bespaard* (naar huis) en *vergoeding* (naar net), en telt
+  van *Totaal*; bij *Batterij* ook *bespaard*: wat de ontladen kWh uit het net hadden gekost
+  (`martha:battery_discharge_value`, kolom `discharged_value`; verzoek van de gebruiker,
+  2026-11-17, in plaats van de afschrijving, die `martha:battery_wear` nog wel schrijft maar
+  nergens toont); *Totaal* € is daar dus wat je aan het net betaalt. Op *Opwek* staan *bespaard* (naar huis) en *vergoeding* (naar net), en telt
   *Totaal* beide op. In `summary` per regel `cost_label` (het woord voor het bedrag) en
   `in_total: false`. Echte kosten van de PV-stroom (afschrijving van de panelen per kWh) staan
   er niet: daarvoor ontbreekt de verwachte opwek per jaar.
@@ -420,7 +422,8 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   (paars) en *Net*, met naast de titel de totalen en kosten van de gekozen dagen (verzoek van
   de gebruiker, 2026-11-17), zoals bij *Levering*: *Totaal*, *Net* (wat met de batterij nog uit
   het net komt, tegen de inkoopprijs van de minuut: `import_after_value`), *PV* (wat het uit het
-  net had gekost, `martha:pv_saving`) en *Batterij* (de ontladen kWh, met de **afschrijving**:
+  net had gekost, `martha:pv_saving`) en *Batterij* (de ontladen kWh; sinds later op 2026-11-17 met *bespaard* in plaats van de
+  **afschrijving**, zie *Besparing is geen kosten*; de afschrijving:
   per uur kWh in de batterij na het laadverlies / capaciteit = cycli, keer aanschafprijs /
   aantal cycli; kolom `wear`, dezelfde cyclus als de sensor *Batterij cycli*; de kosten vallen
   dus in de uren van het opladen). Statistieken `martha:battery_grid_import_cost` en
