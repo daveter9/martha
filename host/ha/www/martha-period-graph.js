@@ -8,7 +8,7 @@
 //   card: {type: statistics-graph, energy_date_selection: true, collection_key: ..., ...}
 //   summary:                 (optional) totals of the chosen days next to the title:
 //     - {name: Net, value: <statistic id>, unit: kWh, cost: <statistic id in EUR, optional>}
-//     - ...                  and a line Totaal with the sums when all rows have one unit
+//     - ...                  and first a line Totaal with the sums when all rows have one unit
 //   toggle: false            (optional) no toggle per 5 minutes, only the summary
 //
 // With a summary this card draws the title itself, as one line with the totals on the right
@@ -120,8 +120,9 @@ class MarthaPeriodGraph extends HTMLElement {
   }
 
   _renderSummary() {
-    // Our own card: the title and the toggle on the left, the totals on the right, HA's card
-    // under it without title, border or background.
+    // Our own card: the title on the left, the totals on the right and the toggle in between,
+    // on one line so it takes no extra height (user's request, 2026-11-17); HA's card under it
+    // without title, border or background.
     const root = this.shadowRoot;
     const title = this._config.card.title || "";
     root.innerHTML = `
@@ -130,15 +131,15 @@ class MarthaPeriodGraph extends HTMLElement {
         ha-card { height: 100%; display: flex; flex-direction: column; overflow: hidden; }
         .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
                 padding: 12px 16px 0; }
-        .title { font-size: var(--ha-card-header-font-size, 24px); line-height: 32px;
+        .title { min-width: 0; font-size: var(--ha-card-header-font-size, 24px); line-height: 32px;
                  color: var(--ha-card-header-color, var(--primary-text-color)); }
-        .sum { font-size: 12px; line-height: 16px; text-align: right; white-space: nowrap;
+        .sum { flex: none; font-size: 12px; line-height: 16px; text-align: right; white-space: nowrap;
                color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
         .sum b { font-weight: 500; color: var(--primary-text-color); }
-        .toggle { display: none; margin-top: 6px; width: max-content;
+        .toggle { display: none; flex: none; margin-top: 3px;
                   border: 1px solid var(--divider-color); border-radius: 16px; overflow: hidden; }
         .toggle.on { display: flex; }
-        button { font: inherit; font-size: 12px; padding: 4px 10px; border: 0; cursor: pointer;
+        button { font: inherit; font-size: 12px; padding: 4px 8px; border: 0; cursor: pointer;
                  background: none; color: var(--primary-text-color); }
         button.sel { background: var(--primary-color); color: var(--text-primary-color, #fff); }
         .inner { flex: 1; min-height: 0; --ha-card-border-width: 0; --ha-card-box-shadow: none;
@@ -146,9 +147,9 @@ class MarthaPeriodGraph extends HTMLElement {
       </style>
       <ha-card>
         <div class="head">
-          <div><div class="title">${title}</div>
-            <div class="toggle">${CHOICES.map(([v, l]) =>
-              `<button data-v="${v}" class="${v === this._mode ? "sel" : ""}">${l}</button>`).join("")}</div></div>
+          <div class="title">${title}</div>
+          <div class="toggle">${CHOICES.map(([v, l]) =>
+            `<button data-v="${v}" class="${v === this._mode ? "sel" : ""}">${l}</button>`).join("")}</div>
           <div class="sum"></div>
         </div>
         <div class="inner"></div>
@@ -187,7 +188,8 @@ class MarthaPeriodGraph extends HTMLElement {
                                              eur: total(r.cost) }));
     if (rows.length > 1 && rows.every((r) => r.unit === rows[0].unit)) {
       const add = (k) => (rows.every((r) => r[k] !== null) ? rows.reduce((a, r) => a + r[k], 0) : null);
-      rows.push({ name: "Totaal", unit: rows[0].unit, value: add("value"), eur: add("eur") });
+      // Totaal first (user's request, 2026-11-17).
+      rows.unshift({ name: "Totaal", unit: rows[0].unit, value: add("value"), eur: add("eur") });
     }
     const n = (v, d) => v.toLocaleString("nl-NL", { minimumFractionDigits: d, maximumFractionDigits: d });
     // Litres without decimals, the rest with two.
