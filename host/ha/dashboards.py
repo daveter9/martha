@@ -293,8 +293,6 @@ def write(ws, token):
             gas_page["sections"][0]["cards"].append({
                 **split, "navigation_path": f"/{DASHBOARDS['heating'][0]}/gas-verdeeld",
                 "grid_options": {"columns": "full"}})
-        # Under the use the costs, on the same date picker (user's request, 2026-11-17):
-        # m³ x the gas price of each minute, per whole hour (boiler.py, martha:gas_cost).
         if heat_ids:
             import boiler
             cards = gas_page["sections"][0]["cards"]
@@ -312,10 +310,8 @@ def write(ws, token):
                          "cost": boiler.GAS_SPACE_COST},
                         {"name": "Tapwater", "value": boiler.GAS_DHW, "unit": "m³",
                          "cost": boiler.GAS_DHW_COST}]}
-            cards[at:at] = [{**c, "grid_options": {"columns": "full"}} for c in picked("gas", {
-                "type": "statistics-graph", "title": "Kosten", "chart_type": "bar",
-                "entities": [{"entity": boiler.GAS_COST, "name": "Gas", "color": COLORS["gas_cost"]}],
-                "stat_types": ["change"]}, picker=False)]
+            # The graph Kosten is gone (user's request, 2026-11-17): the euros are next to the
+            # title of Gasverbruik.
         # At the bottom the gas price of the contract (user's request, 2026-11-17; before, on
         # Instellingen of Verwarming).
         if heat_ids:
