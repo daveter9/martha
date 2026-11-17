@@ -693,6 +693,11 @@ def views(ids, use_power=None, net=None):
                                      "color": C["battery"]},
                                     {"entity": battery.stat_id("grid_export"), "name": "Naar het net",
                                      "color": C["pv_export"]}) if x["entity"]]}),
+                            # Above Lading and Cycli the date picker once more (user's
+                            # request, 2026-11-17); the same collection, so it moves with the
+                            # one at the top.
+                            {"type": "energy-date-selection",
+                             "collection_key": dashboards.COLLECTIONS["battery"]},
                             {"type": "statistics-graph", "title": "Lading", "chart_type": "line",
                              "stat_types": ["mean"], "energy_date_selection": True,
                              "collection_key": dashboards.COLLECTIONS["battery"],
@@ -704,7 +709,7 @@ def views(ids, use_power=None, net=None):
                             # Top right the totals of the chosen days, as elsewhere (user's
                             # request, 2026-11-17).
                             {"type": "custom:martha-period-graph", "toggle": False, "card": {
-                                "type": "statistics-graph", "title": "Cycli per uur",
+                                "type": "statistics-graph", "title": "Cycli",   # was Cycli per uur
                                 "chart_type": "bar-stack", "stat_types": ["change"],
                                 "period": "hour", "energy_date_selection": True,
                                 "collection_key": dashboards.COLLECTIONS["battery"],
