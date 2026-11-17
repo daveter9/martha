@@ -285,6 +285,11 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   Die pagina's hebben geen knop op het overzicht en hun terugpijl gaat naar Levering (`parent` in de view,
   `dashboards.write()`). De knoppen staan direct onder de grafiek, de tabel daaronder (verzoek
   van de gebruiker, 2026-11-17; eerst de tabel boven de knoppen).
+- **Overzichten van Verwarming en Tapwater net zo** (verzoek van de gebruiker, 2026-11-17): eerst
+  de eerste grafiek (Verwarming: de thermostaatgrafiek; Tapwater: de datumkiezer met *Tapwater
+  per uur*), dan de knoppen, dan de rest (de tabel, en op Tapwater daarna *Gas voor tapwater
+  per uur*). `overview()` in `dashboards.py`; wat elders staat over de tabel bovenaan en de
+  knoppen onderaan geldt niet meer.
 - **De pagina Zonnepanelen** (verzoek van de gebruiker, 2026-11-11; sinds 2026-11-16 onder Levering) toont alleen drie dingen, onder
   een titel zonder ondertitel,
   en wijkt dus af van de vaste indeling (C25):
