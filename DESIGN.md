@@ -395,6 +395,10 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   standaard 95% elk; verzoek van de gebruiker, 2026-11-14, vervangt één rendement heen en terug
   van 90%; de oude helper `_battery_efficiency` telt niet meer mee). Opladen: dat deel van een
   kWh komt in de batterij; ontladen: dat deel van een kWh uit de batterij komt in het huis.
+  Verder de **aanschafprijs** (`_battery_price`, standaard 2500 EUR, ca. 500 EUR per kWh) en het
+  **aantal cycli** dat de batterij meegaat (`_battery_cycles`, standaard 6000, LFP) voor de
+  afschrijving (verzoek van de gebruiker, 2026-11-17; schattingen, aan te passen). Een nieuwe
+  instelling krijgt bij de eerste run de waarde van haar helper zonder de knop.
   Daaronder de knop **Opslaan en herberekenen** (`input_button.solar_battery_apply`; verzoek
   van de gebruiker, 2026-11-14): een gewijzigde instelling telt **pas na die knop**, zodat je
   meerdere instellingen kunt aanpassen zonder tussentijdse herberekening (keuze van de
@@ -406,7 +410,14 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   De grafieken, op één datumkiezer (standaard vandaag; verzoek van de gebruiker, 2026-11-13):
   eerst *Levering met batterij* (verzoek van de gebruiker, 2026-11-17; was *Gebruik met
   batterij*, onder *Opwek met batterij*), zoals *Levering*, gestapeld *PV*, *Batterij ontladen*
-  (paars) en *Net*; daaronder *Opwek met batterij*, zoals *Opwek*, gestapeld *Naar het huis*,
+  (paars) en *Net*, met naast de titel de totalen en kosten van de gekozen dagen (verzoek van
+  de gebruiker, 2026-11-17), zoals bij *Levering*: *Totaal*, *Net* (wat met de batterij nog uit
+  het net komt, tegen de inkoopprijs van de minuut: `import_after_value`), *PV* (wat het uit het
+  net had gekost, `martha:pv_saving`) en *Batterij* (de ontladen kWh, met de **afschrijving**:
+  per uur kWh in de batterij na het laadverlies / capaciteit = cycli, keer aanschafprijs /
+  aantal cycli; kolom `wear`, dezelfde cyclus als de sensor *Batterij cycli*; de kosten vallen
+  dus in de uren van het opladen). Statistieken `martha:battery_grid_import_cost` en
+  `martha:battery_wear` (EUR, battery.py). Daaronder *Opwek met batterij*, zoals *Opwek*, gestapeld *Naar het huis*,
   *Batterij opladen* (roze) en *Naar het net*; en *Lading* (lijn, kWh). *Net* en *Naar het net*
   zijn daar wat met de batterij nog uit of naar het net zou gaan (`import_after`, `export_after`
   in `solar_battery_1h`). Helemaal onderaan *Besparing sinds 11-11-2026* (verzoek van de
