@@ -95,6 +95,7 @@ COLORS = {
     "battery_level": "#3949ab",      # Lading van de batterij (indigo)
     "gas": "#43a047",                # gas, all of it (green)
     "gas_space": "#e53935",          # gas for heating (red)
+    "gas_cost": "#c2185b",           # Kosten of gas in euros (raspberry)
     "gas_dhw": "#00acc1",            # gas for hot water (cyan)
     "dhw_litres": "#1565c0",         # Tapwater in litres (dark blue)
     "heat_demand": "#f4511e",        # Warmtevraag: useful heat (deep orange)
@@ -288,6 +289,17 @@ def write(ws, token):
             gas_page["sections"][0]["cards"].append({
                 **split, "navigation_path": f"/{DASHBOARDS['heating'][0]}/gas-verdeeld",
                 "grid_options": {"columns": "full"}})
+        # Under the use the costs, on the same date picker (user's request, 2026-11-17):
+        # m³ x the gas price of each minute, per whole hour (boiler.py, martha:gas_cost).
+        if heat_ids:
+            import boiler
+            cards = gas_page["sections"][0]["cards"]
+            at = next((i + 1 for i, c in enumerate(cards) if c.get("type") == "statistics-graph"),
+                      len(cards))
+            cards[at:at] = [{**c, "grid_options": {"columns": "full"}} for c in picked("gas", {
+                "type": "statistics-graph", "title": "Kosten", "chart_type": "bar",
+                "entities": [{"entity": boiler.GAS_COST, "name": "Gas", "color": COLORS["gas_cost"]}],
+                "stat_types": ["change"]}, picker=False)]
         # At the bottom the gas price of the contract (user's request, 2026-11-17; before, on
         # Instellingen of Verwarming).
         if heat_ids:

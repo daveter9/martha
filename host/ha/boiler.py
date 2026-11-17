@@ -16,6 +16,8 @@ script puts them in HA (recorder/import_statistics):
   martha:boiler_delivered    L hot water from the tank as tap water, at the set temperature (sum)
   martha:boiler_tapwater     L of all hot water in the same measure, for the page Tapwater (sum)
   martha:boiler_level        L hot water at the set temperature in the tank (mean, min, max)
+It also writes martha:gas_cost (EUR, sum): the gas of every whole hour times the gas price of
+its minutes (heat_1m), for the graph Kosten on the page Gas (user's request, 2026-11-17).
 martha-boiler.service runs it with --watch: every 5 seconds it checks whether the button
 input_button.boiler_apply (Opslaan en herberekenen) was pressed or a new hour started (state
 in /var/lib/martha/boiler.state). A press copies the helpers to heat_boiler_saved; only then
@@ -54,6 +56,7 @@ HELPERS = {
     "boiler_loss": ("Boilervat: warmteverlies vol vat per dag", "kWh", 0, 20, 0.1, 1),
 }
 SETTINGS = tuple(HELPERS)
+GAS_COST = f"{SOURCE}:gas_cost"
 BUTTON_ID = "boiler_apply"
 BUTTON = f"input_button.{BUTTON_ID}"
 
@@ -114,6 +117,26 @@ def import_statistics(ws):
             "unit_of_measurement": unit, "unit_class": unit_class})
     m.log(f"boiler: {n} hours simulated, {sums['charge']:.1f} kWh heated, "
           f"{sums['from_boiler']:.1f} kWh to hot water")
+    import_gas_cost(ws)
+
+
+def import_gas_cost(ws):
+    """The gas costs per whole hour as a statistic, next to the gas meter's own m³."""
+    rows = m.psql("SELECT extract(epoch FROM date_trunc('hour', minute))::bigint, "
+                  "sum(gas * coalesce(p_gas, 0)) FROM heat_1m "
+                  "WHERE minute < date_trunc('hour', now()) GROUP BY 1 ORDER BY 1")
+    stats, total = [], 0.0
+    for line in rows.splitlines():
+        t, v = line.split("|")
+        total += float(v)
+        start = datetime.datetime.fromtimestamp(int(t), datetime.timezone.utc).isoformat()
+        stats.append({"start": start, "state": round(total, 4), "sum": round(total, 4)})
+    if stats:
+        ws.call("recorder/import_statistics", stats=stats, metadata={
+            "statistic_id": GAS_COST, "source": SOURCE, "name": "Gaskosten",
+            "has_mean": False, "mean_type": 0, "has_sum": True,
+            "unit_of_measurement": "EUR", "unit_class": None})
+        m.log(f"gas costs: {len(stats)} hours, {total:.2f} EUR")
 
 
 def seen_key():
