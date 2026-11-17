@@ -285,7 +285,9 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   (`martha:gas_space`, `gas_dhw`, `gas_space_cost`, `gas_dhw_cost` uit `heat_1m`, door
   `boiler.py` per heel uur geschreven) en *Totaal*; *Tapwater per uur* op Tapwater: *Tapwater* in
   L en *Gas* in m³ en € (geen totaal: andere eenheden). Bij een totaalregel moeten alle regels
-  dezelfde eenheid hebben. *Gasverbruik* begint sindsdien op vandaag (eerst deze week).
+  dezelfde eenheid hebben; *Totaal* staat bovenaan, en de schakelaar *5 min | uur* staat op
+  dezelfde regel tussen de titel en de totalen, zodat hij geen extra hoogte kost (verzoek van de
+  gebruiker, 2026-11-17). *Gasverbruik* begint sindsdien op vandaag (eerst deze week).
 - **Totalen naast de titel van *Levering*** (verzoek van de gebruiker, 2026-11-17; in plaats van
   de tabel, die daarom van Levering weg is): rechts naast de titel per regel *Net*, *PV* en
   *Totaal*, elk in kWh en €, over de dagen van de datumkiezer (hele uren, zoals de grafiek).
