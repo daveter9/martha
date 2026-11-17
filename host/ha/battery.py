@@ -13,6 +13,10 @@ solar_battery_1h, from solar_battery_start() (2026-11-11). This script puts them
   martha:battery_level      charge level in kWh (mean, min, max)
   martha:battery_grid_import  kWh still from the grid with the battery (sum)
   martha:battery_grid_export  kWh still to the grid with the battery (sum)
+  martha:battery_grid_import_cost  EUR of what still comes from the grid (sum)
+  martha:battery_wear  EUR of wear: purchase price / cycles per full cycle charged (sum)
+The two in euros are the costs next to the title of Levering met batterij (user's request,
+2026-11-17).
 It also writes martha:grid_cost (EUR, sum): what the power from the grid cost per whole hour
 (cost_import in solar_1m: kWh x the tariff of each minute), for the graph Kosten on the page
 Net (user's request, 2026-11-17), and martha:pv_saving (EUR, sum): what the power from the panels
@@ -45,9 +49,12 @@ STATS = {
     "grid_export": ("Met batterij naar het net", "kWh"),
 }
 SUMS = ("charge", "discharge", "grid_import", "grid_export")
+# Euros per hour from solar_battery_1h: key, column, name.
+EUROS = (("grid_import_cost", "import_after_value", "Met batterij kosten uit het net"),
+         ("wear", "wear", "Batterij afschrijving"))
 # Helper keys (input_number.solar_<key>) saved by the button.
 SETTINGS = ("battery_capacity", "battery_power", "battery_charge_efficiency",
-            "battery_discharge_efficiency")
+            "battery_discharge_efficiency", "battery_price", "battery_cycles")
 GRID_COST = "martha:grid_cost"
 PV_SAVING = "martha:pv_saving"
 PV_REVENUE = "martha:pv_revenue"
@@ -74,11 +81,16 @@ def key_now(token):
 
 
 def save(token, only_if_empty=False):
-    """Copy the battery helpers to solar_battery_saved."""
-    if only_if_empty and m.psql("SELECT count(*) FROM solar_battery_saved") != "0":
-        return
+    """Copy the battery helpers to solar_battery_saved. only_if_empty: only the settings not
+    saved yet (a new setting gets its helper's value without the button)."""
+    keys = SETTINGS
+    if only_if_empty:
+        have = set(m.psql("SELECT key FROM solar_battery_saved").split())
+        keys = [k for k in SETTINGS if k not in have]
+        if not keys:
+            return
     values = []
-    for key in SETTINGS:
+    for key in keys:
         v = m.ha_api("GET", f"/api/states/input_number.solar_{key}", token)["state"]
         values.append(f"('{key}', {float(v)})")
     m.psql("INSERT INTO solar_battery_saved (key, value) VALUES " + ", ".join(values) +
@@ -89,7 +101,8 @@ def save(token, only_if_empty=False):
 def import_statistics(ws):
     n = m.psql("SELECT solar_battery_recompute()").strip()
     # Hours that are no longer simulated (an earlier start) must not stay in HA.
-    ws.call("recorder/clear_statistics", statistic_ids=[stat_id(k) for k in STATS])
+    ws.call("recorder/clear_statistics",
+            statistic_ids=[stat_id(k) for k in STATS] + [stat_id(k) for k, _, _ in EUROS])
     rows = m.psql("SELECT extract(epoch FROM hour)::bigint, charged, discharged, "
                   "coalesce(import_after, 0), coalesce(export_after, 0), level_mean, level_min, "
                   "level_max FROM solar_battery_1h ORDER BY hour")
@@ -113,10 +126,30 @@ def import_statistics(ws):
             "statistic_id": stat_id(key), "source": SOURCE, "name": name,
             "has_mean": not is_sum, "mean_type": 0 if is_sum else 1, "has_sum": is_sum,
             "unit_of_measurement": unit, "unit_class": "energy"})
+    for key, column, name in EUROS:
+        import_euros(ws, stat_id(key), column, name)
     sum_c, sum_d = sums["charge"], sums["discharge"]
     m.log(f"battery: {n} hours simulated, {sum_c:.1f} kWh charged, {sum_d:.1f} kWh discharged")
     for stat, column, name in COSTS:
         import_costs(ws, stat, column, name)
+
+
+def import_euros(ws, stat, column, name):
+    """A euro column of solar_battery_1h as a statistic."""
+    rows = m.psql(f"SELECT extract(epoch FROM hour)::bigint, coalesce({column}, 0) "
+                  "FROM solar_battery_1h ORDER BY hour")
+    stats, total = [], 0.0
+    for line in rows.splitlines():
+        t, v = line.split("|")
+        total += float(v)
+        start = datetime.datetime.fromtimestamp(int(t), datetime.timezone.utc).isoformat()
+        stats.append({"start": start, "state": round(total, 4), "sum": round(total, 4)})
+    if stats:
+        ws.call("recorder/import_statistics", stats=stats, metadata={
+            "statistic_id": stat, "source": SOURCE, "name": name,
+            "has_mean": False, "mean_type": 0, "has_sum": True,
+            "unit_of_measurement": "EUR", "unit_class": None})
+        m.log(f"{stat}: {len(stats)} hours, {total:.2f} EUR")
 
 
 def import_costs(ws, stat, column, name):

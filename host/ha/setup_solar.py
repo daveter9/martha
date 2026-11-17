@@ -105,6 +105,10 @@ HELPERS = {
     # of the battery's kWh that reaches the house when discharging.
     "battery_charge_efficiency": ("Batterij: rendement opladen", "%", 1, 100, 0.1, 95),
     "battery_discharge_efficiency": ("Batterij: rendement ontladen", "%", 1, 100, 0.1, 95),
+    # Wear: the purchase price spread over the cycles the battery lasts (user's request,
+    # 2026-11-17). Estimates: about 500 EUR per kWh installed, LFP about 6000 cycles.
+    "battery_price": ("Batterij: aanschafprijs", "EUR", 0, 100000, 1, 2500),
+    "battery_cycles": ("Batterij: aantal cycli", "cycli", 1, 50000, 1, 6000),
 }
 
 
@@ -604,7 +608,19 @@ def views(ids, use_power=None, net=None):
                                     {"entity": battery.stat_id("discharge"),
                                      "name": "Batterij ontladen", "color": C["battery_discharge"]},
                                     {"entity": battery.stat_id("grid_import"), "name": "Net",
-                                     "color": C["grid"]}) if x["entity"]]}),
+                                     "color": C["grid"]}) if x["entity"]]},
+                                # The totals with the costs next to the title, as on
+                                # Levering (user's request, 2026-11-17): Net at the import
+                                # price, PV at what it would have cost from the grid, the
+                                # battery at its wear.
+                                summary=[r for r in (
+                                    {"name": "Net", "value": battery.stat_id("grid_import"),
+                                     "unit": "kWh", "cost": battery.stat_id("grid_import_cost")},
+                                    {"name": "PV", "value": e("solar_total_self_use"),
+                                     "unit": "kWh", "cost": battery.PV_SAVING},
+                                    {"name": "Batterij", "value": battery.stat_id("discharge"),
+                                     "unit": "kWh", "cost": battery.stat_id("wear")})
+                                    if r["value"]]),
                             *dashboards.picked("battery", {
                                 "type": "statistics-graph", "title": "Opwek met batterij",
                                 "chart_type": "bar-stack", "stat_types": ["change"],
