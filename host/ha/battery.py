@@ -18,6 +18,7 @@ solar_battery_1h, from solar_battery_start() (2026-11-11). This script puts them
   martha:battery_discharge_value  EUR the discharged kWh would have cost from the grid (sum)
   martha:battery_net_saving  EUR yield: discharge_value - the feed-in given up (sum)
   martha:battery_result  EUR yield - wear (sum)
+  martha:battery_cycle_charge, _discharge  the part of a full cycle per hour (sum, cycli)
 Next to the title of Levering met batterij: Net with grid_import_cost, Batterij with
 discharge_value (user's request, 2026-11-17); the wear is written but not shown.
 It also writes martha:grid_cost (EUR, sum): what the power from the grid cost per whole hour
@@ -77,6 +78,17 @@ COSTS = ((GRID_COST, "cost_import", "Kosten stroom uit het net"),
          (PV_SAVING, "saving_self", "Waarde stroom uit pv"),
          # What the feed-in earned (netted at the full price in 2026), for Zonnepanelen.
          (PV_REVENUE, "revenue_export", "Vergoeding teruglevering"))
+# The part of a full cycle used per hour, charging and discharging apart, for the graph Cycli
+# per uur on Lading (user's request, 2026-11-17): a full cycle is the capacity in and the
+# capacity out, so each kWh counts for 1 / (2 x capacity). The kWh in the battery itself, as
+# the sensor Batterij cycli: charging after its loss, discharging before its loss; stacked they
+# add up to the same number of cycles. key, expression over solar_battery_1h, name.
+_CAP2 = "nullif(2 * solar_battery_setting('battery_capacity', 0), 0)"
+CYCLES = (("cycle_charge", "charged * solar_battery_setting('battery_charge_efficiency', 95) / 100 / "
+           + _CAP2, "Batterij cyclus opladen"),
+          ("cycle_discharge", "discharged / greatest(solar_battery_setting("
+           "'battery_discharge_efficiency', 95) / 100, 0.01) / " + _CAP2,
+           "Batterij cyclus ontladen"))
 BUTTON_ID = "solar_battery_apply"
 BUTTON = f"input_button.{BUTTON_ID}"
 
@@ -116,7 +128,7 @@ def import_statistics(ws):
     n = m.psql("SELECT solar_battery_recompute()").strip()
     # Hours that are no longer simulated (an earlier start) must not stay in HA.
     ws.call("recorder/clear_statistics",
-            statistic_ids=[stat_id(k) for k in STATS] + [stat_id(k) for k, _, _ in EUROS])
+            statistic_ids=[stat_id(k) for k in STATS] + [stat_id(k) for k, _, _ in EUROS + CYCLES])
     rows = m.psql("SELECT extract(epoch FROM hour)::bigint, charged, discharged, "
                   "coalesce(import_after, 0), coalesce(export_after, 0), level_mean, level_min, "
                   "level_max FROM solar_battery_1h ORDER BY hour")
@@ -142,14 +154,16 @@ def import_statistics(ws):
             "unit_of_measurement": unit, "unit_class": "energy"})
     for key, column, name in EUROS:
         import_euros(ws, stat_id(key), column, name)
+    for key, column, name in CYCLES:
+        import_euros(ws, stat_id(key), column, name, unit="cycli", digits=6)
     sum_c, sum_d = sums["charge"], sums["discharge"]
     m.log(f"battery: {n} hours simulated, {sum_c:.1f} kWh charged, {sum_d:.1f} kWh discharged")
     for stat, column, name in COSTS:
         import_costs(ws, stat, column, name)
 
 
-def import_euros(ws, stat, column, name):
-    """A euro column of solar_battery_1h as a statistic."""
+def import_euros(ws, stat, column, name, unit="EUR", digits=4):
+    """A column of solar_battery_1h as a statistic, in euros unless 'unit' says otherwise."""
     rows = m.psql(f"SELECT extract(epoch FROM hour)::bigint, coalesce({column}, 0) "
                   "FROM solar_battery_1h ORDER BY hour")  # column: a column or an expression
     stats, total = [], 0.0
@@ -157,13 +171,13 @@ def import_euros(ws, stat, column, name):
         t, v = line.split("|")
         total += float(v)
         start = datetime.datetime.fromtimestamp(int(t), datetime.timezone.utc).isoformat()
-        stats.append({"start": start, "state": round(total, 4), "sum": round(total, 4)})
+        stats.append({"start": start, "state": round(total, digits), "sum": round(total, digits)})
     if stats:
         ws.call("recorder/import_statistics", stats=stats, metadata={
             "statistic_id": stat, "source": SOURCE, "name": name,
             "has_mean": False, "mean_type": 0, "has_sum": True,
-            "unit_of_measurement": "EUR", "unit_class": None})
-        m.log(f"{stat}: {len(stats)} hours, {total:.2f} EUR")
+            "unit_of_measurement": unit, "unit_class": None})
+        m.log(f"{stat}: {len(stats)} hours, {total:.2f} {unit}")
 
 
 def import_costs(ws, stat, column, name):
