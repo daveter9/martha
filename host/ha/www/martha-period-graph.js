@@ -138,8 +138,8 @@ class MarthaPeriodGraph extends HTMLElement {
                  color: var(--ha-card-header-color, var(--primary-text-color)); }
         .sum { flex: none; font-size: 12px; line-height: 16px; text-align: right; white-space: nowrap;
                color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
-        .sum b { font-weight: 500; color: var(--primary-text-color); }
-        .sum .eur { margin-left: 8px; }
+        .sum { display: grid; grid-template-columns: auto auto auto; column-gap: 8px; }
+        .sum b { font-weight: 500; color: var(--primary-text-color); text-align: left; }
         .toggle { display: none; flex: none; margin-top: 3px;
                   border: 1px solid var(--divider-color); border-radius: 16px; overflow: hidden; }
         .toggle.on { display: flex; }
@@ -200,10 +200,12 @@ class MarthaPeriodGraph extends HTMLElement {
     }
     const n = (v, d) => v.toLocaleString("nl-NL", { minimumFractionDigits: d, maximumFractionDigits: d });
     // Litres without decimals, the rest with two.
-    el.innerHTML = rows.map((r) => `<b>${r.name}</b> ${n(r.value || 0, r.unit === "L" ? 0 : 2)} ${r.unit}` +
-      // No dot between kWh and euros, only some space (user's request, 2026-11-17).
-      (r.eur !== null ? `<span class="eur">${r.label === "-" ? "-" : r.label ? r.label + " " : ""}` +
-        `${n(r.eur, 2)} €</span>` : "")).join("<br>");
+    // Three columns, the amounts right-aligned, so the kWh and the euros line up (user's
+    // request, 2026-11-17); no dot between them, only some space.
+    el.innerHTML = rows.map((r) => `<b>${r.name}</b>` +
+      `<span>${n(r.value || 0, r.unit === "L" ? 0 : 2)} ${r.unit}</span>` +
+      `<span>${r.eur !== null ? `${r.label === "-" ? "-" : r.label ? r.label + " " : ""}` +
+        `${n(r.eur, 2)} €` : ""}</span>`).join("");
   }
 
   _showToggle() {
