@@ -523,7 +523,8 @@ def views(ids, use_power=None, net=None):
                                  (("Zonnepanelen", "mdi:solar-power", "zonnepanelen"),)
                                  if pv_page else ()) + (("Batterij", "mdi:home-battery", "batterij"),)]})
     overview = {"type": "sections", "max_columns": 4, "title": "Levering",
-                "path": "levering", "icon": "mdi:transmission-tower",
+                # The icon of Elektriciteit (user's request, 2026-11-17); the mast is Net's.
+                "path": "levering", "icon": "mdi:flash",
                 "sections": [{"type": "grid", "column_span": 4,
                               "cards": [{**c, "grid_options": {"columns": "full"}} for c in supply]}]
                 } if supply else None
