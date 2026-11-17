@@ -15,7 +15,7 @@
 
 // Low, with the title and the age on one line, so both flows and their buttons fit on a
 // phone screen at a glance (user's request, 2026-11-17).
-const W = 400, H = 120, NODE = 10, GAP = 14, TOP = 18, LABEL = 4;
+const W = 400, H = 160, NODE = 10, GAP = 14, TOP = 18, LABEL = 4;
 
 class MarthaPowerFlow extends HTMLElement {
   setConfig(config) {
