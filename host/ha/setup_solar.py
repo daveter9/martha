@@ -361,9 +361,10 @@ def sql_entities(ws):
             and str(e.get("unique_id", "")).startswith("solar_")}
 
 
-def views(ids, use_power=None):
+def views(ids, use_power=None, net=None):
     """The solar views on the dashboard Elektriciteit (host/ha/dashboards.py). use_power: the
-    gross use of the house in W (heat_home_elec_power), for the graph Vermogen."""
+    gross use of the house in W (heat_home_elec_power), for the graph Vermogen. net: the page
+    Net (setup_p1.views), which gets a button on Levering and the contract settings."""
     def e(uid):
         return ids.get(uid)
 
@@ -518,7 +519,8 @@ def views(ids, use_power=None):
         "type": "button", "name": name, "icon": icon, "show_state": False, "tap_action": {
             "action": "navigate",
             "navigation_path": f"/{dashboards.DASHBOARDS['electricity'][0]}/{path}"}}
-        for name, icon, path in ((("Zonnepanelen", "mdi:solar-power", "zonnepanelen"),)
+        for name, icon, path in ((("Net", "mdi:transmission-tower", "net"),) if net else ()) + (
+                                 (("Zonnepanelen", "mdi:solar-power", "zonnepanelen"),)
                                  if pv_page else ()) + (("Batterij", "mdi:home-battery", "batterij"),)]})
     overview = {"type": "sections", "max_columns": 4, "title": "Levering",
                 "path": "levering", "icon": "mdi:transmission-tower",
@@ -526,7 +528,8 @@ def views(ids, use_power=None):
                               "cards": [{**c, "grid_options": {"columns": "full"}} for c in supply]}]
                 } if supply else None
     # No page Instellingen (user's request, 2026-11-17): the settings of the grid contract are
-    # at the bottom of Levering, those of the panels at the bottom of Zonnepanelen.
+    # at the bottom of Net (of Levering without that page), those of the panels at the bottom
+    # of Zonnepanelen.
     grid_settings = [
         helpers("Contract (incl. btw)", ["import_normal", "import_low", "feed_in"]),
         {"type": "markdown", "content":
@@ -557,8 +560,10 @@ def views(ids, use_power=None):
     def add(page, cards):
         page["sections"][0]["cards"] += [{**c, "grid_options": {"columns": "full"}}
                                          for c in clean(cards)]
+    if net:
+        add(net, grid_settings)
     if overview:
-        add(overview, grid_settings + ([] if pv_page else pv_settings))
+        add(overview, ([] if net else grid_settings) + ([] if pv_page else pv_settings))
     if pv_page:
         add(pv_page, pv_settings)
 
@@ -705,7 +710,7 @@ def views(ids, use_power=None):
     # their sensors and helpers stay.
     if not ids:
         return []
-    return [v for v in (overview, pv_page) if v] + [battery_page, battery_settings]
+    return [v for v in (overview, net, pv_page) if v] + [battery_page, battery_settings]
 
 
 def main():

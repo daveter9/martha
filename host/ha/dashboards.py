@@ -37,6 +37,7 @@ START_PAGES = {("heating", "gas")}
 HEADINGS = {
     ("electricity", "gebruik-woning"): "Gebruik woning",
     ("electricity", "levering"): "Levering",
+    ("electricity", "net"): "Net",
     ("electricity", "zonnepanelen"): "Zonnepanelen",
     ("electricity", "batterij"): "Batterij",
     ("electricity", "batterij-instellingen"): "Instellingen batterij",
@@ -56,7 +57,8 @@ HIDDEN_PANELS = ["home", "energy", "logbook", "history", "media-browser"]
 # 2026-11-13).
 COLLECTIONS = {"solar": "energy_martha_solar",
                "use": "energy_martha_use", "gas": "energy_martha_gas", "dhw": "energy_martha_dhw",
-               "battery": "energy_martha_battery", "boiler": "energy_martha_boiler"}
+               "battery": "energy_martha_battery", "boiler": "energy_martha_boiler",
+               "grid": "energy_martha_grid"}
 
 
 def picked(name, graph, toggle=False, picker=True):
@@ -177,17 +179,22 @@ def collect(ws, token):
         rows = []
     heat = setup_heat.heat_entities(ws, wait=0) if rows else {}
 
-    p1_ids = {}
+    p1_ids, net = {}, None
     entry = setup_p1.dsmr_entry(token)
     if entry:
         p1_ids = setup_p1.by_key(ws, entry)
         # Gebruik woning shows the use of the house, grid plus solar, when the panels are there.
         p1 = setup_p1.views(p1_ids, use_total=solar.get("solar_total_use"),
-                              use_power=heat.get("heat_home_elec_power"))
-        out["electricity"] += p1["electricity"]
+                              use_power=heat.get("heat_home_elec_power"),
+                              export_total=solar.get("solar_total_export"))
+        # The page Net goes to setup_solar.views(), which puts its button on Levering and
+        # the contract settings on it.
+        net = next((v for v in p1["electricity"] if v["path"] == "net"), None)
+        out["electricity"] += [v for v in p1["electricity"] if v is not net]
         out["heating"] += p1["gas"]
 
-    out["electricity"] += setup_solar.views(solar, use_power=heat.get("heat_home_elec_power"))
+    out["electricity"] += setup_solar.views(solar, use_power=heat.get("heat_home_elec_power"),
+                                            net=net)
     # Levering first, so its button is on the left, Gebruik woning next to it (user's request,
     # 2026-11-16); the rest keeps its order.
     out["electricity"].sort(key=lambda v: v["path"] != "levering")

@@ -138,10 +138,11 @@ NAMES = {
 }
 
 
-def views(ids, use_total=None, use_power=None):
+def views(ids, use_total=None, use_power=None, export_total=None):
     """The P1 pages: Gebruik woning for the dashboard Elektriciteit, Gas for Verwarming. Only
     cards for sensors this meter actually has. 'use_total' is the use of the house from the
-    grid and from the panels together (solar_total_use)."""
+    grid and from the panels together (solar_total_use); 'export_total' what went to the grid
+    (solar_total_export)."""
     def named(*keys):
         return [(ids[k], NAMES.get(k)) for k in keys if k in ids]
 
@@ -180,7 +181,40 @@ def views(ids, use_total=None, use_power=None):
                         "type": "statistics-graph", "title": "Gasverbruik",
                         "entities": ents(gas, [dashboards.COLORS["gas"]]),
                         "stat_types": ["change"], "chart_type": "bar"})]}]} if gas else None
-    return {"electricity": [home] if used else [],
+    # Net (user's request, 2026-11-17): the details of the grid connection, behind a button on
+    # Levering ('parent'). Under one date picker what came from the grid per tariff, what went
+    # to it and the power from and to the grid per 5 minutes; then the meter itself.
+    # setup_solar.views() adds the contract settings.
+    C = dashboards.COLORS
+    net_cards = dashboards.picked("grid", {
+        "type": "statistics-graph", "title": "Uit het net", "chart_type": "bar-stack",
+        "entities": ents(used, C["grid_tariffs"]), "stat_types": ["change"]})
+    if export_total:
+        net_cards += dashboards.picked("grid", {
+            "type": "statistics-graph", "title": "Naar het net", "chart_type": "bar",
+            "entities": [{"entity": export_total, "name": "Naar het net", "color": C["pv_export"]}],
+            "stat_types": ["change"]}, picker=False)
+    power = [{"entity": ids[k], "name": n, "color": c}
+             for k, n, c in (("current_electricity_usage", "Uit het net", C["grid"]),
+                             ("current_electricity_delivery", "Naar het net", C["pv_export"]))
+             if k in ids]
+    if power:
+        net_cards += dashboards.picked("grid", {
+            "type": "statistics-graph", "title": "Vermogen", "chart_type": "line",
+            "entities": power, "stat_types": ["mean"], "period": "5minute"}, picker=False)
+    meter = named("electricity_active_tariff", "electricity_used_tariff_1",
+                  "electricity_used_tariff_2", "electricity_delivered_tariff_1",
+                  "electricity_delivered_tariff_2",
+                  *(f"instantaneous_voltage_l{n}" for n in (1, 2, 3)),
+                  *(f"instantaneous_current_l{n}" for n in (1, 2, 3)), "timestamp")
+    if meter:
+        net_cards.append({"type": "entities", "title": "Meter", "entities": [
+            {"entity": e, "name": n} for e, n in meter]})
+    net = {"type": "sections", "max_columns": 4, "title": "Net", "path": "net",
+           "icon": "mdi:transmission-tower", "parent": "levering",
+           "sections": [{"type": "grid", "column_span": 4, "cards": [
+               {**c, "grid_options": {"columns": "full"}} for c in net_cards]}]}
+    return {"electricity": [home, net] if used else [],
             "gas": [gas_page] if gas_page and gas else []}
 
 
