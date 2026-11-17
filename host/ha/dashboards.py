@@ -309,13 +309,15 @@ def write(ws, token):
                          home.get(key, []), extra.get(key, []), TABLES.get(key),
                          splits.get(key, ()), use=key != "electricity")
 
-        # The table of the overview also on Levering, under its graph and above the button to
-        # Zonnepanelen (user's request, 2026-11-16).
+        # The table of the overview on Levering, under its graph and the buttons to
+        # Zonnepanelen and Batterij, which come right after the graph (user's request,
+        # 2026-11-16; buttons first, 2026-11-17).
         if key == "electricity" and TABLES.get(key):
             for v in pages:
                 if v["path"] == "levering":
                     cards = v["sections"][0]["cards"]
-                    at = next((i for i, c in enumerate(cards) if c.get("type") == "grid"), len(cards))
+                    at = next((i + 1 for i, c in enumerate(cards) if c.get("type") == "grid"),
+                              len(cards))
                     tab = now_table(home.get(key, []), *TABLES[key], split=splits.get(key, ()))
                     if tab:
                         cards.insert(at, {**tab, "grid_options": {"columns": "full"}})
