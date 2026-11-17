@@ -698,11 +698,6 @@ def views(ids, use_power=None, net=None):
                              "collection_key": dashboards.COLLECTIONS["battery"],
                              "entities": [{"entity": battery.stat_id("level"), "name": "Lading",
                                            "color": C["battery_level"]}]},
-                            {"type": "statistics-graph", "title": "Lading", "chart_type": "line",
-                             "stat_types": ["mean"], "energy_date_selection": True,
-                             "collection_key": dashboards.COLLECTIONS["battery"],
-                             "entities": [{"entity": battery.stat_id("level"), "name": "Lading",
-                                           "color": C["battery_level"]}]},
                         ])
     # Investering (user's request, 2026-11-17): per hour what the battery cost (its wear),
     # what it yielded (the net saving: what the discharged kWh would have cost from the grid
