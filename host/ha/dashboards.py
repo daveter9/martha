@@ -443,8 +443,14 @@ def overview(path, title, subviews, values, extra=(), table=None, split=(), use=
                for v in subviews]
     top = (None if not use else now_table(values, *table, split=split) if table
            else now_today(values, horizontal=True))
-    cards = [top, *extra,
-             {"type": "grid", "columns": 3, "square": False, "cards": buttons} if buttons else None]
+    # First the first graph (with its date picker), then the buttons, then the rest: the table
+    # and the other graphs (user's request, 2026-11-17, as on Levering; before, the table, the
+    # graphs and the buttons at the bottom).
+    extra = list(extra)
+    n = next((i + 1 for i, c in enumerate(extra) if c.get("type") != "energy-date-selection"), 0)
+    cards = [*extra[:n],
+             {"type": "grid", "columns": 3, "square": False, "cards": buttons} if buttons else None,
+             top, *extra[n:]]
     return {"title": title, "path": "overzicht", "icon": "mdi:view-dashboard",
             "cards": [c for c in cards if c]}
 
