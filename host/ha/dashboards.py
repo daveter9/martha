@@ -61,7 +61,7 @@ COLLECTIONS = {"solar": "energy_martha_solar",
                "grid": "energy_martha_grid"}
 
 
-def picked(name, graph, toggle=False, picker=True, summary=None):
+def picked(name, graph, toggle=False, picker=True, summary=None, total_name=None):
     """A date picker and the statistics-graph 'graph' that follows it, in the collection
     COLLECTIONS[name]. 'toggle': for a day per 5 minutes, with a toggle to per hour
     (martha-period-graph.js; user's request, 2026-11-14). 'picker' False: only the graph, on
@@ -72,7 +72,8 @@ def picked(name, graph, toggle=False, picker=True, summary=None):
     graph = {**graph, "energy_date_selection": True, "collection_key": key}
     if toggle or summary:
         graph = {"type": "custom:martha-period-graph", "card": graph,
-                 **({"summary": summary, "toggle": bool(toggle)} if summary else {})}
+                 **({"summary": summary, "toggle": bool(toggle)} if summary else {}),
+                 **({"total_name": total_name} if total_name else {})}
     return ([{"type": "energy-date-selection", "collection_key": key}] if picker else []) + [graph]
 
 

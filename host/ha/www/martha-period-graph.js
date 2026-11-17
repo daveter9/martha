@@ -13,6 +13,7 @@
 //       2026-11-17; was the word bespaard), and not counted in the euros of Totaal
 //     - ...                  and first a line Totaal with the sums when all rows have one unit
 //   toggle: false            (optional) no toggle per 5 minutes, only the summary
+//   total_name: Bruto winst  (optional) the name of the line Totaal (user's request, 2026-11-17)
 //
 // With a summary this card draws the title itself, as one line with the totals on the right
 // (user's request, 2026-11-17: Levering), and HA's card goes inside it without its own title,
@@ -198,7 +199,7 @@ class MarthaPeriodGraph extends HTMLElement {
       // When everything in Totaal is a saving (a minus), Totaal is one too (Opwek; user's
       // request, 2026-11-17).
       const counted = rows.filter((r) => r.inTotal);
-      rows.unshift({ name: "Totaal", unit: rows[0].unit, value: add("value", rows),
+      rows.unshift({ name: this._config.total_name || "Totaal", unit: rows[0].unit, value: add("value", rows),
                      eur: add("eur", counted),
                      label: counted.length && counted.every((r) => r.label === "-") ? "-" : "" });
     }

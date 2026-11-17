@@ -734,9 +734,9 @@ def views(ids, use_power=None, net=None):
                                      "color": C["battery_cost"]},
                                     {"entity": battery.stat_id("result"), "name": "Netto winst",
                                      "color": C["battery_profit"]}]},
-                                # Top right the totals of the chosen days, Totaal = the yield
-                                # (user's request, 2026-11-17).
-                                summary=[
+                                # Top right the totals of the chosen days, Totaal = the yield,
+                                # named Bruto winst (user's request, 2026-11-17).
+                                total_name="Bruto winst", summary=[
                                     {"name": "Kosten", "value": battery.stat_id("wear"),
                                      "unit": "€"},
                                     {"name": "Netto winst", "value": battery.stat_id("result"),
