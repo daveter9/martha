@@ -701,15 +701,23 @@ def views(ids, use_power=None, net=None):
                             # Under it the part of a full cycle per hour, charging and
                             # discharging stacked, so the top of a bar is the total (user's
                             # request, 2026-11-17). The colours of charging and discharging.
-                            {"type": "statistics-graph", "title": "Cycli per uur",
-                             "chart_type": "bar-stack", "stat_types": ["change"],
-                             "period": "hour", "energy_date_selection": True,
-                             "collection_key": dashboards.COLLECTIONS["battery"],
-                             "entities": [
-                                 {"entity": battery.stat_id("cycle_charge"), "name": "Opladen",
-                                  "color": C["battery"]},
-                                 {"entity": battery.stat_id("cycle_discharge"),
-                                  "name": "Ontladen", "color": C["battery_discharge"]}]},
+                            # Top right the totals of the chosen days, as elsewhere (user's
+                            # request, 2026-11-17).
+                            {"type": "custom:martha-period-graph", "toggle": False, "card": {
+                                "type": "statistics-graph", "title": "Cycli per uur",
+                                "chart_type": "bar-stack", "stat_types": ["change"],
+                                "period": "hour", "energy_date_selection": True,
+                                "collection_key": dashboards.COLLECTIONS["battery"],
+                                "entities": [
+                                    {"entity": battery.stat_id("cycle_charge"), "name": "Opladen",
+                                     "color": C["battery"]},
+                                    {"entity": battery.stat_id("cycle_discharge"),
+                                     "name": "Ontladen", "color": C["battery_discharge"]}]},
+                             "summary": [
+                                 {"name": "Opladen", "value": battery.stat_id("cycle_charge"),
+                                  "unit": "cycli"},
+                                 {"name": "Ontladen", "value": battery.stat_id("cycle_discharge"),
+                                  "unit": "cycli"}]},
                         ])
     # Investering (user's request, 2026-11-17): per hour the yield of the battery (the net
     # saving: what the discharged kWh would have cost from the grid minus the feed-in
@@ -725,7 +733,14 @@ def views(ids, use_power=None, net=None):
                                     {"entity": battery.stat_id("wear"), "name": "Kosten",
                                      "color": C["battery_cost"]},
                                     {"entity": battery.stat_id("result"), "name": "Netto winst",
-                                     "color": C["battery_profit"]}]}),
+                                     "color": C["battery_profit"]}]},
+                                # Top right the totals of the chosen days, Totaal = the yield
+                                # (user's request, 2026-11-17).
+                                summary=[
+                                    {"name": "Kosten", "value": battery.stat_id("wear"),
+                                     "unit": "€"},
+                                    {"name": "Netto winst", "value": battery.stat_id("result"),
+                                     "unit": "€"}]),
                             # The saving since the start (user's request,
                             # 2026-11-13): kWh from the battery instead of the grid, and
                             # what it would have cost from the grid; in total, per day on
