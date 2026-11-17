@@ -363,8 +363,10 @@ def write(ws, token):
     # The start screen: under the power flow the pages of Elektriciteit, under the gas flow
     # the dashboards that use gas.
     groups = [(flows.get("electricity"), start_pages),
-              (flows.get("gas"), [(DASHBOARDS[k][1], DASHBOARDS[k][2], f"/{DASHBOARDS[k][0]}")
-                                  for k in ("heating", "dhw") if k in shown] + start_gas)]
+              # Gas on the left (user's request, 2026-11-17).
+              (flows.get("gas"), start_gas + [
+                  (DASHBOARDS[k][1], DASHBOARDS[k][2], f"/{DASHBOARDS[k][0]}")
+                  for k in ("heating", "dhw") if k in shown])]
     write_start(ws, groups)   # last: it may restart HA
 
 
