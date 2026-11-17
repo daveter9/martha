@@ -281,9 +281,14 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   de tabel die eerst op het overzicht van Elektriciteit stond (`now_table()`; verzoek van de
   gebruiker, 2026-11-16; het overzicht heeft sindsdien alleen de stroomkaart en de knoppen) en dan een knop **Zonnepanelen** naar de pagina met alle pv-informatie hieronder, met
   daarnaast de knop **Batterij** (verzoek van de gebruiker, 2026-11-16; eerst op het overzicht).
+  Links daarvan de knop **Net** (verzoek van de gebruiker, 2026-11-17) naar de pagina *Net*
+  (`/net`, `setup_p1.views()`): onder één datumkiezer (standaard vandaag, collectie `grid`)
+  *Uit het net* (per tarief gestapeld, dal bruin en normaal blauwgrijs), *Naar het net* (teal) en
+  *Vermogen* (uit en naar het net, per 5 minuten), dan de kaart *Meter* (tarief nu, de vier
+  meterstanden, spanning en stroom per fase, laatste meting) en het contract.
   Een pagina *Instellingen* is er niet meer (verzoek van de gebruiker, 2026-11-17): de
   instellingen van het net (*Contract*: de tarieven en de terugleververgoeding) staan onderaan
-  Levering, die van de panelen (*Start* en *Investering*) onderaan Zonnepanelen; de batterij
+  Net (eerst onderaan Levering), die van de panelen (*Start* en *Investering*) onderaan Zonnepanelen; de batterij
   heeft haar eigen pagina *Instellingen batterij*.
   Die pagina's hebben geen knop op het overzicht en hun terugpijl gaat naar Levering (`parent` in de view,
   `dashboards.write()`). De knoppen staan direct onder de grafiek, de tabel daaronder (verzoek
