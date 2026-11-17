@@ -15,7 +15,9 @@ solar_battery_1h, from solar_battery_start() (2026-11-11). This script puts them
   martha:battery_grid_export  kWh still to the grid with the battery (sum)
 It also writes martha:grid_cost (EUR, sum): what the power from the grid cost per whole hour
 (cost_import in solar_1m: kWh x the tariff of each minute), for the graph Kosten on the page
-Net (user's request, 2026-11-17).
+Net (user's request, 2026-11-17), and martha:pv_saving (EUR, sum): what the power from the panels
+used in the house would have cost from the grid (saving_self), for the totals next to the title
+of Levering.
 martha-battery.service runs it with --watch: every 5 seconds it checks whether the button
 input_button.solar_battery_apply (Opslaan en herberekenen) was pressed or a new hour started
 (state in /var/lib/martha/battery.state). A press copies the helpers to solar_battery_saved;
@@ -47,6 +49,10 @@ SUMS = ("charge", "discharge", "grid_import", "grid_export")
 SETTINGS = ("battery_capacity", "battery_power", "battery_charge_efficiency",
             "battery_discharge_efficiency")
 GRID_COST = "martha:grid_cost"
+PV_SAVING = "martha:pv_saving"
+# Euro statistics per whole hour from solar_1m: id, column, name.
+COSTS = ((GRID_COST, "cost_import", "Kosten stroom uit het net"),
+         (PV_SAVING, "saving_self", "Waarde stroom uit pv"))
 BUTTON_ID = "solar_battery_apply"
 BUTTON = f"input_button.{BUTTON_ID}"
 
@@ -106,13 +112,14 @@ def import_statistics(ws):
             "unit_of_measurement": unit, "unit_class": "energy"})
     sum_c, sum_d = sums["charge"], sums["discharge"]
     m.log(f"battery: {n} hours simulated, {sum_c:.1f} kWh charged, {sum_d:.1f} kWh discharged")
-    import_grid_cost(ws)
+    for stat, column, name in COSTS:
+        import_costs(ws, stat, column, name)
 
 
-def import_grid_cost(ws):
-    """The costs of the power from the grid per whole hour as a statistic."""
+def import_costs(ws, stat, column, name):
+    """A euro column of solar_1m per whole hour as a statistic."""
     rows = m.psql("SELECT extract(epoch FROM date_trunc('hour', minute))::bigint, "
-                  "sum(coalesce(cost_import, 0)) FROM solar_1m "
+                  f"sum(coalesce({column}, 0)) FROM solar_1m "
                   "WHERE minute < date_trunc('hour', now()) GROUP BY 1 ORDER BY 1")
     stats, total = [], 0.0
     for line in rows.splitlines():
@@ -122,10 +129,10 @@ def import_grid_cost(ws):
         stats.append({"start": start, "state": round(total, 4), "sum": round(total, 4)})
     if stats:
         ws.call("recorder/import_statistics", stats=stats, metadata={
-            "statistic_id": GRID_COST, "source": SOURCE, "name": "Kosten stroom uit het net",
+            "statistic_id": stat, "source": SOURCE, "name": name,
             "has_mean": False, "mean_type": 0, "has_sum": True,
             "unit_of_measurement": "EUR", "unit_class": None})
-        m.log(f"grid costs: {len(stats)} hours, {total:.2f} EUR")
+        m.log(f"{stat}: {len(stats)} hours, {total:.2f} EUR")
 
 
 def seen_key():

@@ -434,6 +434,12 @@ def views(ids, use_power=None, net=None):
             # Titled Levering (user's request, 2026-11-16; before, Gebruik woning).
             "type": "statistics-graph", "title": "Levering", "chart_type": "bar-stack",
             "entities": use, "stat_types": ["change"]}, toggle=True)
+        # Next to the title the totals of the chosen days, kWh and euros, for the grid, the
+        # panels and both (user's request, 2026-11-17; instead of the table). PV in euros: what
+        # that power would have cost from the grid (martha-period-graph.js, battery.py).
+        supply[-1]["summary"] = [
+            {"name": "Net", "energy": e("solar_total_import"), "cost": battery.GRID_COST},
+            {"name": "PV", "energy": e("solar_total_self_use"), "cost": battery.PV_SAVING}]
     cards = [c for c in (table,) if c]
     if split:
         cards += dashboards.picked("solar", {

@@ -341,18 +341,8 @@ def write(ws, token):
                          home.get(key, []), extra.get(key, []), TABLES.get(key),
                          splits.get(key, ()), use=key != "electricity")
 
-        # The table of the overview on Levering, under its graph and the buttons to
-        # Zonnepanelen and Batterij, which come right after the graph (user's request,
-        # 2026-11-16; buttons first, 2026-11-17).
-        if key == "electricity" and TABLES.get(key):
-            for v in pages:
-                if v["path"] == "levering":
-                    cards = v["sections"][0]["cards"]
-                    at = next((i + 1 for i, c in enumerate(cards) if c.get("type") == "grid"),
-                              len(cards))
-                    tab = now_table(home.get(key, []), *TABLES[key], split=splits.get(key, ()))
-                    if tab:
-                        cards.insert(at, {**tab, "grid_options": {"columns": "full"}})
+        # No table on Levering (user's request, 2026-11-17): the totals of the chosen days are
+        # next to the title of its graph (setup_solar.views, martha-period-graph.js).
 
         # The pages of Elektriciteit have their buttons on the start screen, under the power
         # flow, and go back to it (user's request, 2026-11-16); the overview stays for the
