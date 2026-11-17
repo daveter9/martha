@@ -349,7 +349,10 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
      waarden als attributen): eerst *Vanaf 1-1-2027 (terugleververgoeding)*, dan *11-11 t/m
      31-12-2026 (salderen)*, met *Gesaldeerd (volle prijs)* in plaats van *Vergoeding*.
   4. daaronder de tabel *Investering* (verzoek van de gebruiker, 2026-11-14; `solar_investment()`, sensor `solar_investment` met de waarden als attributen): kosten zonnepanelen (`investment` + `extra_costs`, 4100 €), teruggekregen (`refund`, subsidie en btw: 750 + 375 €), de **netto investering** (`solar_invested()`, ook gebruikt door de prognose en *terugverdiend*), terugverdiend (besparing + vergoeding sinds de start, `benefit` van `solar_totals()`), nog terug te verdienen, en de rente die aflossen van de hypotheek met de netto investering had bespaard: netto investering × hypotheekrente × (1 − aftrek) × dagen sinds de eerste dag dat de panelen leverden (11-11-2026: de gebruiker heeft de panelen sinds die dag; `solar_start()` is 23-10-2026 en telt hier niet, 2026-11-14) / 365,25, enkelvoudig. De hypotheekrente (`mortgage_rate`, 3,88%) is **bruto** (antwoord van de gebruiker, 2026-11-14); de aftrek (`mortgage_deduction`) staat standaard op 37,56%, het tarief van 2026. Onderaan *Panelen min aflossen* = terugverdiend − die rente. De helpers staan op *Instellingen* onder *Investering*.
-- **De pagina Batterij** (verzoek van de gebruiker, 2026-11-13): een thuisbatterij doorrekenen op
+- **De pagina Batterij** (de instellingen en de knop *Opslaan en herberekenen* staan sinds
+  2026-11-17 op een eigen pagina *Instellingen batterij*, `/batterij-instellingen`, achter een
+  knop *Instellingen* onder de grafieken, met terugpijl naar Batterij; verzoek van de gebruiker)
+  (verzoek van de gebruiker, 2026-11-13): een thuisbatterij doorrekenen op
   de gemeten data. Bovenaan de grafieken, daaronder de instellingen en het beleid. De instellingen: de capaciteit (kWh) en het laad- en ontlaadvermogen (kW), de
   bestaande helpers `input_number.solar_battery_capacity` en `_power`, en het rendement
   **apart voor opladen en ontladen** (`_battery_charge_efficiency`, `_battery_discharge_efficiency`,
