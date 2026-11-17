@@ -15,8 +15,9 @@ solar_battery_1h, from solar_battery_start() (2026-11-11). This script puts them
   martha:battery_grid_export  kWh still to the grid with the battery (sum)
   martha:battery_grid_import_cost  EUR of what still comes from the grid (sum)
   martha:battery_wear  EUR of wear: purchase price / cycles per full cycle charged (sum)
-The two in euros are the costs next to the title of Levering met batterij (user's request,
-2026-11-17).
+  martha:battery_discharge_value  EUR the discharged kWh would have cost from the grid (sum)
+Next to the title of Levering met batterij: Net with grid_import_cost, Batterij with
+discharge_value (user's request, 2026-11-17); the wear is written but not shown.
 It also writes martha:grid_cost (EUR, sum): what the power from the grid cost per whole hour
 (cost_import in solar_1m: kWh x the tariff of each minute), for the graph Kosten on the page
 Net (user's request, 2026-11-17), and martha:pv_saving (EUR, sum): what the power from the panels
@@ -51,7 +52,10 @@ STATS = {
 SUMS = ("charge", "discharge", "grid_import", "grid_export")
 # Euros per hour from solar_battery_1h: key, column, name.
 EUROS = (("grid_import_cost", "import_after_value", "Met batterij kosten uit het net"),
-         ("wear", "wear", "Batterij afschrijving"))
+         ("wear", "wear", "Batterij afschrijving"),
+         # What the discharged kWh would have cost from the grid: the saving next to Batterij
+         # on Levering met batterij (user's request, 2026-11-17; before, the wear).
+         ("discharge_value", "discharged_value", "Batterij bespaard"))
 # Helper keys (input_number.solar_<key>) saved by the button.
 SETTINGS = ("battery_capacity", "battery_power", "battery_charge_efficiency",
             "battery_discharge_efficiency", "battery_price", "battery_cycles")

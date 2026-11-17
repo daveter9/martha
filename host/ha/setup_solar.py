@@ -623,10 +623,10 @@ def views(ids, use_power=None, net=None):
                                      "unit": "kWh", "cost": battery.PV_SAVING,
                                      "cost_label": "bespaard", "in_total": False},
                                     {"name": "Batterij", "value": battery.stat_id("discharge"),
-                                     "unit": "kWh", "cost": battery.stat_id("wear"),
-                                     # Which euros these are (user's request, 2026-11-17);
-                                     # a cost, so in Totaal.
-                                     "cost_label": "afschrijving"})
+                                     # What it saved, as PV, not the wear (user's request,
+                                     # 2026-11-17), so not in the euros of Totaal.
+                                     "unit": "kWh", "cost": battery.stat_id("discharge_value"),
+                                     "cost_label": "bespaard", "in_total": False})
                                     if r["value"]]),
                             *dashboards.picked("battery", {
                                 "type": "statistics-graph", "title": "Opwek met batterij",
