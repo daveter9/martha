@@ -597,9 +597,11 @@ def views(ids, use_power=None, net=None):
                         {**c, "grid_options": {"columns": "full"}} for c in [
                             # Graphs first, then the settings and the policy (user's
                             # request, 2026-11-13).
+                            # Opwek met batterij is called Opladen van de batterij (user's
+                            # request, 2026-11-17).
                             # Levering met batterij first (user's request, 2026-11-17; was
                             # Gebruik met batterij under Opwek met batterij): as Levering, with
-                            # the battery discharge as a third colour. Then Opwek met batterij,
+                            # the battery discharge as a third colour. Then Opladen van de batterij,
                             # with the battery charge (user's request, 2026-11-13). Grid = what
                             # would still come from or go to the grid with the battery.
                             *dashboards.picked("battery", {
@@ -629,7 +631,7 @@ def views(ids, use_power=None, net=None):
                                      "cost_label": "-", "in_total": False})
                                     if r["value"]]),
                             *dashboards.picked("battery", {
-                                "type": "statistics-graph", "title": "Opwek met batterij",
+                                "type": "statistics-graph", "title": "Opladen van de batterij",
                                 "chart_type": "bar-stack", "stat_types": ["change"],
                                 "entities": [x for x in (
                                     {"entity": e("solar_total_self_use"), "name": "Naar het huis",
