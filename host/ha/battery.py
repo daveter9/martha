@@ -16,6 +16,8 @@ solar_battery_1h, from solar_battery_start() (2026-11-11). This script puts them
   martha:battery_grid_import_cost  EUR of what still comes from the grid (sum)
   martha:battery_wear  EUR of wear: purchase price / cycles per full cycle charged (sum)
   martha:battery_discharge_value  EUR the discharged kWh would have cost from the grid (sum)
+  martha:battery_net_saving  EUR yield: discharge_value - the feed-in given up (sum)
+  martha:battery_result  EUR yield - wear (sum)
 Next to the title of Levering met batterij: Net with grid_import_cost, Batterij with
 discharge_value (user's request, 2026-11-17); the wear is written but not shown.
 It also writes martha:grid_cost (EUR, sum): what the power from the grid cost per whole hour
@@ -55,10 +57,18 @@ EUROS = (("grid_import_cost", "import_after_value", "Met batterij kosten uit het
          ("wear", "wear", "Batterij afschrijving"),
          # What the discharged kWh would have cost from the grid: the saving next to Batterij
          # on Levering met batterij (user's request, 2026-11-17; before, the wear).
-         ("discharge_value", "discharged_value", "Batterij bespaard"))
+         ("discharge_value", "discharged_value", "Batterij bespaard"),
+         # For the graph Kosten en opbrengst on Investering (user's request, 2026-11-17): the
+         # yield = the net saving (what the discharged kWh would have cost from the grid minus
+         # the feed-in compensation given up by charging), the result = yield - wear.
+         ("net_saving", "discharged_value - charged_value", "Batterij opbrengst"),
+         ("result", "discharged_value - charged_value - wear", "Batterij resultaat"))
 # Helper keys (input_number.solar_<key>) saved by the button.
 SETTINGS = ("battery_capacity", "battery_power", "battery_charge_efficiency",
             "battery_discharge_efficiency", "battery_price", "battery_cycles")
+# The financial ones, on the page Investering instead of Instellingen (user's request,
+# 2026-11-17).
+MONEY = ("battery_price", "battery_cycles")
 GRID_COST = "martha:grid_cost"
 PV_SAVING = "martha:pv_saving"
 PV_REVENUE = "martha:pv_revenue"
@@ -141,7 +151,7 @@ def import_statistics(ws):
 def import_euros(ws, stat, column, name):
     """A euro column of solar_battery_1h as a statistic."""
     rows = m.psql(f"SELECT extract(epoch FROM hour)::bigint, coalesce({column}, 0) "
-                  "FROM solar_battery_1h ORDER BY hour")
+                  "FROM solar_battery_1h ORDER BY hour")  # column: a column or an expression
     stats, total = [], 0.0
     for line in rows.splitlines():
         t, v = line.split("|")

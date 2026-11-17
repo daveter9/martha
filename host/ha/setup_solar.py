@@ -592,18 +592,40 @@ def views(ids, use_power=None, net=None):
     # Batterij (user's request, 2026-11-13): the size and power of a home battery, and how it
     # would have charged and discharged with the measured surplus and purchase (battery.py:
     # external statistics per hour, recomputed within seconds after a change). Pink (C27).
-    battery_page = {"type": "sections", "max_columns": 4, "title": "Batterij", "path": "batterij",
-                    "icon": "mdi:home-battery", "parent": "levering", "sections": [{"type": "grid", "column_span": 4, "cards": [
-                        {**c, "grid_options": {"columns": "full"}} for c in [
-                            # Graphs first, then the settings and the policy (user's
-                            # request, 2026-11-13).
+    elec = dashboards.DASHBOARDS['electricity'][0]
+
+    def full(cards):
+        return [{**c, "grid_options": {"columns": "full"}} for c in cards]
+
+    def sub(title, path, icon, cards, parent="batterij"):
+        return {"type": "sections", "max_columns": 4, "title": title, "path": path, "icon": icon,
+                "parent": parent, "sections": [{"type": "grid", "column_span": 4,
+                                                "cards": full(cards)}]}
+
+    # The settings count only after the button (user's request, 2026-11-14); on both pages
+    # that have settings.
+    save = [{"type": "button", "name": "Opslaan en herberekenen",
+             "icon": "mdi:content-save", "show_state": False,
+             "tap_action": {"action": "perform-action",
+                            "perform_action": "input_button.press",
+                            "target": {"entity_id": battery.BUTTON}}},
+            {"type": "markdown", "content":
+                "Een gewijzigde instelling telt pas na *Opslaan en herberekenen*; martha rekent "
+                "het dan binnen enkele seconden opnieuw uit."}]
+
+    # Batterij (user's request, 2026-11-13): the size and power of a home battery, and how it
+    # would have charged and discharged with the measured surplus and purchase (battery.py:
+    # external statistics per hour, recomputed within seconds after a change). Pink (C27).
+    # On the page itself only Levering met batterij, with under it the buttons Lading,
+    # Investering and Instellingen to pages of their own (user's request, 2026-11-17), then
+    # the policy.
+    battery_page = sub("Batterij", "batterij", "mdi:home-battery", [
                             # Opwek met batterij is called Opladen van de batterij (user's
                             # request, 2026-11-17).
                             # Levering met batterij first (user's request, 2026-11-17; was
                             # Gebruik met batterij under Opwek met batterij): as Levering, with
-                            # the battery discharge as a third colour. Then Opladen van de batterij,
-                            # with the battery charge (user's request, 2026-11-13). Grid = what
-                            # would still come from or go to the grid with the battery.
+                            # the battery discharge as a third colour. Grid = what would still
+                            # come from or go to the grid with the battery.
                             *dashboards.picked("battery", {
                                 "type": "statistics-graph", "title": "Levering met batterij",
                                 "chart_type": "bar-stack", "stat_types": ["change"],
@@ -630,28 +652,14 @@ def views(ids, use_power=None, net=None):
                                      "unit": "kWh", "cost": battery.stat_id("discharge_value"),
                                      "cost_label": "-", "in_total": False})
                                     if r["value"]]),
-                            *dashboards.picked("battery", {
-                                "type": "statistics-graph", "title": "Opladen van de batterij",
-                                "chart_type": "bar-stack", "stat_types": ["change"],
-                                "entities": [x for x in (
-                                    {"entity": e("solar_total_self_use"), "name": "Naar het huis",
-                                     "color": C["pv_self"]},
-                                    {"entity": battery.stat_id("charge"), "name": "Batterij opladen",
-                                     "color": C["battery"]},
-                                    {"entity": battery.stat_id("grid_export"), "name": "Naar het net",
-                                     "color": C["pv_export"]}) if x["entity"]]}, picker=False),
-                            {"type": "statistics-graph", "title": "Lading", "chart_type": "line",
-                             "stat_types": ["mean"], "energy_date_selection": True,
-                             "collection_key": dashboards.COLLECTIONS["battery"],
-                             "entities": [{"entity": battery.stat_id("level"), "name": "Lading",
-                                           "color": C["battery_level"]}]},
-                            # The settings of the battery on a page of their own, behind
-                            # a button here (user's request, 2026-11-17).
                             {"type": "grid", "columns": 3, "square": False, "cards": [{
-                                "type": "button", "name": "Instellingen", "icon": "mdi:cog",
-                                "show_state": False, "tap_action": {
-                                    "action": "navigate", "navigation_path":
-                                    f"/{dashboards.DASHBOARDS['electricity'][0]}/batterij-instellingen"}}]},
+                                "type": "button", "name": name, "icon": icon, "show_state": False,
+                                "tap_action": {"action": "navigate",
+                                               "navigation_path": f"/{elec}/{path}"}}
+                                for name, icon, path in (
+                                    ("Lading", "mdi:battery-charging", "batterij-lading"),
+                                    ("Investering", "mdi:cash", "batterij-investering"),
+                                    ("Instellingen", "mdi:cog", "batterij-instellingen"))]},
                             # The policy in short (user's request, 2026-11-13).
                             {"type": "markdown", "content":
                                 "**Beleid**\n"
@@ -670,7 +678,48 @@ def views(ids, use_power=None, net=None):
                                 "opgeslagen instellingen. Een gewijzigde instelling telt pas na "
                                 "*Opslaan en herberekenen*; martha rekent het dan binnen enkele "
                                 "seconden opnieuw uit. Herlaad de pagina om het te zien."},
-                            # At the very bottom the saving since the start (user's request,
+                        ], parent="levering")
+    # Lading: the two graphs that were under Levering met batterij (user's request,
+    # 2026-11-17): Opladen van de batterij, with the battery charge (user's request,
+    # 2026-11-13), and the charge level.
+    battery_charge = sub("Lading", "batterij-lading", "mdi:battery-charging", [
+                            *dashboards.picked("battery", {
+                                "type": "statistics-graph", "title": "Opladen van de batterij",
+                                "chart_type": "bar-stack", "stat_types": ["change"],
+                                "entities": [x for x in (
+                                    {"entity": e("solar_total_self_use"), "name": "Naar het huis",
+                                     "color": C["pv_self"]},
+                                    {"entity": battery.stat_id("charge"), "name": "Batterij opladen",
+                                     "color": C["battery"]},
+                                    {"entity": battery.stat_id("grid_export"), "name": "Naar het net",
+                                     "color": C["pv_export"]}) if x["entity"]]}),
+                            {"type": "statistics-graph", "title": "Lading", "chart_type": "line",
+                             "stat_types": ["mean"], "energy_date_selection": True,
+                             "collection_key": dashboards.COLLECTIONS["battery"],
+                             "entities": [{"entity": battery.stat_id("level"), "name": "Lading",
+                                           "color": C["battery_level"]}]},
+                            {"type": "statistics-graph", "title": "Lading", "chart_type": "line",
+                             "stat_types": ["mean"], "energy_date_selection": True,
+                             "collection_key": dashboards.COLLECTIONS["battery"],
+                             "entities": [{"entity": battery.stat_id("level"), "name": "Lading",
+                                           "color": C["battery_level"]}]},
+                        ])
+    # Investering (user's request, 2026-11-17): per hour what the battery cost (its wear),
+    # what it yielded (the net saving: what the discharged kWh would have cost from the grid
+    # minus the feed-in compensation given up by charging) and the result (yield - cost);
+    # then the table and the financial settings.
+    battery_money = sub("Investering", "batterij-investering", "mdi:cash", [
+                            *dashboards.picked("battery", {
+                                "type": "statistics-graph", "title": "Kosten en opbrengst",
+                                "chart_type": "bar", "stat_types": ["change"], "period": "hour",
+                                "entities": [
+                                    {"entity": battery.stat_id("wear"), "name": "Kosten",
+                                     "color": C["battery_cost"]},
+                                    {"entity": battery.stat_id("net_saving"), "name": "Opbrengst",
+                                     "color": C["battery_yield"]},
+                                    {"entity": battery.stat_id("result"), "name": "Resultaat",
+                                     "color": C["battery_result"]}]}),
+                            # The saving since the start (user's request,
                             # 2026-11-13): kWh from the battery instead of the grid, and
                             # what it would have cost from the grid; in total, per day on
                             # average, and that per day times 365 for a year.
@@ -730,26 +779,23 @@ def views(ids, use_power=None, net=None):
                                   "solar_battery_net_saving_day", "solar_battery_charged",
                                   "solar_battery_charged_day", "solar_battery_loss",
                                   "solar_battery_loss_day", "solar_battery_cycles",
-                                  "solar_battery_stored")) else [])]]}]}
-    # The settings count only after the button (user's request, 2026-11-14).
+                                  "solar_battery_stored")) else []),
+                            {"type": "entities", "title": "Investering", "entities": [
+                                f"input_number.solar_{k}" for k in battery.MONEY]},
+                            *save])
+    # Instellingen: only the settings of the battery itself (user's request, 2026-11-17).
     battery_settings = {
         "title": "Instellingen batterij", "path": "batterij-instellingen", "icon": "mdi:cog",
         "parent": "batterij", "cards": [
             {"type": "entities", "title": "Batterij", "entities": [
-                f"input_number.solar_{k}" for k in battery.SETTINGS]},
-            {"type": "button", "name": "Opslaan en herberekenen",
-             "icon": "mdi:content-save", "show_state": False,
-             "tap_action": {"action": "perform-action",
-                            "perform_action": "input_button.press",
-                            "target": {"entity_id": battery.BUTTON}}},
-            {"type": "markdown", "content":
-                "Een gewijzigde instelling telt pas na *Opslaan en herberekenen*; martha rekent "
-                "het dan binnen enkele seconden opnieuw uit."}]}
+                f"input_number.solar_{k}" for k in battery.SETTINGS if k not in battery.MONEY]},
+            *save]}
     # Omvormer, Overschot and the dynamic contract are not shown (user's request, 2026-11-11);
     # their sensors and helpers stay.
     if not ids:
         return []
-    return [v for v in (overview, net, pv_page) if v] + [battery_page, battery_settings]
+    return [v for v in (overview, net, pv_page) if v] + [battery_page, battery_charge,
+                                                          battery_money, battery_settings]
 
 
 def main():
