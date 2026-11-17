@@ -441,7 +441,7 @@ def boiler_view(e):
     cards = [
         # First the litres delivered from the tank as tap water (user's request, 2026-11-16),
         # in the colour of Uit boilervat; then the litres in the tank; then as Opwek met
-        # batterij the surplus, into the tank or to the grid, and as Gebruik met batterij the
+        # batterij the surplus, into the tank or to the grid, and as Levering met batterij the
         # heat for hot water, from the tank or from gas.
         *dashboards.picked("boiler", {
             "type": "statistics-graph", "title": "Tapwater uit het vat", "chart_type": "bar",

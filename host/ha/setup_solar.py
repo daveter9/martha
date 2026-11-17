@@ -590,11 +590,21 @@ def views(ids, use_power=None, net=None):
                         {**c, "grid_options": {"columns": "full"}} for c in [
                             # Graphs first, then the settings and the policy (user's
                             # request, 2026-11-13).
-                            # As Opwek, with the battery charge; under it as Gebruik
-                            # woning on Zonnepanelen, with the battery discharge as a third
-                            # colour (user's request, 2026-11-13; Opwek first, user's
-                            # request, 2026-11-16). Grid = what would still come from or go
-                            # to the grid with the battery.
+                            # Levering met batterij first (user's request, 2026-11-17; was
+                            # Gebruik met batterij under Opwek met batterij): as Levering, with
+                            # the battery discharge as a third colour. Then Opwek met batterij,
+                            # with the battery charge (user's request, 2026-11-13). Grid = what
+                            # would still come from or go to the grid with the battery.
+                            *dashboards.picked("battery", {
+                                "type": "statistics-graph", "title": "Levering met batterij",
+                                "chart_type": "bar-stack", "stat_types": ["change"],
+                                "entities": [x for x in (
+                                    {"entity": e("solar_total_self_use"), "name": "PV",
+                                     "color": C["pv_self"]},
+                                    {"entity": battery.stat_id("discharge"),
+                                     "name": "Batterij ontladen", "color": C["battery_discharge"]},
+                                    {"entity": battery.stat_id("grid_import"), "name": "Net",
+                                     "color": C["grid"]}) if x["entity"]]}),
                             *dashboards.picked("battery", {
                                 "type": "statistics-graph", "title": "Opwek met batterij",
                                 "chart_type": "bar-stack", "stat_types": ["change"],
@@ -604,18 +614,7 @@ def views(ids, use_power=None, net=None):
                                     {"entity": battery.stat_id("charge"), "name": "Batterij opladen",
                                      "color": C["battery"]},
                                     {"entity": battery.stat_id("grid_export"), "name": "Naar het net",
-                                     "color": C["pv_export"]}) if x["entity"]]}),
-                            {"type": "statistics-graph", "title": "Gebruik met batterij",
-                             "chart_type": "bar-stack", "stat_types": ["change"],
-                             "energy_date_selection": True,
-                             "collection_key": dashboards.COLLECTIONS["battery"],
-                             "entities": [x for x in (
-                                 {"entity": e("solar_total_self_use"), "name": "PV",
-                                  "color": C["pv_self"]},
-                                 {"entity": battery.stat_id("discharge"),
-                                  "name": "Batterij ontladen", "color": C["battery_discharge"]},
-                                 {"entity": battery.stat_id("grid_import"), "name": "Net",
-                                  "color": C["grid"]}) if x["entity"]]},
+                                     "color": C["pv_export"]}) if x["entity"]]}, picker=False),
                             {"type": "statistics-graph", "title": "Lading", "chart_type": "line",
                              "stat_types": ["mean"], "energy_date_selection": True,
                              "collection_key": dashboards.COLLECTIONS["battery"],
