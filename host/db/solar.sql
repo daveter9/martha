@@ -985,7 +985,10 @@ BEGIN
         a_v := a_v + d * rec.p_in;
         a_cv := a_cv + c * rec.p_out;
         a_iv := a_iv + (rec.import_kwh - d) * rec.p_in;
-        a_w := a_w + c * eta_c * wear_kwh;
+        -- Cycles x the price of a cycle (user's request, 2026-11-17; before, only the
+        -- charging counted): half a cycle per capacity in, half per capacity out, as in the
+        -- graph Cycli per uur (battery.CYCLES); in total the same as before.
+        a_w := a_w + (c * eta_c + d / eta_d) / 2 * wear_kwh;
         a_l := a_l + c * (1 - eta_c) + d * (1 / eta_d - 1);
         a_min := least(a_min, soc); a_max := greatest(a_max, soc);
     END LOOP;

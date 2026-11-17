@@ -17,7 +17,7 @@ solar_battery_1h, from solar_battery_start() (2026-11-11). This script puts them
   martha:battery_wear  EUR of wear: purchase price / cycles per full cycle charged (sum)
   martha:battery_discharge_value  EUR the discharged kWh would have cost from the grid (sum)
   martha:battery_net_saving  EUR yield: discharge_value - the feed-in given up (sum)
-  martha:battery_result  EUR yield - wear (sum)
+  martha:battery_result  EUR net profit: yield - wear (sum)
   martha:battery_cycle_charge, _discharge  the part of a full cycle per hour (sum, cycli)
 Next to the title of Levering met batterij: Net with grid_import_cost, Batterij with
 discharge_value (user's request, 2026-11-17); the wear is written but not shown.
@@ -63,7 +63,7 @@ EUROS = (("grid_import_cost", "import_after_value", "Met batterij kosten uit het
          # yield = the net saving (what the discharged kWh would have cost from the grid minus
          # the feed-in compensation given up by charging), the result = yield - wear.
          ("net_saving", "discharged_value - charged_value", "Batterij opbrengst"),
-         ("result", "discharged_value - charged_value - wear", "Batterij resultaat"))
+         ("result", "discharged_value - charged_value - wear", "Batterij netto winst"))
 # Helper keys (input_number.solar_<key>) saved by the button.
 SETTINGS = ("battery_capacity", "battery_power", "battery_charge_efficiency",
             "battery_discharge_efficiency", "battery_price", "battery_cycles")

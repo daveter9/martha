@@ -711,21 +711,21 @@ def views(ids, use_power=None, net=None):
                                  {"entity": battery.stat_id("cycle_discharge"),
                                   "name": "Ontladen", "color": C["battery_discharge"]}]},
                         ])
-    # Investering (user's request, 2026-11-17): per hour what the battery cost (its wear),
-    # what it yielded (the net saving: what the discharged kWh would have cost from the grid
-    # minus the feed-in compensation given up by charging) and the result (yield - cost);
-    # then the table and the financial settings.
+    # Investering (user's request, 2026-11-17): per hour the yield of the battery (the net
+    # saving: what the discharged kWh would have cost from the grid minus the feed-in
+    # compensation given up by charging) as a stacked bar of the costs (cycles x the price of a
+    # cycle) and the net profit (yield - costs), so the top is the yield (user's request,
+    # 2026-11-17; before, three bars Kosten, Opbrengst, Resultaat); then the table and the
+    # financial settings.
     battery_money = sub("Investering", "batterij-investering", "mdi:cash", [
                             *dashboards.picked("battery", {
-                                "type": "statistics-graph", "title": "Kosten en opbrengst",
-                                "chart_type": "bar", "stat_types": ["change"], "period": "hour",
-                                "entities": [
+                                "type": "statistics-graph", "title": "Opbrengst",
+                                "chart_type": "bar-stack", "stat_types": ["change"],
+                                "period": "hour", "entities": [
                                     {"entity": battery.stat_id("wear"), "name": "Kosten",
                                      "color": C["battery_cost"]},
-                                    {"entity": battery.stat_id("net_saving"), "name": "Opbrengst",
-                                     "color": C["battery_yield"]},
-                                    {"entity": battery.stat_id("result"), "name": "Resultaat",
-                                     "color": C["battery_result"]}]}),
+                                    {"entity": battery.stat_id("result"), "name": "Netto winst",
+                                     "color": C["battery_profit"]}]}),
                             # The saving since the start (user's request,
                             # 2026-11-13): kWh from the battery instead of the grid, and
                             # what it would have cost from the grid; in total, per day on
