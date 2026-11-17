@@ -497,24 +497,43 @@ def overview(path, title, subviews, values, extra=(), table=None, split=(), use=
 START = "/lovelace/thuis"
 
 
+GRAPHS = ("statistics-graph", "history-graph", "custom:martha-period-graph",
+          "custom:martha-thermostat-graph", "custom:martha-gas-split")
+
+
 def titled(view, head, back):
-    """The view as a sections view whose first row is a back button next to the title and
-    subtitle (C25). A masonry view's cards become one full-width section. The back button and
-    title go in the same section as the first full-width one, without the gap between
-    sections (user's request, 2026-11-11)."""
-    top = [{"type": "button", "icon": "mdi:arrow-left", "show_name": False, "show_state": False,
-            "tap_action": {"action": "navigate", "navigation_path": back},
-            "grid_options": {"columns": 2, "rows": 1}},
-           {**heading(*head), "grid_options": {"columns": 10}}]
+    """The view as a sections view with a back button (C25). No title on the page (user's
+    request, 2026-11-17; 'head' is no longer shown): the back button is page wide, under the
+    buttons, or else under the first graph, or at the top of a page with neither. A button
+    row right after the first graph counts as its buttons. A masonry view's cards become one
+    full-width section."""
+    button = {"type": "button", "icon": "mdi:arrow-left", "show_name": False, "show_state": False,
+              "tap_action": {"action": "navigate", "navigation_path": back},
+              "grid_options": {"columns": "full", "rows": 1}}
     if view.get("type") == "sections":
-        sections = [dict(s) for s in view["sections"]]
+        sections = [dict(s, cards=list(s["cards"])) for s in view["sections"]]
     else:
         sections = [{"type": "grid", "column_span": 4,
                      "cards": [{**c, "grid_options": {"columns": "full"}} for c in view["cards"]]}]
-    if sections and sections[0].get("column_span") == 4:
-        sections[0]["cards"] = top + sections[0]["cards"]
+    if not sections or sections[0].get("column_span") != 4:
+        sections.insert(0, {"type": "grid", "column_span": 4, "cards": []})
+    cards = sections[0]["cards"]
+
+    def kind(c):
+        t = c.get("type")
+        return "grid" if t == "grid" else "graph" if t in GRAPHS else None
+    kinds = [kind(c) for c in cards]
+    graph = kinds.index("graph") if "graph" in kinds else None
+    grid = kinds.index("grid") if "grid" in kinds else None
+    if graph is not None and graph + 1 < len(cards) and kinds[graph + 1] == "grid":
+        at = graph + 2
+    elif grid is not None and (graph is None or grid < graph):
+        at = grid + 1
+    elif graph is not None:
+        at = graph + 1
     else:
-        sections.insert(0, {"type": "grid", "column_span": 4, "cards": top})
+        at = 0
+    cards.insert(at, button)
     keep = {k: view[k] for k in ("title", "path", "icon") if k in view}
     return {**keep, "type": "sections", "max_columns": 4, "sections": sections}
 
