@@ -415,7 +415,7 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   toont alleen *Levering met batterij* met de totalen, daaronder drie knoppen en dan het beleid.
   De knoppen gaan naar drie pagina's met terugpijl naar Batterij:
   - **Lading** (`/batterij-lading`): *Opladen van de batterij* en *Lading*, op een eigen
-    datumkiezer. Daaronder **Cycli per uur** (verzoek van de gebruiker, 2026-11-17): welk deel
+    datumkiezer. Daaronder **Cycli** (verzoek van de gebruiker, 2026-11-17; eerst *Cycli per uur*), met boven *Lading* en *Cycli* nog een datumkiezer die met de bovenste meegaat (zelfde collectie; verzoek van de gebruiker, 2026-11-17): welk deel
     van een volle cyclus elk uur gebruikt, *Opladen* (roze) en *Ontladen* (paars) gestapeld, zodat
     de bovenkant het totaal is. Een volle cyclus is de capaciteit erin én eruit, dus elke kWh
     telt voor 1 / (2 × capaciteit): bij 2 kWh is 200 Wh laden 1/20 en 400 Wh ontladen 2/20. Het
@@ -424,7 +424,7 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
     `martha:battery_cycle_charge` en `_discharge`, eenheid *cycli*). Rechtsboven de totalen van de gekozen dagen: *Totaal*, *Opladen*, *Ontladen* in cycli (verzoek van de gebruiker, 2026-11-17).
   - **Investering** (`/batterij-investering`): de grafiek **Opbrengst**, altijd **per uur**, een
     gestapelde staaf (verzoek van de gebruiker, 2026-11-17; eerst *Kosten en opbrengst* met
-    drie losse staven): onderaan *Kosten* = cycli × cyclusprijs (de cycli van *Cycli per uur*,
+    drie losse staven): onderaan *Kosten* = cycli × cyclusprijs (de cycli van *Cycli*,
     opladen en ontladen; cyclusprijs = aanschafprijs / aantal cycli; `martha:battery_wear`,
     magenta `#d500f9`; eerst zwart, onzichtbaar in het donkere thema, verzoek van de gebruiker, 2026-11-17), daarboven *Netto winst* = opbrengst − kosten (`martha:battery_result`,
     lichtgroen `#7cb342`). De bovenkant is de opbrengst: de netto besparing, wat de ontladen kWh
