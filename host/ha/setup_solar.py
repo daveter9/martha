@@ -459,7 +459,7 @@ def views(ids, use_power=None, net=None):
                 {"name": "Naar huis", "value": e("solar_total_self_use"), "unit": "kWh",
                  "cost": battery.PV_SAVING, "cost_label": "-"},
                 {"name": "Naar net", "value": e("solar_total_export"), "unit": "kWh",
-                 "cost": battery.PV_REVENUE, "cost_label": "vergoeding"}])
+                 "cost": battery.PV_REVENUE, "cost_label": "-"}])
     if e("solar_growatt_power"):
         cards += dashboards.picked("solar", {
             "type": "statistics-graph", "title": "Vermogen", "chart_type": "line",

@@ -195,8 +195,12 @@ class MarthaPeriodGraph extends HTMLElement {
       const add = (k, list) => (list.length && list.every((r) => r[k] !== null)
         ? list.reduce((a, r) => a + r[k], 0) : null);
       // Totaal first (user's request, 2026-11-17).
+      // When everything in Totaal is a saving (a minus), Totaal is one too (Opwek; user's
+      // request, 2026-11-17).
+      const counted = rows.filter((r) => r.inTotal);
       rows.unshift({ name: "Totaal", unit: rows[0].unit, value: add("value", rows),
-                     eur: add("eur", rows.filter((r) => r.inTotal)), label: "" });
+                     eur: add("eur", counted),
+                     label: counted.length && counted.every((r) => r.label === "-") ? "-" : "" });
     }
     const n = (v, d) => v.toLocaleString("nl-NL", { minimumFractionDigits: d, maximumFractionDigits: d });
     // Litres without decimals, the rest with two.
