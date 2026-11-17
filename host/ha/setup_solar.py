@@ -592,15 +592,13 @@ def views(ids, use_power=None):
                              "collection_key": dashboards.COLLECTIONS["battery"],
                              "entities": [{"entity": battery.stat_id("level"), "name": "Lading",
                                            "color": C["battery_level"]}]},
-                            # The settings count only after the button (user's request,
-                            # 2026-11-14).
-                            {"type": "entities", "title": "Instellingen", "entities": [
-                                f"input_number.solar_{k}" for k in battery.SETTINGS]},
-                            {"type": "button", "name": "Opslaan en herberekenen",
-                             "icon": "mdi:content-save", "show_state": False,
-                             "tap_action": {"action": "perform-action",
-                                            "perform_action": "input_button.press",
-                                            "target": {"entity_id": battery.BUTTON}}},
+                            # The settings of the battery on a page of their own, behind
+                            # a button here (user's request, 2026-11-17).
+                            {"type": "grid", "columns": 3, "square": False, "cards": [{
+                                "type": "button", "name": "Instellingen", "icon": "mdi:cog",
+                                "show_state": False, "tap_action": {
+                                    "action": "navigate", "navigation_path":
+                                    f"/{dashboards.DASHBOARDS['electricity'][0]}/batterij-instellingen"}}]},
                             # The policy in short (user's request, 2026-11-13).
                             {"type": "markdown", "content":
                                 "**Beleid**\n"
@@ -680,12 +678,26 @@ def views(ids, use_power=None):
                                   "solar_battery_charged_day", "solar_battery_loss",
                                   "solar_battery_loss_day", "solar_battery_cycles",
                                   "solar_battery_stored")) else [])]]}]}
+    # The settings count only after the button (user's request, 2026-11-14).
+    battery_settings = {
+        "title": "Instellingen batterij", "path": "batterij-instellingen", "icon": "mdi:cog",
+        "parent": "batterij", "cards": [
+            {"type": "entities", "title": "Batterij", "entities": [
+                f"input_number.solar_{k}" for k in battery.SETTINGS]},
+            {"type": "button", "name": "Opslaan en herberekenen",
+             "icon": "mdi:content-save", "show_state": False,
+             "tap_action": {"action": "perform-action",
+                            "perform_action": "input_button.press",
+                            "target": {"entity_id": battery.BUTTON}}},
+            {"type": "markdown", "content":
+                "Een gewijzigde instelling telt pas na *Opslaan en herberekenen*; martha rekent "
+                "het dan binnen enkele seconden opnieuw uit."}]}
     # Omvormer, Investering, Overschot and Contract are not shown (user's request, 2026-11-11);
     # their sensors and helpers stay.
     views = [("Instellingen", "instellingen", "mdi:cog", settings)]
     if not ids:
         return []
-    return [v for v in (overview, pv_page) if v] + [battery_page] + [
+    return [v for v in (overview, pv_page) if v] + [battery_page, battery_settings] + [
         {"title": t, "path": p, "icon": i, "parent": "levering", "cards": clean(c)}
         for t, p, i, c in views]
 

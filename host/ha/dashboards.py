@@ -37,6 +37,7 @@ HEADINGS = {
     ("electricity", "zonnepanelen"): "Zonnepanelen",
     ("electricity", "batterij"): "Batterij",
     ("electricity", "instellingen"): "Instellingen stroom",
+    ("electricity", "batterij-instellingen"): "Instellingen batterij",
     ("heating", "gas"): HEADINGS_GAS,
     ("heating", "berekening"): "Berekening",
     ("heating", "instellingen"): "Instellingen verwarming",
