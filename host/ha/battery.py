@@ -66,10 +66,11 @@ EUROS = (("grid_import_cost", "import_after_value", "Met batterij kosten uit het
          ("result", "discharged_value - charged_value - wear", "Batterij netto winst"))
 # Helper keys (input_number.solar_<key>) saved by the button.
 SETTINGS = ("battery_capacity", "battery_power", "battery_charge_efficiency",
-            "battery_discharge_efficiency", "battery_price", "battery_cycles")
+            "battery_discharge_efficiency", "battery_price", "battery_cycles",
+            "battery_lifetime")
 # The financial ones, on the page Investering instead of Instellingen (user's request,
 # 2026-11-17).
-MONEY = ("battery_price", "battery_cycles")
+MONEY = ("battery_price", "battery_cycles", "battery_lifetime")
 GRID_COST = "martha:grid_cost"
 PV_SAVING = "martha:pv_saving"
 PV_REVENUE = "martha:pv_revenue"
@@ -158,8 +159,160 @@ def import_statistics(ws):
         import_euros(ws, stat_id(key), column, name, unit="cycli", digits=6)
     sum_c, sum_d = sums["charge"], sums["discharge"]
     m.log(f"battery: {n} hours simulated, {sum_c:.1f} kWh charged, {sum_d:.1f} kWh discharged")
+    try:
+        forecast()
+    except Exception as e:  # noqa: BLE001 (the forecast must not stop the statistics)
+        m.log(f"battery: no forecast: {e}")
     for stat, column, name in COSTS:
         import_costs(ws, stat, column, name)
+
+
+# --- Forecast over the lifetime (user's request, 2026-11-19) ---------------------------------
+# A model year per hour: the standard use profile of a household and the generation of 1 kWp
+# in De Bilt (battery_profile.csv, see its header), each scaled to a year with what was
+# measured since the battery start: the measured use and generation divided by the share of
+# the profile in those same hours. The battery is simulated over that year per hour with the
+# saved settings and today's prices. What the simulation on the real minutes discharged since
+# the start, divided by what the model year discharged in the same hours, is the factor of
+# reality versus the profile; it scales the model year. Over the lifetime: years = the
+# lifetime, or fewer when the cycles run out first; prices grow per year (growth_import,
+# growth_feed_in). DESIGN.md, *Prognose*.
+PROFILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "battery_profile.csv")
+FORECAST_KEY = "battery_forecast"
+MONTHS = ("jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec")
+
+
+def setting(key, default):
+    v = m.psql(f"SELECT solar_setting_now('{key}')").strip()
+    return float(v) if v else default
+
+
+def nl(v, d=2):
+    return f"{v:,.{d}f}".replace(",", " ").replace(".", ",").replace(" ", ".")
+
+
+def forecast():
+    rows = []
+    with open(PROFILE) as f:
+        for line in f:
+            if line[0].isdigit():
+                mo, da, ho, u, p = line.split(",")
+                rows.append(((int(mo), int(da), int(ho)), float(u), float(p)))
+    # The measured hours since the battery start (whole hours), keyed as the profile (UTC).
+    measured = {}
+    for line in m.psql(
+            "SELECT extract(month FROM h), extract(day FROM h), extract(hour FROM h), u, p, "
+            "coalesce(b.discharged, 0) FROM (SELECT date_trunc('hour', minute) AT TIME ZONE 'UTC' "
+            "AS h, date_trunc('hour', minute) AS hour, sum(coalesce(use_total, 0)) AS u, "
+            "sum(coalesce(pv, 0)) AS p FROM solar_1m WHERE minute >= solar_battery_start() "
+            "AND minute < date_trunc('hour', now()) GROUP BY 1, 2) s "
+            "LEFT JOIN solar_battery_1h b ON b.hour = s.hour").splitlines():
+        mo, da, ho, u, p, d = line.split("|")
+        measured[(int(float(mo)), int(float(da)), int(float(ho)))] = (float(u), float(p), float(d))
+    profile = {k: (u, p) for k, u, p in rows}
+    keys = [k for k in measured if k in profile]
+    share_u = sum(profile[k][0] for k in keys)
+    share_p = sum(profile[k][1] for k in keys)
+    if not keys or share_u <= 0 or share_p <= 0:
+        raise m.Error("not enough measured hours")
+    use_year = sum(measured[k][0] for k in keys) / share_u
+    pv_year = sum(measured[k][1] for k in keys) / share_p
+
+    cap = float(m.psql("SELECT solar_battery_setting('battery_capacity', 0)"))
+    power = float(m.psql("SELECT solar_battery_setting('battery_power', 0)"))
+    eta_c = max(min(float(m.psql("SELECT solar_battery_setting('battery_charge_efficiency', 95)"))
+                    / 100, 1), 0.01)
+    eta_d = max(min(float(m.psql("SELECT solar_battery_setting('battery_discharge_efficiency', 95)"))
+                    / 100, 1), 0.01)
+    price = float(m.psql("SELECT solar_battery_setting('battery_price', 2500)"))
+    n_cycles = max(float(m.psql("SELECT solar_battery_setting('battery_cycles', 6000)")), 1)
+    life = max(float(m.psql("SELECT solar_battery_setting('battery_lifetime', 15)")), 1)
+    p_low, p_normal = setting("import_low", 0), setting("import_normal", 0)
+    p_out = setting("feed_in", 0) - setting("feed_in_cost", 0)
+    g_in, g_out = setting("growth_import", 0) / 100, setting("growth_feed_in", 0) / 100
+
+    # One model year, twice so the charge level at 1 January is that of 31 December.
+    import zoneinfo
+    tz = zoneinfo.ZoneInfo("Europe/Amsterdam")
+    soc = 0.0
+    per_hour = {}
+    for run in (0, 1):
+        for k, u_frac, p_frac in rows:
+            u, p = use_year * u_frac, pv_year * p_frac
+            c = min(max(p - u, 0), power, (cap - soc) / eta_c) if cap > 0 else 0
+            soc += c * eta_c
+            d = min(max(u - p, 0), power, soc * eta_d)
+            soc -= d / eta_d
+            if run:
+                # Dal: weekdays 23-7 and the weekend, on the calendar of the profile (2026).
+                t = datetime.datetime(2026, k[0], k[1], k[2], tzinfo=datetime.timezone.utc)
+                lt = t.astimezone(tz)
+                low = lt.weekday() >= 5 or lt.hour >= 23 or lt.hour < 7
+                per_hour[k] = (u, p, c, d, d * (p_low if low else p_normal), c * p_out)
+    model_d = sum(per_hour[k][3] for k in keys)
+    real_d = sum(measured[k][2] for k in keys)
+    factor = real_d / model_d if model_d > 0.01 else 1.0
+    year = [sum(v[i] for v in per_hour.values()) for i in range(6)]
+    avoided, lost = year[4] * factor, year[5] * factor
+    cycles_year = factor * (year[2] * eta_c + year[3] / eta_d) / (2 * cap) if cap > 0 else 0
+    years = min(life, n_cycles / cycles_year) if cycles_year > 0 else life
+    total, y = 0.0, 0
+    while y < years:
+        part = min(1, years - y)
+        total += part * (avoided * (1 + g_in) ** y - lost * (1 + g_out) ** y)
+        y += 1
+    first = m.psql("SELECT to_char(solar_battery_start() AT TIME ZONE 'Europe/Amsterdam', "
+                   "'FMDD-FMMM-YYYY')").strip()
+    days = len(keys) / 24
+
+    md = ["**Gemeten versus het profiel**", "",
+          f"Gemeten sinds {first}: {nl(days, 1)} dagen. Gebruik en opwek van het profiel "
+          "zijn geschaald naar de meting; de batterij niet.", "",
+          "<table><tr><th></th><th align=\"right\">Gemeten</th>"
+          "<th align=\"right\">Profiel</th></tr>",
+          f"<tr><td>Gebruik</td><td align=\"right\">{nl(sum(measured[k][0] for k in keys), 1)} kWh</td>"
+          f"<td align=\"right\">{nl(use_year * share_u, 1)} kWh</td></tr>",
+          f"<tr><td>Opwek</td><td align=\"right\">{nl(sum(measured[k][1] for k in keys), 1)} kWh</td>"
+          f"<td align=\"right\">{nl(pv_year * share_p, 1)} kWh</td></tr>",
+          f"<tr><td>Uit de batterij</td><td align=\"right\">{nl(real_d, 1)} kWh</td>"
+          f"<td align=\"right\">{nl(model_d, 1)} kWh</td></tr></table>", "",
+          f"De batterij levert nu **{nl(factor, 2)}×** wat het profiel voorspelt"
+          + (" (het profiel voorspelt nog niets, dus 1×)." if model_d <= 0.01 else "."), "",
+          "**Een jaar**", "",
+          "<table><tr><th></th><th align=\"right\">Gebruik</th><th align=\"right\">Opwek</th>"
+          "<th align=\"right\">Uit batterij</th><th align=\"right\">Opbrengst</th></tr>"]
+    for mo in range(1, 13):
+        v = [sum(x[i] for k, x in per_hour.items() if k[0] == mo) for i in range(6)]
+        md.append(f"<tr><td>{MONTHS[mo - 1]}</td><td align=\"right\">{nl(v[0], 0)} kWh</td>"
+                  f"<td align=\"right\">{nl(v[1], 0)} kWh</td>"
+                  f"<td align=\"right\">{nl(v[3] * factor, 0)} kWh</td>"
+                  f"<td align=\"right\">{nl((v[4] - v[5]) * factor)} €</td></tr>")
+    md.append(f"<tr><td><b>Jaar</b></td><td align=\"right\"><b>{nl(year[0], 0)} kWh</b></td>"
+              f"<td align=\"right\"><b>{nl(year[1], 0)} kWh</b></td>"
+              f"<td align=\"right\"><b>{nl(year[3] * factor, 0)} kWh</b></td>"
+              f"<td align=\"right\"><b>{nl(avoided - lost)} €</b></td></tr></table>")
+    md += ["", "**Levensduur**", "",
+           "<table>",
+           f"<tr><td>Cycli per jaar</td><td align=\"right\">{nl(cycles_year, 0)}</td></tr>",
+           f"<tr><td>Jaren</td><td align=\"right\">{nl(years, 1)}"
+           + (" (cycli op)" if years < life else "") + "</td></tr>",
+           f"<tr><td>Opbrengst</td><td align=\"right\">{nl(total)} €</td></tr>",
+           f"<tr><td>Aanschafprijs</td><td align=\"right\">{nl(price)} €</td></tr>",
+           f"<tr><td><b>Netto</b></td><td align=\"right\"><b>{nl(total - price)} €</b></td></tr>",
+           "</table>", "",
+           "Gebruik en opwek per uur uit een standaardprofiel (huishouden, NEDU E1A 2026) en "
+           "1 kWp in De Bilt (PVGIS, 2023), geschaald naar wat sinds de start gemeten is; de "
+           "batterij per uur met de opgeslagen instellingen, de inkoopprijs van nu en de "
+           "terugleververgoeding (na het salderen). Opbrengst = wat de ontladen kWh uit het net "
+           "hadden gekost min de gemiste terugleververgoeding, met de prijsstijging per jaar. "
+           "Hoe langer er gemeten is, hoe beter de schatting; in november is de opwek klein."]
+    detail = "\n".join(md)
+    m.psql("INSERT INTO solar_result (key, value, detail, updated) VALUES "
+           f"('{FORECAST_KEY}', {total - price}, $md${detail}$md$, now()) "
+           "ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, detail = EXCLUDED.detail, "
+           "updated = EXCLUDED.updated")
+    m.log(f"battery: forecast factor {factor:.2f}, {avoided - lost:.2f} EUR per year, "
+          f"{years:.1f} years, {total:.2f} EUR, net {total - price:.2f} EUR")
 
 
 def import_euros(ws, stat, column, name, unit="EUR", digits=4):

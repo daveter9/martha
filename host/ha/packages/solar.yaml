@@ -467,6 +467,18 @@ sql:
 
   # The feed-in compensation given up by charging instead of feeding in, and the net saving
   # (user's request, 2026-11-14).
+  # The forecast over the lifetime (battery.py forecast(); user's request, 2026-11-19): the
+  # net result as the state, the tables as the attribute detail (markdown) for the page
+  # Prognose.
+  - name: Batterij prognose
+    unique_id: solar_battery_forecast
+    icon: mdi:crystal-ball
+    unit_of_measurement: EUR
+    column: v
+    query: >-
+      SELECT round(value::numeric, 2) AS v, detail FROM solar_result
+      WHERE key = 'battery_forecast';
+
   - name: Batterij gemiste terugleververgoeding
     unique_id: solar_battery_lost_feed_in
     icon: mdi:cash-minus

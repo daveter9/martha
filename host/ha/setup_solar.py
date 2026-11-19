@@ -109,6 +109,9 @@ HELPERS = {
     # 2026-11-17). Estimates: about 500 EUR per kWh installed, LFP about 6000 cycles.
     "battery_price": ("Batterij: aanschafprijs", "EUR", 0, 100000, 1, 2500),
     "battery_cycles": ("Batterij: aantal cycli", "cycli", 1, 50000, 1, 6000),
+    # For the forecast (user's request, 2026-11-19): the years it lasts, unless the cycles run
+    # out first. Estimate: LFP about 15 years.
+    "battery_lifetime": ("Batterij: levensduur", "jaar", 1, 40, 1, 15),
 }
 
 
@@ -599,8 +602,8 @@ def views(ids, use_power=None, net=None):
 
     def sub(title, path, icon, cards, parent="batterij"):
         return {"type": "sections", "max_columns": 4, "title": title, "path": path, "icon": icon,
-                "parent": parent, "sections": [{"type": "grid", "column_span": 4,
-                                                "cards": full(cards)}]}
+                **({"parent": parent} if parent else {}),
+                "sections": [{"type": "grid", "column_span": 4, "cards": full(cards)}]}
 
     # The settings count only after the button (user's request, 2026-11-14); on both pages
     # that have settings.
@@ -821,8 +824,18 @@ def views(ids, use_power=None, net=None):
     # their sensors and helpers stay.
     if not ids:
         return []
+    # Prognose (user's request, 2026-11-19): what the battery yields over its lifetime, from a
+    # model year (standard use profile and pv in De Bilt) scaled to the measurements and to
+    # what the battery does now (battery.py forecast()). A button on the start screen next to
+    # Levering; the tables come as markdown from the attribute detail of the sensor.
+    forecast_page = sub("Prognose", "prognose", "mdi:crystal-ball", [
+        {"type": "markdown", "content":
+            f"{{{{ state_attr('{e('solar_battery_forecast')}', 'detail') "
+            "or 'Nog geen prognose: die komt bij het volgende hele uur.' }}"}],
+        parent=None) if e("solar_battery_forecast") else None
     return [v for v in (overview, net, pv_page) if v] + [battery_page, battery_charge,
-                                                          battery_money, battery_settings]
+                                                          battery_money, battery_settings] + (
+        [forecast_page] if forecast_page else [])
 
 
 def main():

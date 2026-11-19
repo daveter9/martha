@@ -353,6 +353,8 @@ install -m 0755 "$ROOT/host/ha/setup_solar.py" /usr/local/lib/martha/setup_solar
 # The simulated home battery as statistics in HA (page Batterij): a service that recomputes
 # as soon as a setting changes or an hour starts. Until 2026-11-13 a timer (every 5 minutes).
 install -m 0755 "$ROOT/host/ha/battery.py" /usr/local/lib/martha/battery.py
+# The model year of the forecast (standard profiles, in the repo: offline, C1).
+install -m 0644 "$ROOT/host/ha/battery_profile.csv" /usr/local/lib/martha/battery_profile.csv
 if [ -e /etc/systemd/system/martha-battery.timer ]; then
     systemctl disable --now martha-battery.timer || true
     rm -f /etc/systemd/system/martha-battery.timer

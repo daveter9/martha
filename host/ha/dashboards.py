@@ -205,7 +205,8 @@ def collect(ws, token):
                                             net=net)
     # Levering first, so its button is on the left, Gebruik woning next to it (user's request,
     # 2026-11-16); the rest keeps its order.
-    out["electricity"].sort(key=lambda v: v["path"] != "levering")
+    # Prognose last (user's request, 2026-11-19: under Levering).
+    out["electricity"].sort(key=lambda v: (v["path"] != "levering", v["path"] == "prognose"))
     if rows:
         h = setup_heat.views(heat, rows, p1_ids.get("gas_meter_reading"))
         out["heating"] += h["heating"]
