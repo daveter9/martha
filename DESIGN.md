@@ -410,6 +410,37 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
      waarden als attributen): eerst *Vanaf 1-1-2027 (terugleververgoeding)*, dan *11-11 t/m
      31-12-2026 (salderen)*, met *Gesaldeerd (volle prijs)* in plaats van *Vergoeding*.
   4. daaronder de tabel *Investering* (verzoek van de gebruiker, 2026-11-14; `solar_investment()`, sensor `solar_investment` met de waarden als attributen): kosten zonnepanelen (`investment` + `extra_costs`, 4100 €), teruggekregen (`refund`, subsidie en btw: 750 + 375 €), de **netto investering** (`solar_invested()`, ook gebruikt door de prognose en *terugverdiend*), terugverdiend (besparing + vergoeding sinds de start, `benefit` van `solar_totals()`), nog terug te verdienen, en de rente die aflossen van de hypotheek met de netto investering had bespaard: netto investering × hypotheekrente × (1 − aftrek) × dagen sinds de eerste dag dat de panelen leverden (11-11-2026: de gebruiker heeft de panelen sinds die dag; `solar_start()` is 23-10-2026 en telt hier niet, 2026-11-14) / 365,25, enkelvoudig. De hypotheekrente (`mortgage_rate`, 3,88%) is **bruto** (antwoord van de gebruiker, 2026-11-14); de aftrek (`mortgage_deduction`) staat standaard op 37,56%, het tarief van 2026. Onderaan *Panelen min aflossen* = terugverdiend − die rente. De helpers staan op *Instellingen* onder *Investering*.
+- **Prognose** (verzoek van de gebruiker, 2026-11-19): wat de batterij over haar hele
+  levensduur oplevert. Een knop *Prognose* op Thuis onder de stroomkaart, na *Levering* en
+  *Gebruik woning* (pagina `/prognose`, terug naar Thuis). `battery.py` (`forecast()`) rekent
+  het bij elke herberekening (nieuw uur, *Opslaan en herberekenen*) en zet het als markdown in
+  `solar_result` (`battery_forecast`); de SQL-sensor `solar_battery_forecast` heeft de netto
+  uitkomst als toestand en de tabellen als attribuut `detail`, dat de pagina toont.
+  - **Modeljaar per uur** (`host/ha/battery_profile.csv`, in de repo: offline, C1): het
+    gebruik uit het standaardprofiel **E1A_AZI_A** (huishoudens zonder teruglevering) uit
+    *Profielen elektriciteit 2026 v1.00* (MFFBAS, energiedatawijzer.nl; kwartieren per uur
+    opgeteld) en de opwek van **1 kWp in De Bilt** uit PVGIS 5.3 (SARAH3, 2023, 35° zuid, 14%
+    verlies; 2023 ligt dicht bij de mediaan van 2014–2023; een algemene plek, niet het adres).
+    Beide als aandeel van het jaar, per uur in UTC.
+  - **Schalen naar de meting:** jaargebruik = gemeten gebruik (`use_total`) sinds de start van de
+    batterij / het aandeel van het profiel in dezelfde uren; jaaropwek net zo met `pv`.
+  - **De batterij** per uur over dat jaar (twee keer, zodat de lading op 1 januari die van 31
+    december is), met de opgeslagen instellingen, de inkoopprijs van nu (dal: werkdagen 23–7 en
+    het weekend, op de kalender van 2026) en de terugleververgoeding (na het salderen).
+  - **Factor** = wat de simulatie op de echte minuten sinds de start ontlaadde / wat het
+    modeljaar in dezelfde uren ontlaadde: wat de batterij nu doet tegenover het profiel (het
+    profiel is gemiddeld en per uur, dus vlakker dan echt). Die factor schaalt de ontladen kWh,
+    de opbrengst en de cycli van het modeljaar.
+  - **Levensduur:** jaren = de nieuwe instelling *levensduur* (`battery_lifetime`, standaard 15
+    jaar, op Investering), of minder als de cycli (`battery_cycles`) eerder op zijn. Opbrengst
+    per jaar = vermeden inkoop × (1 + `growth_import`)^jaar − gemiste vergoeding × (1 +
+    `growth_feed_in`)^jaar; de laatste jaar naar rato. *Netto* = opbrengst − aanschafprijs.
+    Geen verlies aan capaciteit, geen disconto.
+  - De pagina toont *Gemeten versus het profiel* (gebruik, opwek, uit de batterij, de factor),
+    *Een jaar* per maand (gebruik, opwek, uit de batterij, opbrengst) en *Levensduur* (cycli per
+    jaar, jaren, opbrengst, aanschafprijs, netto). Op 2026-11-19 (8,7 dagen gemeten): factor
+    1,26, ca. 156 € per jaar, 15 jaar, netto ca. 2150 €. In november is de opwek klein, dus de
+    jaaropwek is nog ruw geschat.
 - **Batterij in vier pagina's** (verzoek van de gebruiker, 2026-11-17; wat hieronder over de
   pagina Batterij staat, geldt verder, behalve waar de kaarten staan). *Batterij* (`/batterij`)
   toont alleen *Levering met batterij* met de totalen, daaronder drie knoppen en dan het beleid.
