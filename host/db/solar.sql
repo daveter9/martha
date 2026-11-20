@@ -854,6 +854,13 @@ DECLARE
     soc   double precision := 0;
     c     double precision;
     d     double precision;
+    -- The strategy, as in solar_battery_recompute.
+    shaving  boolean := solar_battery_setting('battery_strategy', 0) = 1;
+    floor_kwh double precision :=
+              greatest(solar_battery_setting('battery_shaving_power', 500), 0) / 60000;
+    band_hi  double precision := solar_battery_setting('battery_shaving_fifo_from', 90) / 100;
+    band_lo  double precision := solar_battery_setting('battery_shaving_fifo_to', 50) / 100;
+    band     boolean := false;
     rec   record;
 BEGIN
     saving := 0; charged := 0; discharged := 0;
@@ -865,7 +872,15 @@ BEGIN
     LOOP
         c := least(rec.export_kwh, step, (p_capacity - soc) / eta_c);
         soc := soc + c * eta_c;
-        d := least(rec.import_kwh, step, soc * eta_d);
+        IF shaving THEN
+            IF soc >= band_hi * p_capacity - 1e-9 THEN
+                band := true;
+            ELSIF soc <= band_lo * p_capacity + 1e-9 THEN
+                band := false;
+            END IF;
+        END IF;
+        d := least(CASE WHEN shaving AND NOT band THEN greatest(rec.import_kwh - floor_kwh, 0)
+                        ELSE rec.import_kwh END, step, soc * eta_d);
         soc := soc - d / eta_d;
         charged := charged + c;
         discharged := discharged + d;
@@ -941,6 +956,17 @@ DECLARE
     -- EUR per kWh into the battery: the purchase price spread over its cycles.
     wear_kwh double precision := coalesce(greatest(solar_battery_setting('battery_price', 2500), 0)
               / nullif(cap * greatest(solar_battery_setting('battery_cycles', 6000), 1), 0), 0);
+    -- The strategy (user's request, 2026-11-20), chosen with the buttons FIFO and Shaving on
+    -- the page Batterij (battery_strategy 0 or 1). FIFO discharges all the house would take
+    -- from the grid. Shaving only the part above battery_shaving_power (W), so the grid still
+    -- delivers up to that power; but when the battery is battery_shaving_fifo_from % full it
+    -- discharges as FIFO until it is down to battery_shaving_fifo_to %.
+    shaving  boolean := solar_battery_setting('battery_strategy', 0) = 1;
+    floor_kwh double precision :=   -- kWh per minute at that power
+              greatest(solar_battery_setting('battery_shaving_power', 500), 0) / 60000;
+    band_hi  double precision := solar_battery_setting('battery_shaving_fifo_from', 90) / 100;
+    band_lo  double precision := solar_battery_setting('battery_shaving_fifo_to', 50) / 100;
+    band     boolean := false;      -- discharging as FIFO, between the two percentages
     soc   double precision := 0;
     c     double precision;
     d     double precision;
@@ -978,7 +1004,15 @@ BEGIN
         END IF;
         c := least(rec.export_kwh, step, (cap - soc) / eta_c);
         soc := soc + c * eta_c;
-        d := least(rec.import_kwh, step, soc * eta_d);
+        IF shaving THEN
+            IF soc >= band_hi * cap - 1e-9 THEN
+                band := true;
+            ELSIF soc <= band_lo * cap + 1e-9 THEN
+                band := false;
+            END IF;
+        END IF;
+        d := least(CASE WHEN shaving AND NOT band THEN greatest(rec.import_kwh - floor_kwh, 0)
+                        ELSE rec.import_kwh END, step, soc * eta_d);
         soc := soc - d / eta_d;
         a_c := a_c + c; a_d := a_d + d; a_sum := a_sum + soc; a_n := a_n + 1;
         a_in := a_in + rec.import_kwh - d; a_out := a_out + rec.export_kwh - c;

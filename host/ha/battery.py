@@ -31,6 +31,9 @@ input_button.solar_battery_apply (Opslaan en herberekenen) was pressed or a new 
 (state in /var/lib/martha/battery.state). A press copies the helpers to solar_battery_saved;
 only then do changed settings count (user's request, 2026-11-14; before, every helper change
 counted at once). Recomputing takes under a second. setup_solar.py runs it with --force.
+The strategy (input_select.solar_battery_strategy: FIFO or Shaving, the buttons on the page
+Batterij; user's request, 2026-11-20) counts at once: a change is saved as battery_strategy
+(0 or 1) and recomputed without the button.
 """
 
 import argparse
@@ -38,6 +41,7 @@ import datetime
 import os
 import sys
 import time
+import urllib.error
 
 sys.path.insert(0, "/usr/local/lib/martha")
 import martha_ha as m  # noqa: E402
@@ -67,7 +71,8 @@ EUROS = (("grid_import_cost", "import_after_value", "Met batterij kosten uit het
 # Helper keys (input_number.solar_<key>) saved by the button.
 SETTINGS = ("battery_capacity", "battery_power", "battery_charge_efficiency",
             "battery_discharge_efficiency", "battery_price", "battery_cycles",
-            "battery_lifetime")
+            "battery_lifetime", "battery_shaving_power", "battery_shaving_fifo_from",
+            "battery_shaving_fifo_to")
 # The financial ones, on the page Investering instead of Instellingen (user's request,
 # 2026-11-17).
 MONEY = ("battery_price", "battery_cycles", "battery_lifetime")
@@ -90,21 +95,45 @@ CYCLES = (("cycle_charge", "charged * solar_battery_setting('battery_charge_effi
           ("cycle_discharge", "discharged / greatest(solar_battery_setting("
            "'battery_discharge_efficiency', 95) / 100, 0.01) / " + _CAP2,
            "Batterij cyclus ontladen"))
+# The settings of Shaving, in a card of their own on Instellingen (user's request, 2026-11-20).
+SHAVING = ("battery_shaving_power", "battery_shaving_fifo_from", "battery_shaving_fifo_to")
 BUTTON_ID = "solar_battery_apply"
 BUTTON = f"input_button.{BUTTON_ID}"
+# The strategy (user's request, 2026-11-20): an option of this select, saved as its index.
+STRATEGY_ID = "solar_battery_strategy"
+STRATEGY = f"input_select.{STRATEGY_ID}"
+STRATEGIES = ("FIFO", "Shaving")
 
 
 def stat_id(key):
     return f"{SOURCE}:battery_{key}"
 
 
+def strategy(token):
+    """The chosen strategy (FIFO without the helper, before setup_solar.py made it)."""
+    try:
+        s = m.ha_api("GET", f"/api/states/{STRATEGY}", token)["state"]
+    except urllib.error.HTTPError:
+        return STRATEGIES[0]
+    return s if s in STRATEGIES else STRATEGIES[0]
+
+
 def key_now(token):
-    """The last press of the button, the saved settings and the current hour: when this
-    changes, the series changes."""
+    """The last press of the button, the saved settings, the current hour and the chosen
+    strategy: when this changes, the series changes."""
     pressed = m.ha_api("GET", f"/api/states/{BUTTON}", token)["state"]
     return pressed + "|" + m.psql(
         "SELECT concat_ws('|', (SELECT string_agg(key || '=' || value, ',' ORDER BY key) "
-        "FROM solar_battery_saved), solar_battery_start(), date_trunc('hour', now()))").strip()
+        "FROM solar_battery_saved), solar_battery_start(), date_trunc('hour', now()))").strip() + (
+        "|" + strategy(token))
+
+
+def save_strategy(token):
+    """The chosen strategy counts at once, without the button."""
+    value = STRATEGIES.index(strategy(token))
+    m.psql("INSERT INTO solar_battery_saved (key, value) VALUES ('battery_strategy', "
+           f"{value}) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, saved = now() "
+           "WHERE solar_battery_saved.value IS DISTINCT FROM EXCLUDED.value")
 
 
 def save(token, only_if_empty=False):
@@ -227,6 +256,7 @@ def forecast():
     price = float(m.psql("SELECT solar_battery_setting('battery_price', 2500)"))
     n_cycles = max(float(m.psql("SELECT solar_battery_setting('battery_cycles', 6000)")), 1)
     life = max(float(m.psql("SELECT solar_battery_setting('battery_lifetime', 15)")), 1)
+    shaving = float(m.psql("SELECT solar_battery_setting('battery_strategy', 0)"))
     p_low, p_normal = setting("import_low", 0), setting("import_normal", 0)
     p_out = setting("feed_in", 0) - setting("feed_in_cost", 0)
     g_in, g_out = setting("growth_import", 0) / 100, setting("growth_feed_in", 0) / 100
@@ -305,7 +335,10 @@ def forecast():
            "batterij per uur met de opgeslagen instellingen, de inkoopprijs van nu en de "
            "terugleververgoeding (na het salderen). Opbrengst = wat de ontladen kWh uit het net "
            "hadden gekost min de gemiste terugleververgoeding, met de prijsstijging per jaar. "
-           "Hoe langer er gemeten is, hoe beter de schatting; in november is de opwek klein."]
+           "Hoe langer er gemeten is, hoe beter de schatting; in november is de opwek klein."
+           + ("" if shaving < 1 else
+              " Het profiel rekent FIFO; de batterij staat op Shaving, dus de factor neemt het "
+              "verschil daarmee mee.")]
     detail = "\n".join(md)
     m.psql("INSERT INTO solar_result (key, value, detail, updated) VALUES "
            f"('{FORECAST_KEY}', {total - price}, $md${detail}$md$, now()) "
@@ -369,6 +402,7 @@ def run(ws, token, force=False, key=None):
     # saved state (first run) nothing is overwritten; only an empty table is filled.
     pressed = seen is not None and key.split("|", 1)[0] != seen.split("|", 1)[0]
     save(token, only_if_empty=not pressed)
+    save_strategy(token)
     key = key_now(token)
     import_statistics(ws)
     os.makedirs(os.path.dirname(STATE), exist_ok=True)

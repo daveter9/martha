@@ -112,6 +112,12 @@ HELPERS = {
     # For the forecast (user's request, 2026-11-19): the years it lasts, unless the cycles run
     # out first. Estimate: LFP about 15 years.
     "battery_lifetime": ("Batterij: levensduur", "jaar", 1, 40, 1, 15),
+    # The strategy Shaving (user's request, 2026-11-20): discharge only what the house would
+    # take from the grid above this power, except when the battery is at least the first
+    # percentage full: then as FIFO until it is down to the second.
+    "battery_shaving_power": ("Shaving: ontladen boven", "W", 0, 20000, 10, 500),
+    "battery_shaving_fifo_from": ("Shaving: als FIFO vanaf lading", "%", 0, 100, 1, 90),
+    "battery_shaving_fifo_to": ("Shaving: als FIFO tot lading", "%", 0, 100, 1, 50),
 }
 
 
@@ -358,6 +364,13 @@ def create_helpers(ws, start):
         ws.call("input_button/create", name=battery.BUTTON_ID, icon="mdi:content-save")
         rename(ws, battery.BUTTON, "Opslaan en herberekenen")
         created.append(battery.BUTTON)
+    # The strategy of the battery, FIFO or Shaving (user's request, 2026-11-20). No initial:
+    # that would set it back to FIFO at every start of HA; without it HA keeps the last choice.
+    if battery.STRATEGY_ID not in {i["id"] for i in ws.call("input_select/list")}:
+        ws.call("input_select/create", name=battery.STRATEGY_ID,
+                options=list(battery.STRATEGIES), icon="mdi:battery-sync")
+        rename(ws, battery.STRATEGY, "Batterij: strategie")
+        created.append(battery.STRATEGY)
     m.log(f"created {len(created)} helpers" if created else "helpers already present")
 
 
@@ -655,6 +668,25 @@ def views(ids, use_power=None, net=None):
                                      "unit": "kWh", "cost": battery.stat_id("discharge_value"),
                                      "cost_label": "-", "in_total": False})
                                     if r["value"]]),
+                            # The strategy (user's request, 2026-11-20): FIFO as before,
+                            # Shaving discharges only above a power. A press chooses it and
+                            # martha recomputes all battery data with it within seconds. Each
+                            # button twice, shown by the chosen one: chosen with a filled
+                            # radio icon in the colour of an active state, else an empty one.
+                            # Right after the graph, so the back button comes under it
+                            # (dashboards.titled) and the three buttons under that.
+                            {"type": "grid", "columns": 2, "square": False, "cards": [
+                                {"type": "button", "name": name, "show_state": False,
+                                 "icon": "mdi:radiobox-marked" if chosen else "mdi:radiobox-blank",
+                                 **({"entity": battery.STRATEGY, "state_color": True}
+                                    if chosen else {}),
+                                 "tap_action": {"action": "perform-action",
+                                                "perform_action": "input_select.select_option",
+                                                "target": {"entity_id": battery.STRATEGY},
+                                                "data": {"option": name}},
+                                 "visibility": [{"condition": "state", "entity": battery.STRATEGY,
+                                                 ("state" if chosen else "state_not"): name}]}
+                                for name in battery.STRATEGIES for chosen in (True, False)]},
                             {"type": "grid", "columns": 3, "square": False, "cards": [{
                                 "type": "button", "name": name, "icon": icon, "show_state": False,
                                 "tap_action": {"action": "navigate",
@@ -669,8 +701,12 @@ def views(ids, use_power=None, net=None):
                                 "- **Opladen** als de panelen meer opwekken dan het huis "
                                 "gebruikt: het overschot gaat in de batterij in plaats van "
                                 "naar het net.\n"
-                                "- **Ontladen** als het huis stroom uit het net zou halen: de "
-                                "batterij levert die in plaats van het net.\n"
+                                "- **Ontladen** met **FIFO** als het huis stroom uit het net "
+                                "zou halen: de batterij levert die in plaats van het net. Met "
+                                "**Shaving** alleen wat het huis boven *Shaving: ontladen "
+                                "boven* uit het net zou halen; tot dat vermogen levert het net. "
+                                "Is de batterij *Shaving: als FIFO vanaf lading* vol, dan "
+                                "ontlaadt ze als FIFO tot *Shaving: als FIFO tot lading*.\n"
                                 "- Nooit sneller dan het vermogen, nooit voller dan de "
                                 "capaciteit. Bij opladen gaat het rendement opladen in de "
                                 "batterij, bij ontladen komt het rendement ontladen in het "
@@ -680,7 +716,8 @@ def views(ids, use_power=None, net=None):
                                 "die dag leveren de panelen) tot nu, met de "
                                 "opgeslagen instellingen. Een gewijzigde instelling telt pas na "
                                 "*Opslaan en herberekenen*; martha rekent het dan binnen enkele "
-                                "seconden opnieuw uit. Herlaad de pagina om het te zien."},
+                                "seconden opnieuw uit. FIFO en Shaving gelden meteen. Herlaad "
+                                "de pagina om het te zien."},
                         ], parent="levering")
     # Lading: the two graphs that were under Levering met batterij (user's request,
     # 2026-11-17): Opladen van de batterij, with the battery charge (user's request,
@@ -823,7 +860,11 @@ def views(ids, use_power=None, net=None):
         "title": "Instellingen batterij", "path": "batterij-instellingen", "icon": "mdi:cog",
         "parent": "batterij", "cards": [
             {"type": "entities", "title": "Batterij", "entities": [
-                f"input_number.solar_{k}" for k in battery.SETTINGS if k not in battery.MONEY]},
+                f"input_number.solar_{k}" for k in battery.SETTINGS
+                if k not in battery.MONEY + battery.SHAVING]},
+            # The settings of Shaving (user's request, 2026-11-20).
+            {"type": "entities", "title": "Shaving", "entities": [
+                f"input_number.solar_{k}" for k in battery.SHAVING]},
             *save]}
     # Omvormer, Overschot and the dynamic contract are not shown (user's request, 2026-11-11);
     # their sensors and helpers stay.
