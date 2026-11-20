@@ -696,19 +696,19 @@ def views(ids, use_power=None, net=None):
                                     ("Investering", "mdi:cash", "batterij-investering"),
                                     ("Instellingen", "mdi:cog", "batterij-instellingen"))]},
                             # How the battery damps the power from the grid (user's request,
-                            # 2026-11-20, for Shaving): per hour (per day or month over a longer
-                            # range) the highest minute without and with the battery. The
-                            # minutes of solar_1m, so no peaks within a minute; on the date
-                            # picker at the top.
-                            {"type": "statistics-graph", "title": "Piekvermogen uit het net",
-                             "chart_type": "line", "stat_types": ["max"],
-                             "energy_date_selection": True,
+                            # 2026-11-20, for Shaving), at the finest grain (user's request, the
+                            # same day; first the highest minute per hour as a statistic): every
+                            # minute without and with the battery, from solar_battery_1m
+                            # (martha-power-graph.js, via sql.query); over more than a day the
+                            # highest minute per 5 minutes or more. On the date picker at the top.
+                            {"type": "custom:martha-power-graph",
+                             "title": "Piekvermogen uit het net",
                              "collection_key": dashboards.COLLECTIONS["battery"],
-                             "entities": [
-                                 {"entity": battery.stat_id("grid_power_without"),
-                                  "name": "Zonder batterij", "color": C["grid_no_battery"]},
-                                 {"entity": battery.stat_id("grid_power"),
-                                  "name": "Met batterij", "color": C["grid"]}]},
+                             "table": "solar_battery_1m", "series": [
+                                 {"column": "grid_w", "name": "Zonder batterij",
+                                  "color": C["grid_no_battery"]},
+                                 {"column": "grid_after_w", "name": "Met batterij",
+                                  "color": C["grid"]}]},
                             # The policy in short (user's request, 2026-11-13).
                             {"type": "markdown", "content":
                                 "**Beleid**\n"

@@ -19,8 +19,9 @@ solar_battery_1h, from solar_battery_start() (2026-11-11). This script puts them
   martha:battery_net_saving  EUR yield: discharge_value - the feed-in given up (sum)
   martha:battery_result  EUR net profit: yield - wear (sum)
   martha:battery_cycle_charge, _discharge  the part of a full cycle per hour (sum, cycli)
-  martha:battery_grid_power_without, _grid_power  W from the grid per minute without and with
-      the battery (mean, min, max of the minutes of the hour)
+The power from the grid per minute, without and with the battery, is not a statistic: HA keeps
+statistics per 5 minutes at the finest, so solar_battery_recompute() puts the minutes in
+solar_battery_1m and the card martha-power-graph.js reads them with sql.query.
 Next to the title of Levering met batterij: Net with grid_import_cost, Batterij with
 discharge_value (user's request, 2026-11-17); the wear is written but not shown.
 It also writes martha:grid_cost (EUR, sum): what the power from the grid cost per whole hour
@@ -99,11 +100,9 @@ CYCLES = (("cycle_charge", "charged * solar_battery_setting('battery_charge_effi
            "Batterij cyclus ontladen"))
 # The settings of Shaving, in a card of their own on Instellingen (user's request, 2026-11-20).
 SHAVING = ("battery_shaving_power", "battery_shaving_fifo_from", "battery_shaving_fifo_to")
-# W from the grid, of the minutes of each hour, without and with the battery, for the graph
-# Piekvermogen uit het net on Batterij (user's request, 2026-11-20: how Shaving damps it).
-# key, column prefix in solar_battery_1h (_mean, _min, _max), name.
-POWER = (("grid_power_without", "grid_w", "Zonder batterij vermogen uit het net"),
-         ("grid_power", "grid_after_w", "Met batterij vermogen uit het net"))
+# Statistics no longer written, cleared from HA: the power from the grid per hour (2026-11-20,
+# replaced the same day by the minutes in solar_battery_1m).
+REMOVED = ("grid_power_without", "grid_power")
 BUTTON_ID = "solar_battery_apply"
 BUTTON = f"input_button.{BUTTON_ID}"
 # The strategy (user's request, 2026-11-20): an option of this select, saved as its index.
@@ -166,7 +165,7 @@ def import_statistics(ws):
     # Hours that are no longer simulated (an earlier start) must not stay in HA.
     ws.call("recorder/clear_statistics",
             statistic_ids=[stat_id(k) for k in STATS]
-            + [stat_id(k) for k, _, _ in EUROS + CYCLES + POWER])
+            + [stat_id(k) for k, _, _ in EUROS + CYCLES] + [stat_id(k) for k in REMOVED])
     rows = m.psql("SELECT extract(epoch FROM hour)::bigint, charged, discharged, "
                   "coalesce(import_after, 0), coalesce(export_after, 0), level_mean, level_min, "
                   "level_max FROM solar_battery_1h ORDER BY hour")
@@ -194,8 +193,6 @@ def import_statistics(ws):
         import_euros(ws, stat_id(key), column, name)
     for key, column, name in CYCLES:
         import_euros(ws, stat_id(key), column, name, unit="cycli", digits=6)
-    for key, column, name in POWER:
-        import_power(ws, stat_id(key), column, name)
     sum_c, sum_d = sums["charge"], sums["discharge"]
     m.log(f"battery: {n} hours simulated, {sum_c:.1f} kWh charged, {sum_d:.1f} kWh discharged")
     try:
@@ -374,25 +371,6 @@ def import_euros(ws, stat, column, name, unit="EUR", digits=4):
             "has_mean": False, "mean_type": 0, "has_sum": True,
             "unit_of_measurement": unit, "unit_class": None})
         m.log(f"{stat}: {len(stats)} hours, {total:.2f} {unit}")
-
-
-def import_power(ws, stat, column, name):
-    """W per hour from solar_battery_1h: the mean, min and max of its minutes."""
-    stats = []
-    for line in m.psql(f"SELECT extract(epoch FROM hour)::bigint, {column}_mean, {column}_min, "
-                       f"{column}_max FROM solar_battery_1h WHERE {column}_mean IS NOT NULL "
-                       "ORDER BY hour").splitlines():
-        t, mean, lo, hi = line.split("|")
-        stats.append({"start": datetime.datetime.fromtimestamp(
-                          int(t), datetime.timezone.utc).isoformat(),
-                      "mean": round(float(mean), 1), "min": round(float(lo), 1),
-                      "max": round(float(hi), 1)})
-    if not stats:
-        return
-    ws.call("recorder/import_statistics", stats=stats, metadata={
-        "statistic_id": stat, "source": SOURCE, "name": name, "has_mean": True, "mean_type": 1,
-        "has_sum": False, "unit_of_measurement": "W", "unit_class": "power"})
-    m.log(f"{stat}: {len(stats)} hours, peak {max(r['max'] for r in stats):.0f} W")
 
 
 def import_costs(ws, stat, column, name):

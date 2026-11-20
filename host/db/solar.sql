@@ -921,15 +921,21 @@ ALTER TABLE solar_battery_1h ADD COLUMN IF NOT EXISTS loss double precision;
 -- costs next to the title of Levering met batterij). Same cycle as the sensor Batterij cycli.
 ALTER TABLE solar_battery_1h ADD COLUMN IF NOT EXISTS import_after_value double precision;
 ALTER TABLE solar_battery_1h ADD COLUMN IF NOT EXISTS wear double precision;
--- W from the grid per minute, without and with the battery: mean, min and max of the minutes
--- of the hour, for the graph Piekvermogen uit het net (user's request, 2026-11-20: to see how
--- Shaving damps the power from the grid).
-ALTER TABLE solar_battery_1h ADD COLUMN IF NOT EXISTS grid_w_mean double precision;
-ALTER TABLE solar_battery_1h ADD COLUMN IF NOT EXISTS grid_w_min double precision;
-ALTER TABLE solar_battery_1h ADD COLUMN IF NOT EXISTS grid_w_max double precision;
-ALTER TABLE solar_battery_1h ADD COLUMN IF NOT EXISTS grid_after_w_mean double precision;
-ALTER TABLE solar_battery_1h ADD COLUMN IF NOT EXISTS grid_after_w_min double precision;
-ALTER TABLE solar_battery_1h ADD COLUMN IF NOT EXISTS grid_after_w_max double precision;
+-- Per hour mean, min and max of the power from the grid (2026-11-20): replaced the same day by
+-- solar_battery_1m, the graph had to show the minutes themselves.
+ALTER TABLE solar_battery_1h DROP COLUMN IF EXISTS grid_w_mean, DROP COLUMN IF EXISTS grid_w_min,
+    DROP COLUMN IF EXISTS grid_w_max, DROP COLUMN IF EXISTS grid_after_w_mean,
+    DROP COLUMN IF EXISTS grid_after_w_min, DROP COLUMN IF EXISTS grid_after_w_max;
+
+-- The power from the grid per minute, without and with the battery (W: the kWh of the minute x
+-- 60000), for the graph Piekvermogen uit het net on Batterij (user's request, 2026-11-20: to
+-- see how Shaving damps it, at the finest grain there is). Filled by solar_battery_recompute()
+-- with the same simulation; the card martha-power-graph.js reads it with HA's sql.query.
+CREATE TABLE IF NOT EXISTS solar_battery_1m (
+    minute       timestamptz PRIMARY KEY,
+    grid_w       real NOT NULL,
+    grid_after_w real NOT NULL
+);
 
 -- The battery starts on the day the panels began to deliver (user's request, 2026-11-13):
 -- before that nothing went to the grid, so it would only stand empty.
@@ -986,11 +992,12 @@ DECLARE
     a_in double precision; a_out double precision; a_v double precision;
     a_cv double precision; a_l double precision; a_iv double precision;
     a_w double precision;
-    a_g double precision; a_gmin double precision; a_gmax double precision;
-    a_amin double precision; a_amax double precision;
+    -- The minutes for solar_battery_1m, inserted at once at the end.
+    m_t timestamptz[] := '{}'; m_g real[] := '{}'; m_a real[] := '{}';
     rec   record;
 BEGIN
     DELETE FROM solar_battery_1h;
+    TRUNCATE solar_battery_1m;   -- many rows: no dead ones left behind
     FOR rec IN
         SELECT minute, export_low + export_normal AS export_kwh,
                import_low + import_normal AS import_kwh, coalesce(price_import, 0) AS p_in,
@@ -1004,18 +1011,14 @@ BEGIN
                 INSERT INTO solar_battery_1h (hour, charged, discharged, level_mean, level_min,
                                               level_max, import_after, export_after,
                                               discharged_value, charged_value, loss,
-                                              import_after_value, wear, grid_w_mean,
-                                              grid_w_min, grid_w_max, grid_after_w_mean,
-                                              grid_after_w_min, grid_after_w_max)
+                                              import_after_value, wear)
                 VALUES (h, a_c, a_d, a_sum / a_n, a_min, a_max, a_in, a_out, a_v, a_cv, a_l,
-                        a_iv, a_w, a_g * 60000 / a_n, a_gmin, a_gmax, a_in * 60000 / a_n,
-                        a_amin, a_amax);
+                        a_iv, a_w);
                 n := n + 1;
             END IF;
             h := date_trunc('hour', rec.minute);
             a_c := 0; a_d := 0; a_sum := 0; a_n := 0; a_min := soc; a_max := soc;
             a_in := 0; a_out := 0; a_v := 0; a_cv := 0; a_l := 0; a_iv := 0; a_w := 0;
-            a_g := 0; a_gmin := NULL; a_gmax := NULL; a_amin := NULL; a_amax := NULL;
         END IF;
         c := least(rec.export_kwh, step, (cap - soc) / eta_c);
         soc := soc + c * eta_c;
@@ -1040,23 +1043,19 @@ BEGIN
         a_w := a_w + (c * eta_c + d / eta_d) / 2 * wear_kwh;
         a_l := a_l + c * (1 - eta_c) + d * (1 / eta_d - 1);
         a_min := least(a_min, soc); a_max := greatest(a_max, soc);
-        -- The power of the minute in W (least and greatest skip the NULL of the first).
-        a_g := a_g + rec.import_kwh;
-        a_gmin := least(a_gmin, rec.import_kwh * 60000);
-        a_gmax := greatest(a_gmax, rec.import_kwh * 60000);
-        a_amin := least(a_amin, (rec.import_kwh - d) * 60000);
-        a_amax := greatest(a_amax, (rec.import_kwh - d) * 60000);
+        m_t := m_t || rec.minute;
+        m_g := m_g || (rec.import_kwh * 60000)::real;
+        m_a := m_a || ((rec.import_kwh - d) * 60000)::real;
     END LOOP;
     IF h IS NOT NULL THEN
         INSERT INTO solar_battery_1h (hour, charged, discharged, level_mean, level_min,
                                       level_max, import_after, export_after, discharged_value,
-                                      charged_value, loss, import_after_value, wear,
-                                      grid_w_mean, grid_w_min, grid_w_max, grid_after_w_mean,
-                                      grid_after_w_min, grid_after_w_max)
-        VALUES (h, a_c, a_d, a_sum / a_n, a_min, a_max, a_in, a_out, a_v, a_cv, a_l, a_iv, a_w,
-                a_g * 60000 / a_n, a_gmin, a_gmax, a_in * 60000 / a_n, a_amin, a_amax);
+                                      charged_value, loss, import_after_value, wear)
+        VALUES (h, a_c, a_d, a_sum / a_n, a_min, a_max, a_in, a_out, a_v, a_cv, a_l, a_iv, a_w);
         n := n + 1;
     END IF;
+    INSERT INTO solar_battery_1m (minute, grid_w, grid_after_w)
+    SELECT * FROM unnest(m_t, m_g, m_a);
     RETURN n;
 END $$;
 

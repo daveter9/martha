@@ -252,6 +252,7 @@ def write(ws, token):
     write_energy(ws, p1_ids, solar_ids)
     write_resource(ws, "martha-defaults.js")
     write_resource(ws, "martha-period-graph.js")
+    write_resource(ws, "martha-power-graph.js")
     existing = {d["url_path"]: d for d in ws.call("lovelace/dashboards/list")}
     start_pages, start_gas = [], []
     # On the start screen (user's request, 2026-11-16; before, on the overviews of
@@ -487,6 +488,7 @@ START = "/lovelace/thuis"
 
 
 GRAPHS = ("statistics-graph", "history-graph", "custom:martha-period-graph",
+          "custom:martha-power-graph",
           "custom:martha-thermostat-graph", "custom:martha-gas-split")
 
 
