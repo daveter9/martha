@@ -100,6 +100,8 @@ COLORS = {
     "battery_cost": "#d500f9",       # Kosten of the battery: cycles x cycle price (magenta;
                                      # black was invisible in the dark theme, 2026-11-17)
     "battery_profit": "#7cb342",     # Netto winst of the battery: yield - costs (light green)
+    "grid_no_battery": "#00c853",    # Zonder batterij: the power from the grid as measured,
+                                     # next to Met batterij in grey (spring green)
     "gas": "#43a047",                # gas, all of it (green)
     "gas_space": "#e53935",          # gas for heating (red)
     "gas_cost": "#c2185b",           # Kosten of gas in euros (raspberry)

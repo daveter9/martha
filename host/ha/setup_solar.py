@@ -695,6 +695,20 @@ def views(ids, use_power=None, net=None):
                                     ("Lading", "mdi:battery-charging", "batterij-lading"),
                                     ("Investering", "mdi:cash", "batterij-investering"),
                                     ("Instellingen", "mdi:cog", "batterij-instellingen"))]},
+                            # How the battery damps the power from the grid (user's request,
+                            # 2026-11-20, for Shaving): per hour (per day or month over a longer
+                            # range) the highest minute without and with the battery. The
+                            # minutes of solar_1m, so no peaks within a minute; on the date
+                            # picker at the top.
+                            {"type": "statistics-graph", "title": "Piekvermogen uit het net",
+                             "chart_type": "line", "stat_types": ["max"],
+                             "energy_date_selection": True,
+                             "collection_key": dashboards.COLLECTIONS["battery"],
+                             "entities": [
+                                 {"entity": battery.stat_id("grid_power_without"),
+                                  "name": "Zonder batterij", "color": C["grid_no_battery"]},
+                                 {"entity": battery.stat_id("grid_power"),
+                                  "name": "Met batterij", "color": C["grid"]}]},
                             # The policy in short (user's request, 2026-11-13).
                             {"type": "markdown", "content":
                                 "**Beleid**\n"
