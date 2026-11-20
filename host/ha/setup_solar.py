@@ -701,11 +701,16 @@ def views(ids, use_power=None, net=None):
                             # one at the top.
                             {"type": "energy-date-selection",
                              "collection_key": dashboards.COLLECTIONS["battery"]},
-                            {"type": "statistics-graph", "title": "Lading", "chart_type": "line",
-                             "stat_types": ["mean"], "energy_date_selection": True,
-                             "collection_key": dashboards.COLLECTIONS["battery"],
-                             "entities": [{"entity": battery.stat_id("level"), "name": "Lading",
-                                           "color": C["battery_level"]}]},
+                            # The y-axis always from 0 to the battery capacity, also when
+                            # it changes (user's request, 2026-11-20).
+                            {"type": "custom:martha-period-graph", "toggle": False,
+                             "max_y_entity": "input_number.solar_battery_capacity", "card": {
+                                "type": "statistics-graph", "title": "Lading", "chart_type": "line",
+                                "stat_types": ["mean"], "energy_date_selection": True,
+                                "collection_key": dashboards.COLLECTIONS["battery"],
+                                "min_y_axis": 0,
+                                "entities": [{"entity": battery.stat_id("level"), "name": "Lading",
+                                              "color": C["battery_level"]}]}},
                             # Under it the part of a full cycle per hour, charging and
                             # discharging stacked, so the top of a bar is the total (user's
                             # request, 2026-11-17). The colours of charging and discharging.

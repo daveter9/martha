@@ -14,6 +14,10 @@
 //     - ...                  and first a line Totaal with the sums when all rows have one unit
 //   toggle: false            (optional) no toggle per 5 minutes, only the summary
 //   total_name: Bruto winst  (optional) the name of the line Totaal (user's request, 2026-11-17)
+//   max_y_entity: input_number.solar_battery_capacity
+//                            (optional) the top of the y-axis is the state of this entity,
+//                            and follows it when it changes (Lading: always 0 to the battery
+//                            capacity; user's request, 2026-11-20)
 //
 // With a summary this card draws the title itself, as one line with the totals on the right
 // (user's request, 2026-11-17: Levering), and HA's card goes inside it without its own title,
@@ -47,6 +51,9 @@ class MarthaPeriodGraph extends HTMLElement {
     const helpers = await window.loadCardHelpers();
     const card = { ...this._config.card };
     if (this._summary) delete card.title;
+    this._card = card;
+    this._maxApplied = this._maxY();
+    if (this._maxApplied !== null) card.max_y_axis = this._maxApplied;
     const inner = helpers.createCardElement(card);
     // HA loads its card class on first use: until then the element is not upgraded and has no
     // _period to shadow (the toggle was missing on Opwek, 2026-11-14).
@@ -242,11 +249,25 @@ class MarthaPeriodGraph extends HTMLElement {
     }
   }
 
+  _maxY() {
+    const id = this._config.max_y_entity;
+    const v = id && this._hass ? parseFloat(this._hass.states[id]?.state) : NaN;
+    return Number.isFinite(v) && v > 0 ? v : null;
+  }
+
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
     if (first) this._sum();
-    if (this._inner) this._inner.hass = hass;
+    if (!this._inner) return;
+    // A new value of max_y_entity (or the first, when hass came after the card was made):
+    // give HA's card its config again with the new top.
+    const max = this._maxY();
+    if (max !== null && max !== this._maxApplied) {
+      this._maxApplied = max;
+      this._inner.setConfig({ ...this._card, max_y_axis: max });
+    }
+    this._inner.hass = hass;
   }
 
   getCardSize() { return this._inner?.getCardSize?.() ?? 5; }
