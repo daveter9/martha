@@ -504,16 +504,29 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
     verschil van Shaving mee; de voetnoot van de prognose zegt dat.
 - **Piekvermogen uit het net** (verzoek van de gebruiker, 2026-11-20: zien hoe Shaving het
   vermogen uit het net dempt). Op Batterij onder de drie knoppen, op de datumkiezer bovenaan:
-  een lijn van het **hoogste minuutvermogen** uit het net, *Zonder batterij* (lentegroen, zoals
-  gemeten) en *Met batterij* (grijs, zoals *Net* in *Levering met batterij*). Per uur, en per dag
-  of maand als je een langere periode kiest. Met Shaving blijft *Met batterij* rond de grens zolang
-  de batterij lading heeft; met FIFO zakt het tot nul.
-  - Het vermogen is dat van een minuut uit `solar_1m` (kWh × 60000), want de simulatie rekent per
-    minuut: korte pieken binnen een minuut zie je niet, en de P1-meter zelf toont hogere pieken.
-  - `solar_battery_recompute()` houdt per uur het gemiddelde, minimum en maximum bij (kolommen
-    `grid_w_*` en `grid_after_w_*`). battery.py zet ze als statistiek met mean/min/max in HA:
-    `martha:battery_grid_power_without` en `martha:battery_grid_power` (W, `battery.POWER`).
-    De grafiek toont alleen *max*.
+  het vermogen uit het net **per minuut**, *Zonder batterij* (lentegroen, zoals gemeten) en
+  *Met batterij* (grijs, zoals *Net* in *Levering met batterij*). Met Shaving blijft *Met
+  batterij* rond de grens zolang de batterij lading heeft; met FIFO zakt het tot nul.
+  - **Op de kleinste korrel** (verzoek van de gebruiker, dezelfde dag; eerst het hoogste
+    minuutvermogen per uur als statistiek, dat middelde te veel). De simulatie rekent per
+    minuut, dus dat is de kleinste korrel. HA bewaart statistieken op zijn fijnst per 5 minuten
+    en importeert alleen hele uren. Daarom zijn de minuten geen statistiek:
+    `solar_battery_recompute()` zet ze in de tabel `solar_battery_1m` (`grid_w`,
+    `grid_after_w`, W = kWh van de minuut × 60000) en de eigen kaart
+    `martha-power-graph.js` leest ze met HA's actie **`sql.query`** (HA 2026.9, met antwoord;
+    zelfde database, gebruiker `homeassistant`).
+  - Een dag toont elke minuut (1440 punten). Bij een langere periode is elk punt de **hoogste
+    minuut** van 5 minuten (week), 30 minuten (maand) of 6 uur (jaar), zodat het onder ca. 2100
+    punten blijft en de pieken blijven staan; naast de titel staat welke korrel.
+  - De kaart tekent met HA's eigen `ha-chart-base` (zoomen, hover, legenda zoals de andere
+    grafieken). Dat element en de plek van de collectie van de datumkiezer
+    (`hass.connection._energy_martha_battery`) zijn intern in HA's frontend, net als bij
+    `martha-period-graph.js`; zonder ze toont de kaart een melding.
+  - De P1-meter telt in hele Wh, dus het minuutvermogen gaat in stappen van 60 W; pieken binnen
+    een minuut zie je niet, en de meter zelf toont hogere pieken.
+  - Na een andere strategie of instelling: herlaad de pagina, zoals bij de andere grafieken.
+  - De tabel krijgt per jaar ca. 525.000 rijen; bij elke herberekening gaat ze leeg
+    (`TRUNCATE`) en in één `INSERT` opnieuw vol.
   - Teruglevering staat er niet in: opladen is bij FIFO en Shaving gelijk.
 - **De pagina Batterij** (de instellingen en de knop *Opslaan en herberekenen* staan sinds
   2026-11-17 op een eigen pagina *Instellingen batterij*, `/batterij-instellingen`, achter een
