@@ -444,6 +444,8 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
 - **Batterij in vier pagina's** (verzoek van de gebruiker, 2026-11-17; wat hieronder over de
   pagina Batterij staat, geldt verder, behalve waar de kaarten staan). *Batterij* (`/batterij`)
   toont alleen *Levering met batterij* met de totalen, daaronder drie knoppen en dan het beleid.
+  Sinds 2026-11-20 (verzoek van de gebruiker) staan direct onder de grafiek de knoppen **FIFO**
+  en **Shaving** (zie *Batterijstrategie*), daaronder de terugknop en daaronder de drie knoppen.
   De knoppen gaan naar drie pagina's met terugpijl naar Batterij:
   - **Lading** (`/batterij-lading`): *Opladen van de batterij* en *Lading*, op een eigen
     datumkiezer. Daaronder **Cycli** (verzoek van de gebruiker, 2026-11-17; eerst *Cycli per uur*), met boven *Lading* en *Cycli* nog een datumkiezer die met de bovenste meegaat (zelfde collectie; verzoek van de gebruiker, 2026-11-17): welk deel
@@ -471,7 +473,35 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
     tabel *Besparing sinds 11-11-2026* en de financiële instellingen (*aanschafprijs*, *aantal
     cycli*, `battery.MONEY`) met de knop *Opslaan en herberekenen*.
   - **Instellingen** (`/batterij-instellingen`): alleen de instellingen van de batterij zelf
-    (capaciteit, vermogen, rendement opladen en ontladen) met dezelfde knop.
+    (capaciteit, vermogen, rendement opladen en ontladen) met dezelfde knop. Sinds 2026-11-20
+    daaronder een kaart **Shaving** met de drie instellingen van die strategie
+    (`battery.SHAVING`).
+- **Batterijstrategie** (verzoek van de gebruiker, 2026-11-20): met de knoppen **FIFO** en
+  **Shaving** op Batterij kies je hoe de gesimuleerde batterij ontlaadt; alle batterijgegevens
+  (statistieken, *Besparing*, cycli, de sensor *Batterijbesparing per jaar*, de prognose) worden
+  daarmee herberekend. Opladen is bij beide gelijk.
+  - **FIFO** is het beleid van tot nu toe: ontladen zodra het huis stroom uit het net zou halen.
+  - **Shaving** ontlaadt alleen het deel dat het huis **boven** *Shaving: ontladen boven*
+    (`_battery_shaving_power`, W, standaard 500) uit het net zou halen; tot dat vermogen levert
+    het net. Het vermogen is dat van de minuut, uit het net, dus na de eigen opwek. Gekozen is
+    het deel erboven (gewone peak shaving), niet alles zodra de vraag erboven komt. Is de batterij
+    na het opladen van een minuut minstens *Shaving: als FIFO vanaf lading*
+    (`_battery_shaving_fifo_from`, %, standaard 90) vol, dan ontlaadt ze als FIFO tot ze op
+    *Shaving: als FIFO tot lading* (`_battery_shaving_fifo_to`, %, standaard 50) staat; daarna weer
+    Shaving. De standaardwaarden zijn een schatting, aan te passen.
+  - De keuze is `input_select.solar_battery_strategy` (opties *FIFO*, *Shaving*; zonder
+    `initial`, zodat HA na een herstart de keuze houdt). Een knop kiest de optie. battery.py ziet
+    de wijziging (die zit in de sleutel van `key_now`), slaat haar meteen op als
+    `battery_strategy` (0 of 1) in `solar_battery_saved` en rekent opnieuw. Dat gaat **zonder**
+    *Opslaan en herberekenen*: de knop is het kiezen zelf. De drie Shaving-instellingen tellen,
+    net als de andere, pas na *Opslaan en herberekenen*.
+  - Elke knop staat er twee keer, met `visibility` op de keuze: de gekozen knop met een
+    gevuld rondje (`mdi:radiobox-marked`) in de kleur van een actieve toestand, de andere met
+    een leeg rondje.
+  - In SQL rekenen `solar_battery_recompute()` en `solar_simulate_battery()` dezelfde regel per
+    minuut. De **prognose** rekent het modeljaar per uur als FIFO, want een vermogensgrens per
+    minuut kan een uurprofiel niet volgen. Omdat de factor gemeten ÷ profiel is, neemt hij het
+    verschil van Shaving mee; de voetnoot van de prognose zegt dat.
 - **De pagina Batterij** (de instellingen en de knop *Opslaan en herberekenen* staan sinds
   2026-11-17 op een eigen pagina *Instellingen batterij*, `/batterij-instellingen`, achter een
   knop *Instellingen* onder de grafieken, met terugpijl naar Batterij; verzoek van de gebruiker)
