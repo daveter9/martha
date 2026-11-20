@@ -453,6 +453,11 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
     zijn de kWh in de batterij zelf, zoals bij de sensor *Batterij cycli* en de afschrijving:
     opladen na het laadverlies, ontladen vóór het ontlaadverlies (`battery.CYCLES`,
     `martha:battery_cycle_charge` en `_discharge`, eenheid *cycli*). Rechtsboven de totalen van de gekozen dagen: *Totaal*, *Opladen*, *Ontladen* in cycli (verzoek van de gebruiker, 2026-11-17).
+    De y-as van *Lading* loopt altijd van 0 tot de capaciteit van de batterij, ook als die
+    verandert (verzoek van de gebruiker, 2026-11-20). De bovenkant komt uit de helper
+    *Batterij: capaciteit*, via `max_y_entity` van `martha-period-graph.js`: die geeft HA's
+    kaart een nieuwe `max_y_axis` zodra de helper verandert, zonder deploy. Het is de helper, niet
+    de opgeslagen waarde: tot *Opslaan en herberekenen* past de lijn dus bij de oude capaciteit.
   - **Investering** (`/batterij-investering`): de grafiek **Opbrengst**, altijd **per uur**, een
     gestapelde staaf (verzoek van de gebruiker, 2026-11-17; eerst *Kosten en opbrengst* met
     drie losse staven): onderaan *Kosten* = cycli × cyclusprijs (de cycli van *Cycli*,
