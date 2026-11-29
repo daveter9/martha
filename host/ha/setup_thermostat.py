@@ -17,7 +17,7 @@ Idempotent; each run:
      HomeKit Device loads zeroconf (mDNS) to find it (DESIGN.md, C24);
   3. writes the dashboards per domain (host/ha/dashboards.py): one graph with the room
      temperature, the setpoint and gas for heating now (second axis) is on the overview of
-     Verwarming.
+     Verwarming, and under it HA's thermostat card to set the setpoint and the mode.
 """
 
 import argparse
@@ -96,10 +96,10 @@ def climate_entity(ws, wait=60):
 
 
 def extra(entity, gas=None, outdoor=None):
-    """Cards under the table on the overview of Verwarming: the room temperature, the setpoint
-    and the outdoor temperature (left axis) and gas for heating now (right axis), over the
-    last half hour (user's request, 2026-11-11: shorter and taller, to see more), in our own
-    card host/ha/www/martha-thermostat-graph.js."""
+    """Cards on the overview of Verwarming: the room temperature, the setpoint and the outdoor
+    temperature (left axis) and gas for heating now (right axis), over the last half hour
+    (user's request, 2026-11-11: shorter and taller, to see more), in our own card
+    host/ha/www/martha-thermostat-graph.js; then the thermostat card (control())."""
     if not entity:
         return []
     card = {"type": "custom:martha-thermostat-graph", "climate": entity, "hours": 0.5}
@@ -107,7 +107,18 @@ def extra(entity, gas=None, outdoor=None):
         card["gas"] = gas
     if outdoor:
         card["outdoor"] = outdoor
-    return [card]
+    return [card, control(entity)]
+
+
+def control(entity):
+    """HA's thermostat card to switch the boiler on from HA (user's request, 2026-11-29): the
+    thermostat calls for heat, and the boiler fires and pumps hot water through the radiators,
+    as long as the setpoint is above the room temperature. Over HomeKit the thermostat only
+    offers its mode (off, heat) and the setpoint (5-35 °C); there is no way to run the pump
+    without the burner or to set the flow temperature. In overview() it comes after the first
+    graph and the buttons, so titled() puts it under the back button."""
+    return {"type": "thermostat", "entity": entity, "name": "Thermostaat",
+            "features": [{"type": "climate-hvac-modes", "hvac_modes": ["off", "heat"]}]}
 
 
 def main():
