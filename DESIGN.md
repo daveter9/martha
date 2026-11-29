@@ -653,9 +653,11 @@ De koppelcode staat op de sticker en komt niet in de repo (die is publiek, C23).
   kamertemperatuur, dan vraagt de thermostaat om warmte en stookt de ketel en pompt hij warm
   water door de radiatoren. Via HomeKit biedt de thermostaat alleen de modus (`off`, `heat`) en
   de doeltemperatuur (5–35 °C); alleen de pomp laten draaien zonder te branden, of de
-  aanvoertemperatuur zetten, kan zo niet (daarvoor is een koppeling met de ketel zelf nodig,
-  zoals een OpenTherm-gateway). Een eigen programma van de thermostaat kan de doeltemperatuur
-  bij het volgende schakelmoment weer veranderen.
+  aanvoertemperatuur zetten, kan zo niet. Daarvoor is een koppeling met de ketel zelf nodig; de
+  CV-ketel is een **Vaillant** (gebruiker, 2026-11-29), en Vaillant praat eBUS, niet
+  OpenTherm: een eBUS-adapter met ebusd (een extra container, dus tegen C6). Een eigen
+  programma van de thermostaat kan de doeltemperatuur bij het volgende schakelmoment weer
+  veranderen.
 
 ### CV-ketel tegen warmtepomp
 Ontwerp, rekenmodel en beslissingen (W1–W9): [docs/warmtepomp.md](docs/warmtepomp.md). In het
