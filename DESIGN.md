@@ -343,8 +343,8 @@ Martha heeft een vast IP-adres nodig (DHCP-reservering), omdat de stick geen `.l
   van de gebruiker, 2026-11-17; eerst de tabel boven de knoppen).
 - **Overzichten van Verwarming en Tapwater net zo** (verzoek van de gebruiker, 2026-11-17): eerst
   de eerste grafiek (Verwarming: de thermostaatgrafiek; Tapwater: de datumkiezer met *Tapwater
-  per uur*), dan de knoppen, dan de rest (de tabel, en op Tapwater daarna *Gas voor tapwater
-  per uur*). `overview()` in `dashboards.py`; wat elders staat over de tabel bovenaan en de
+  per uur*), dan de knoppen, dan de rest (de tabel, op Verwarming de thermostaatkaart, en op
+  Tapwater daarna *Gas voor tapwater per uur*). `overview()` in `dashboards.py`; wat elders staat over de tabel bovenaan en de
   knoppen onderaan geldt niet meer.
 - **De pagina Zonnepanelen** (verzoek van de gebruiker, 2026-11-11; sinds 2026-11-16 onder Levering) toont alleen drie dingen, onder
   een titel zonder ondertitel,
@@ -647,6 +647,15 @@ De koppelcode staat op de sticker en komt niet in de repo (die is publiek, C23).
   HomeKit Device krijgt veranderingen als melding van de thermostaat en vraagt daarnaast elke
   minuut de waarden op; HA schrijft alleen een nieuwe state als er iets veranderde.
   LTSS bewaart `climate` al (`martha_storage.yaml`).
+- **De CV aanzetten vanuit HA** (verzoek van de gebruiker, 2026-11-29): onder de grafiek, de
+  knoppen en de terugknop staat HA's eigen **thermostaatkaart** (*Thermostaat*, met de knoppen
+  *Uit* en *Verwarmen*; `setup_thermostat.control()`). Zet je de doeltemperatuur boven de
+  kamertemperatuur, dan vraagt de thermostaat om warmte en stookt de ketel en pompt hij warm
+  water door de radiatoren. Via HomeKit biedt de thermostaat alleen de modus (`off`, `heat`) en
+  de doeltemperatuur (5–35 °C); alleen de pomp laten draaien zonder te branden, of de
+  aanvoertemperatuur zetten, kan zo niet (daarvoor is een koppeling met de ketel zelf nodig,
+  zoals een OpenTherm-gateway). Een eigen programma van de thermostaat kan de doeltemperatuur
+  bij het volgende schakelmoment weer veranderen.
 
 ### CV-ketel tegen warmtepomp
 Ontwerp, rekenmodel en beslissingen (W1–W9): [docs/warmtepomp.md](docs/warmtepomp.md). In het
