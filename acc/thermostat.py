@@ -2,27 +2,25 @@
 """Acceptance environment: a simulated HomeKit thermostat, standing in for the Honeywell
 Lyric T6 (announced as Tstat-ACC001, setup code 111-22-333), for setup_thermostat.py.
 
-A day program sets the setpoint (19.5 °C from 7:00 to 22:30, otherwise 16 °C); a setpoint
-changed from Home Assistant holds until the next program switch. The room warms up while the
-boiler heats and cools down slowly otherwise. Whether it is heating is written to
-/var/lib/martha/acc-heating.json, so the simulated gas meter follows it.
+The house itself is simulated by simulator.py (household.py): this accessory shows its room
+temperature, setpoint (the program: 19.5 °C by day, 15.5 °C at night) and whether the boiler
+heats, from /var/lib/martha/acc-house.json. A setpoint set from Home Assistant is written to
+/var/lib/martha/acc-setpoint.json and holds until the next switch of the program.
 """
-import datetime, json, logging, os, random, signal
+import datetime, json, logging, os, signal, sys, time
 
 from pyhap.accessory import Accessory
 from pyhap.accessory_driver import AccessoryDriver
 from pyhap.const import CATEGORY_THERMOSTAT
 
-STATE_DIR = "/var/lib/martha"
-HEATING = STATE_DIR + "/acc-heating.json"
-PERSIST = STATE_DIR + "/acc-thermostat.state"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import household as hh
+
+HOUSE = "/var/lib/martha/acc-house.json"
+SETPOINT = "/var/lib/martha/acc-setpoint.json"
+PERSIST = "/var/lib/martha/acc-thermostat.state"
 CODE = b"111-22-333"
 logging.basicConfig(level=logging.INFO)
-
-
-def program(now):
-    h = now.hour + now.minute / 60
-    return 19.5 if 7 <= h < 22.5 else 16.0
 
 
 class Thermostat(Accessory):
@@ -39,37 +37,36 @@ class Thermostat(Accessory):
         self.mode = svc.configure_char("TargetHeatingCoolingState", value=1,
                                        valid_values={"Off": 0, "Heat": 1})
         self.room = svc.configure_char("CurrentTemperature", value=18.5)
-        self.target = svc.configure_char("TargetTemperature", value=19.5,
-                                         properties={"minValue": 5, "maxValue": 30, "minStep": 0.5})
+        self.target = svc.configure_char("TargetTemperature", value=hh.SETPOINT_DAY,
+                                         properties={"minValue": 5, "maxValue": 30, "minStep": 0.5},
+                                         setter_callback=self.set_target)
         svc.configure_char("TemperatureDisplayUnits", value=0)
-        self.prog = None
-        self.heating = False
-        self.t = 18.5   # kept here: the characteristic rounds to its 0.1 °C step
+
+    def set_target(self, value):
+        """From Home Assistant: hold until the program switches."""
+        now = datetime.datetime.now()
+        with open(SETPOINT + ".tmp", "w") as f:
+            json.dump({"setpoint": value, "program": hh.program(now), "at": time.time()}, f)
+        os.replace(SETPOINT + ".tmp", SETPOINT)
 
     @Accessory.run_at_interval(10)
     async def run(self):
-        now = datetime.datetime.now()
-        p = program(now)
-        if p != self.prog:               # program switch: overrides a manual setpoint
-            self.prog = p
-            self.target.set_value(p)
-        t, sp = self.t, self.target.get_value()
-        on = self.mode.get_value() == 1
-        # Hysteresis like a real thermostat.
-        if on and t < sp - 0.2:
-            self.heating = True
-        elif not on or t > sp + 0.2:
-            self.heating = False
-        outdoor = 6.0
-        # Faster than a real house (about 0.1 °C a minute up, 0.03 down), so the graph of the
-        # last half hour shows the boiler switching.
-        t += (0.02 if self.heating else 0.0) - 0.0004 * (t - outdoor) + random.uniform(-0.002, 0.002)
-        self.t = t
-        self.room.set_value(round(t, 1))
-        self.cur_state.set_value(1 if self.heating else 0)
-        with open(HEATING + ".tmp", "w") as f:
-            json.dump({"heating": self.heating, "at": now.isoformat()}, f)
-        os.replace(HEATING + ".tmp", HEATING)
+        try:
+            with open(HOUSE) as f:
+                house = json.load(f)
+        except (OSError, ValueError):
+            return
+        self.room.set_value(round(house["room"], 1))
+        setpoint = house["setpoint"]
+        try:   # a fresh setpoint from HA, before the house has picked it up
+            with open(SETPOINT) as f:
+                o = json.load(f)
+            if o["program"] == hh.program(datetime.datetime.now()) and time.time() - o["at"] < 120:
+                setpoint = o["setpoint"]
+        except (OSError, ValueError, KeyError):
+            pass
+        self.target.set_value(setpoint)
+        self.cur_state.set_value(1 if house["heating"] else 0)
 
 
 driver = AccessoryDriver(port=51826, persist_file=PERSIST, pincode=CODE)

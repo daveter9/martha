@@ -1,20 +1,26 @@
 #!/usr/bin/env python3
-"""Acceptance environment: simulated meters of martha's house.
+"""Acceptance environment: simulated meters of martha's house, driven by household.py.
 
 - P1 port (DSMR 5, like the Landis+Gyr E360): TCP 127.0.0.1:2001, a telegram every second to
   whoever connects; Home Assistant's DSMR integration reads it as socket://127.0.0.1:2001.
 - Growatt MIN 3000TL-XH on its ShineLink: Modbus TCP on 0.0.0.0:502 (unit 1, input registers
   as in host/ha/packages/solar_growatt.yaml). Like the real one it is off at night: the
   port then refuses to answer.
+- The house: room temperature and boiler for the simulated thermostat (thermostat.py), in
+  /var/lib/martha/acc-house.json; a setpoint set from Home Assistant comes back through
+  /var/lib/martha/acc-setpoint.json and holds until the next switch of the program.
 
-The values follow the time of day: a base load with peaks, solar generation around noon
-(the surplus is returned to the grid on the P1 meter), and gas for heating (following the
-simulated thermostat, thermostat.py) and a morning shower. Meter readings are kept in a state file, so they keep rising across restarts.
+Meter readings and the room temperature are kept in a state file, so they continue across
+restarts; history.py writes the weeks before the first live reading from the same model.
 """
-import argparse, asyncio, datetime, json, math, os, random, struct
+import argparse, asyncio, datetime, json, os, random, struct, sys, time
 
-STATE = os.environ.get("P1_STATE", "/var/lib/martha/acc-p1.json")
-HEATING = "/var/lib/martha/acc-heating.json"   # written by thermostat.py
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import household as hh
+
+STATE = "/var/lib/martha/acc-p1.json"
+HOUSE = "/var/lib/martha/acc-house.json"        # read by thermostat.py
+SETPOINT = "/var/lib/martha/acc-setpoint.json"  # written by thermostat.py
 
 
 def crc16(data: bytes) -> int:
@@ -26,75 +32,75 @@ def crc16(data: bytes) -> int:
     return crc
 
 
+def write_json(path, obj):
+    with open(path + ".tmp", "w") as f:
+        json.dump(obj, f)
+    os.replace(path + ".tmp", path)
+
+
 class Meter:
-    def __init__(self):
+    def __init__(self, weather):
         self.s = {"t1": 4123.456, "t2": 3987.654, "r1": 812.345, "r2": 1534.210,
                   "gas": 3456.789, "gas_ts": None, "failures": 4, "long_failures": 1,
-                  "pv_total": 2345.6, "pv_today": 0.0, "pv_day": None}
+                  "pv_total": 2345.6, "pv_today": 0.0, "pv_day": None, "room": 18.5}
         try:
             with open(STATE) as f:
                 self.s.update(json.load(f))
         except (FileNotFoundError, ValueError):
             pass
+        self.house = hh.Household(weather, room=self.s["room"])
+        self.minute = None
+        self.now = {"use_kw": 0.3, "pv_kw": 0.0, "gas_m3h": 0.0}
         self.last = None
         self.saved = 0
-        self.gen = 0.0
         self.volts = [230.0, 230.0, 230.0]
 
-    def save(self):
-        tmp = STATE + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump(self.s, f)
-        os.replace(tmp, STATE)
-
-    @staticmethod
-    def low_tariff(now):
-        return now.weekday() >= 5 or now.hour >= 23 or now.hour < 7
-
-    def power(self, now):
-        """(use kW, generation kW) for this moment."""
-        h = now.hour + now.minute / 60
-        base = 0.28 + 0.05 * math.sin(now.timestamp() / 300)
-        evening = 0.9 * math.exp(-((h - 18.5) / 1.5) ** 2)
-        morning = 0.5 * math.exp(-((h - 7.5) / 0.8) ** 2)
-        spike = 2.0 if random.random() < 0.01 else 0.0   # kettle, oven
-        use = base + evening + morning + spike + random.uniform(-0.03, 0.03)
-        # Late-November sun: roughly 8:30 to 16:30, peaking near 1.4 kW.
-        day = max(0.0, math.sin(math.pi * (h - 8.5) / 8))
-        gen = 1.4 * day ** 1.5 * (0.75 + 0.25 * math.sin(now.timestamp() / 900))
-        return max(use, 0.05), max(gen, 0.0)
-
-    def gas_rate(self, now):
-        """m3 per hour: heating (from the simulated thermostat when it runs, otherwise by the
-        hour), plus a shower in the morning."""
-        h = now.hour + now.minute / 60
-        heating = 0.08 if (h < 6.5 or h >= 22.5) else 0.35 + 0.1 * math.sin(h)
+    def override(self, t):
+        """A setpoint from Home Assistant, while the program has not switched since."""
         try:
-            with open(HEATING) as f:
-                st = json.load(f)
-            if now.timestamp() - datetime.datetime.fromisoformat(st["at"]).timestamp() < 120:
-                heating = 0.9 if st["heating"] else 0.0
-        except (OSError, ValueError, KeyError):
-            pass
-        shower = 1.2 * math.exp(-((h - 7.25) / 0.25) ** 2)
-        return heating + shower
+            with open(SETPOINT) as f:
+                o = json.load(f)
+        except (OSError, ValueError):
+            return None
+        return o["setpoint"] if o.get("program") == hh.program(t) and \
+            time.time() - o.get("at", 0) < 86400 else None
+
+    def tick(self):
+        """Once a minute: the next state of the house."""
+        ts = int(time.time()) // 60 * 60
+        if ts == self.minute:
+            return
+        self.minute = ts
+        t = datetime.datetime.fromtimestamp(ts)
+        self.now = self.house.step(ts, self.override(t))
+        self.s["room"] = self.house.room
+        write_json(HOUSE, {"room": round(self.house.room, 2), "setpoint": self.now["setpoint"],
+                           "heating": self.now["heating"], "at": t.isoformat()})
+
+    @property
+    def gen(self):
+        return self.now["pv_kw"]
+
+    def save(self):
+        write_json(STATE, self.s)
 
     def telegram(self):
+        self.tick()
         now = datetime.datetime.now().astimezone()
         dt = 1.0 if self.last is None else max(0.0, (now - self.last).total_seconds())
         self.last = now
-        use, gen = self.power(now)
-        self.gen = gen
+        use = self.now["use_kw"] * (1 + random.uniform(-0.01, 0.01))
+        gen = self.now["pv_kw"] * (1 + random.uniform(-0.005, 0.005))
         if self.s["pv_day"] != now.date().isoformat():
             self.s["pv_day"], self.s["pv_today"] = now.date().isoformat(), 0.0
         self.s["pv_today"] += gen * dt / 3600
         self.s["pv_total"] += gen * dt / 3600
         net = use - gen
         imp, exp = max(net, 0.0), max(-net, 0.0)
-        low = self.low_tariff(now)
+        low = hh.low_tariff(now)
         self.s["t1" if low else "t2"] += imp * dt / 3600
         self.s["r1" if low else "r2"] += exp * dt / 3600
-        self.s["gas"] += self.gas_rate(now) * dt / 3600
+        self.s["gas"] += self.now["gas_m3h"] * dt / 3600
         # The gas meter reports every 5 minutes, with the time of its reading.
         slot = now.replace(minute=now.minute - now.minute % 5, second=0, microsecond=0)
         if self.s["gas_ts"] != slot.isoformat():
@@ -142,7 +148,6 @@ class Meter:
         body = "\r\n".join(lines).encode()
         return body + f"{crc16(body):04X}\r\n".encode()
 
-
     def inverter_on(self):
         return self.gen > 0.005
 
@@ -165,7 +170,7 @@ class Meter:
         regs[38] = int(self.volts[0] * 10)
         u32(53, self.s["pv_today"] * 10)
         u32(55, self.s["pv_total"] * 10)
-        regs[93] = int((15 + 20 * self.gen / 1.4) * 10)
+        regs[93] = int((15 + 20 * self.gen / hh.INVERTER_MAX_KW) * 10)
         return regs
 
 
@@ -197,13 +202,24 @@ async def modbus(meter, reader, writer):
         writer.close()
 
 
+async def refresh_weather(weather):
+    """The forecast for now, every hour; without internet the cached weather stays."""
+    while True:
+        try:
+            await asyncio.to_thread(weather.refresh, 3)
+        except Exception as e:   # noqa: BLE001 - keep the meters running
+            print(f"[acc-sim] weather refresh failed: {e}", flush=True)
+        await asyncio.sleep(3600)
+
+
 async def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=2001)
     p.add_argument("--modbus-port", type=int, default=502)
     a = p.parse_args()
-    meter = Meter()
+    weather = hh.Weather()
+    meter = Meter(weather)
     clients = set()
 
     async def handle(reader, writer):
@@ -214,6 +230,7 @@ async def main():
             clients.discard(writer)
             writer.close()
 
+    asyncio.create_task(refresh_weather(weather))
     server = await asyncio.start_server(handle, a.host, a.port)
     inverter = await asyncio.start_server(lambda r, w: modbus(meter, r, w), "0.0.0.0", a.modbus_port)
     print(f"[acc-sim] DSMR 5 telegrams on socket://{a.host}:{a.port}, "

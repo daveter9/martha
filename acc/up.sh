@@ -4,7 +4,8 @@
 #                          scripts against the sandbox's docker daemon
 #   homeassistant,         the same compose project as production (/opt/homeassistant)
 #   timescaledb
-#   martha-acc-sim         simulated P1 meter (DSMR 5) and Growatt inverter (Modbus TCP)
+#   martha-acc-sim         simulated P1 meter (DSMR 5), Growatt inverter (Modbus TCP) and the
+#                          house behind them (household.py)
 #   martha-acc-thermostat  simulated HomeKit thermostat (setup code 111-22-333)
 set -euo pipefail
 ACC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -53,5 +54,7 @@ has_entry dsmr || hx python3 /usr/local/lib/martha/setup_p1.py --port socket://1
 hx test -f /etc/martha/inverter || hx python3 /usr/local/lib/martha/setup_solar.py --inverter --host 127.0.0.1
 has_entry met || hx python3 /usr/local/lib/martha/setup_heat.py
 has_entry homekit_controller || hx python3 /usr/local/lib/martha/setup_thermostat.py --code 111-22-333
+# History from the start of the solar investment to the first live reading, once.
+hx test -f /var/lib/martha/acc-history.json || hx python3 /repo/acc/history.py
 
 log "ready: http://127.0.0.1:8123 (login in /etc/martha/acc-login.json: docker exec martha-acc cat /etc/martha/acc-login.json)"
