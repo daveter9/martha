@@ -13,6 +13,10 @@
   `scp`, draait `install.sh --host-only` en de setup-scripts die bij de diff horen, en zet bij
   een fout de config terug. Over `ssh david@martha.local` (key-login). sudo vraagt een
   wachtwoord; dat komt nooit in de repo.
+- **Tembo-sandbox.** Alles wat je in de Tembo-sandbox bouwt, gaat op een eigen
+  `tembo/`-branch op GitHub (niet op master). In de sandbox draait de acc-omgeving
+  ([acc/README.md](acc/README.md)), zodat de gebruiker je wijzigingen kan zien: opzetten met
+  `acc/up.sh`, een wijziging erop zetten met `acc/deploy.sh`.
 - **Taal.** Overleg en documentatie in het Nederlands; code en commentaar in scripts in het Engels.
 - **Architectuurvragen** stel je aan de gebruiker, in plaats van zelf te kiezen.
 - **Vragen stel je in de sessie, één tegelijk.** Stelt de gebruiker een
