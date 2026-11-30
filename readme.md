@@ -27,6 +27,7 @@ Er zijn twee installatieroutes:
 | `host/` | `install.sh`, `deploy.sh`, `docker-compose.yml`, firstboot-service, `martha_ha.py` (back-ups), databaseschema (`db/`) en HA-packages en setup-scripts (`ha/`) | Doel-pc |
 | `offline/` | Gegenereerde bundle (signed apt-mirror, OCI-images, LTSS, wheels) | Doel-pc |
 | `docs/adr/` | Architectuurbeslissingen (ADR's) | - |
+| `acc/` | Acc-omgeving: martha met gesimuleerde P1-meter, omvormer en thermostaat, voor het bekijken van wijzigingen vóór prod ([acc/README.md](acc/README.md)) | Linux met Docker (sandbox) |
 
 ## Stap 1: bundle verversen (optioneel, met internet)
 

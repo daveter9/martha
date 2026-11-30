@@ -1,0 +1,5 @@
+#!/bin/sh
+# Acceptance environment: there is no systemd in this container. Units (backup timer, Grott)
+# are installed but not run; every call succeeds.
+echo "[acc] systemctl $* (skipped)" >&2
+exit 0
