@@ -25,6 +25,11 @@ services:
       - ./pydeps:/pydeps:ro
       - /etc/localtime:/etc/localtime:ro
       - /run/dbus:/run/dbus:ro
+      # Fixed names for the USB serial adapters (P1 cable, Zigbee stick): privileged copies
+      # the device nodes (ttyUSB*) at container start, but not udev's by-id symlinks, and the
+      # ttyUSB numbers can swap between boots. The links are relative (../../ttyUSB1), so they
+      # resolve to the container's own nodes.
+      - /dev/serial:/dev/serial:ro
 
   # Recorder and long-term storage (LTSS) in one PostgreSQL server (ADR-001).
   timescaledb:

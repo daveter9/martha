@@ -4,11 +4,13 @@
 Run as root on martha, after onboarding and 'martha-ha token' (it uses the admin token
 in /etc/martha/ha-root.env):
 
-    sudo python3 /usr/local/lib/martha/setup_p1.py [--port /dev/ttyUSB0] [--interval 10]
+    sudo python3 /usr/local/lib/martha/setup_p1.py [--port /dev/serial/by-id/...] [--interval 10]
 
 Idempotent; each run:
   1. makes a backup (martha-ha backup before-p1);
-  2. adds the DSMR integration (DSMR 5, serial port) if it is not there yet;
+  2. adds the DSMR integration (DSMR 5, serial port) if it is not there yet, on the fixed
+     /dev/serial/by-id path of the P1 cable; an entry on a ttyUSB path is moved to that path
+     (the numbers can swap between boots now that there is a Zigbee stick too);
   3. sets the update interval (seconds between states written to the recorder and LTSS);
   4. enables every sensor of the meter, including those HA disables by default
      (voltage, current, power per phase, power failures, sags and swells);
@@ -21,6 +23,7 @@ row per minute forever (host/db/timescale.sql).
 
 import argparse
 import glob
+import json
 import os
 import sys
 import time
@@ -28,16 +31,30 @@ import time
 sys.path.insert(0, "/usr/local/lib/martha")
 import martha_ha as m  # noqa: E402
 import dashboards  # noqa: E402
+import setup_zigbee  # noqa: E402
 
 DSMR_VERSION = "5"   # Landis+Gyr E360: DSMR 5.0 (1-3:0.2.8(50))
+BY_ID = setup_zigbee.BY_ID
+ENTRIES_FILE = m.CONFIG + "/.storage/core.config_entries"
 
 
 def find_port():
-    """The tty of the only USB serial adapter; HA's container has no /dev/serial/by-id."""
-    ports = sorted(glob.glob("/dev/serial/by-id/*"))
+    """The fixed path of the P1 cable: the only USB serial adapter in /dev/serial/by-id that
+    is not a Zigbee stick. HA's container has /dev/serial from the host (docker-compose.yml)."""
+    ports = [p for p in sorted(glob.glob(BY_ID + "/*"))
+             if not any(n in os.path.basename(p).lower() for n in setup_zigbee.ZIGBEE)]
     if len(ports) != 1:
-        raise m.Error(f"expected one USB serial adapter, found {len(ports)}; pass --port")
-    return os.path.realpath(ports[0])
+        raise m.Error(f"expected one USB serial adapter for the P1 cable, found {len(ports)}; "
+                      "pass --port")
+    return ports[0]
+
+
+def by_id(port):
+    """The /dev/serial/by-id path of a tty path such as /dev/ttyUSB0 (None if there is none)."""
+    if port.startswith(BY_ID + "/"):
+        return port
+    found = [p for p in sorted(glob.glob(BY_ID + "/*")) if os.path.realpath(p) == port]
+    return found[0] if found else None
 
 
 def dsmr_entry(token):
@@ -46,10 +63,6 @@ def dsmr_entry(token):
 
 
 def add_integration(token, port):
-    entry = dsmr_entry(token)
-    if entry:
-        m.log(f"DSMR integration already present ({entry['title']})")
-        return entry
     m.log(f"adding DSMR integration on {port}, DSMR {DSMR_VERSION}")
     flow = m.ha_api("POST", "/api/config/config_entries/flow", token, {"handler": "dsmr"})
     # Validation reads a telegram from the meter; it gives up after 30 seconds.
@@ -58,6 +71,49 @@ def add_integration(token, port):
     if result.get("type") != "create_entry":
         raise m.Error(f"DSMR config flow failed: {result.get('errors') or result}")
     return dsmr_entry(token)
+
+
+def entry_port(entry):
+    """The serial port in the entry's data; the REST API does not return an entry's data."""
+    with open(ENTRIES_FILE) as f:
+        entries = json.load(f)["data"]["entries"]
+    return next(e for e in entries if e["entry_id"] == entry["entry_id"])["data"]["port"]
+
+
+def move_port(entry, port):
+    """Point the entry at another serial port. DSMR has no reconfigure step, so this edits
+    the entry in .storage while HA is stopped (HA writes that file when it stops)."""
+    m.log(f"moving DSMR to {port}")
+    m.compose("stop")
+    try:
+        with open(ENTRIES_FILE) as f:
+            data = json.load(f)
+        e = next(e for e in data["data"]["entries"] if e["entry_id"] == entry["entry_id"])
+        e["data"]["port"] = port
+        st = os.stat(ENTRIES_FILE)
+        with open(ENTRIES_FILE + ".tmp", "w") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+        os.chown(ENTRIES_FILE + ".tmp", st.st_uid, st.st_gid)
+        os.chmod(ENTRIES_FILE + ".tmp", st.st_mode & 0o777)
+        os.replace(ENTRIES_FILE + ".tmp", ENTRIES_FILE)
+    finally:
+        since = time.time()
+        m.compose("start")
+    ok, msg = m.wait_healthy(since)
+    if not ok:
+        raise m.Error(f"Home Assistant unhealthy after moving DSMR: {msg}")
+
+
+def pin_port(entry, wanted=None):
+    """Keep the entry on a fixed /dev/serial/by-id path ('wanted' if given)."""
+    current = entry_port(entry)
+    port = wanted or by_id(current)
+    if not port:
+        raise m.Error(f"DSMR reads {current}, which has no {BY_ID} path; pass --port")
+    if port == current:
+        m.log(f"DSMR reads {port}")
+        return
+    move_port(entry, port)
 
 
 def set_interval(token, entry, seconds):
@@ -228,7 +284,8 @@ def views(ids, use_total=None, use_power=None, import_total=None, costs=False):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--port", help="serial port of the P1 cable (default: the only USB serial adapter)")
+    p.add_argument("--port", help="serial port of the P1 cable (default: the only USB serial "
+                   "adapter in /dev/serial/by-id that is not a Zigbee stick)")
     p.add_argument("--interval", type=int, default=10,
                    help="seconds between updates (default 10; the meter sends every second)")
     a = p.parse_args()
@@ -239,7 +296,12 @@ def main():
         raise m.Error(f"no HA_TOKEN in {m.ROOT_ENV}; run 'sudo martha-ha token' first")
 
     m.backup("before-p1")
-    entry = add_integration(token, a.port or find_port())
+    entry = dsmr_entry(token)
+    if entry:
+        m.log(f"DSMR integration already present ({entry['title']})")
+        pin_port(entry, a.port)
+    else:
+        entry = add_integration(token, a.port or find_port())
     ws = m.WebSocket(m.HA_URL, token)
     try:
         changed = enable_all(ws, entry)
