@@ -333,6 +333,21 @@ done
 [ -n "$recorder_ok" ] ||
     log "WARNING: no recorder tables in PostgreSQL yet; check: docker logs homeassistant"
 
+# cleanup-legacy and the setup scripts of a deploy use HA's API. With existing recorder tables
+# the wait above ends at once, while a recreated container (docker-compose.yml changed) is
+# still starting, so also wait until HA answers (python3: always there, unlike curl).
+log "waiting for Home Assistant to answer"
+ha_ok=
+for _ in $(seq 150); do
+    if python3 -c 'import urllib.request as u; u.urlopen("http://127.0.0.1:8123/manifest.json", timeout=5)' 2>/dev/null; then
+        ha_ok=1
+        break
+    fi
+    sleep 2
+done
+[ -n "$ha_ok" ] ||
+    log "WARNING: Home Assistant does not answer after 5 minutes; check: docker logs homeassistant"
+
 install -d -m 0755 "$STATE_DIR"
 install -d -m 0700 "$STATE_DIR/backups"
 
