@@ -684,6 +684,8 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   afhankelijkheid, dus USB-ontdekking draait. Van de aangesloten adapters matcht alleen de
   stick zelf (de FTDI-kabel van de P1-meter niet); die melding breekt af zodra een ZHA-entry
   hetzelfde `by-id`-pad heeft, en `setup_zigbee.py` gooit de melding van vóór de entry weg.
+- **Gekoppeld op 2026-12-04:** EZSP op het `by-id`-pad, **kanaal 25**, PAN ID `0x0345`.
+  ZHA geeft de entry zelf een lege titel; HA toont dan de naam van de integratie.
 - **Alleen de koppeling** (C24): geen apparaten, dashboards of automatiseringen. Apparaten
   koppel je in HA onder *Instellingen → Apparaten en diensten → Zigbee Home Automation →
   Apparaat toevoegen*.
@@ -786,7 +788,11 @@ alleen productie.
 - **`install.sh --host-only`**: geen apt, geen images, geen LTSS, wheels of Grott uit de bundle,
   `.env` blijft staan en HA wordt niet gestopt. Wel de host-bestanden, het schema, de services en
   het opruimen hieronder. Een nieuwe versie van Docker, HA of TimescaleDB gaat via de volledige
-  `install.sh` (route B).
+  `install.sh` (route B). Is `docker-compose.yml` gewijzigd, dan maakt `up -d` de HA-container
+  opnieuw aan; `install.sh` wacht daarom (sinds 2026-12-04) tot HA weer antwoordt, voordat
+  `cleanup-legacy` en de setup-scripts zijn API gebruiken. De wachtlus op de recorder-tabellen
+  is bij een bestaande database meteen klaar, en de eerste deploy met de mount van
+  `/dev/serial` liep daardoor vast op *connection refused* (en zette de config terug).
 - **`martha-ha`** (`host/martha_ha.py`, Python-stdlib):
   - `backup [label]`: `tar.zst` (Python 3.14 `tarfile`) van de hele config-map, ook `secrets.yaml`
     en `.storage`, zonder `deps`; SQLite-bestanden via de online backup-API. Bestandsnaam
