@@ -64,7 +64,7 @@ def add(token, port):
     for _ in range(20):
         kind, name = step.get("type"), step.get("step_id")
         if kind == "create_entry":
-            m.log(f"added: {step.get('title')}")
+            m.log(f"added: {(step.get('result') or {}).get('title') or 'Zigbee Home Automation'}")
             return
         if kind == "abort":
             raise m.Error(f"ZHA config flow aborted: {step.get('reason')} "
@@ -112,10 +112,11 @@ def add(token, port):
     raise m.Error("the ZHA config flow did not finish")
 
 
-def drop_discovery(token):
+def drop_discovery(ws, token):
     """The 'usb' integration (a dependency of ZHA) reports the stick as discovered while ZHA
-    was not set up yet; that leftover flow would stay under Ontdekt until a restart."""
-    for f in m.ha_api("GET", "/api/config/config_entries/flow", token) or []:
+    was not set up yet; that leftover flow would stay under Ontdekt until a restart. Only the
+    websocket lists the flows in progress (not started by a user)."""
+    for f in ws.call("config_entries/flow/progress"):
         if f.get("handler") == DOMAIN:
             m.ha_api("DELETE", f"/api/config/config_entries/flow/{f['flow_id']}", token)
             m.log(f"dropped the {f.get('context', {}).get('source')} discovery of the stick")
@@ -146,12 +147,12 @@ def main():
         m.log("ZHA already set up")
     else:
         add(token, a.port or find_port())
-    drop_discovery(token)
     state = wait_loaded(token)
     if state != "loaded":
         raise m.Error(f"ZHA is {state}; see docker logs homeassistant")
     ws = m.WebSocket(m.HA_URL, token)
     try:
+        drop_discovery(ws, token)
         net = ws.call("zha/network/settings")
     finally:
         ws.close()
