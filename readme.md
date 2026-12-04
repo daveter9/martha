@@ -295,8 +295,9 @@ admin-token:
 ssh -t david@martha.local sudo python3 /usr/local/lib/martha/setup_p1.py
 ```
 
-Het script maakt eerst een back-up. Daarna voegt het de DSMR-integratie toe (DSMR 5, op de enige
-USB-seriële adapter; een andere geef je op met `--port`) en zet het het update-interval op
+Het script maakt eerst een back-up. Daarna voegt het de DSMR-integratie toe (DSMR 5, op het vaste
+`/dev/serial/by-id`-pad van de enige USB-seriële adapter die geen Zigbee-stick is; een andere geef
+je op met `--port`) en zet het het update-interval op
 10 seconden (`--interval`). Ook zet het alle sensoren van de meter aan, en zet het de grafieken op de
 dashboards **Elektriciteit** (pagina *Gebruik woning*, `http://martha.local:8123/huis-elektriciteit`) en **Verwarming** (tab *Gas*, `http://martha.local:8123/huis-verwarming`). Gas staat erin als lijn per 5 minuten over de laatste 24 uur, zo vaak als de meter hem doorgeeft. Opnieuw draaien kan; het
 dashboard wordt dan opnieuw geschreven. LTSS slaat alle sensoren op, en `ltss_1m` houdt per
@@ -394,6 +395,19 @@ Op Verwarming staat daarna een grafiek van de gemeten en de ingestelde temperatu
    ```bash
    ssh -t david@martha.local sudo python3 /usr/local/lib/martha/setup_thermostat.py --code 123-45-678
    ```
+
+### Zigbee (stick via ZHA)
+
+De Zigbee-stick (SONOFF Dongle Lite MG21) koppelt met de ingebouwde integratie ZHA, die een
+nieuw Zigbee-netwerk maakt. Steek de stick in, herstart HA als die al draaide
+(`sudo docker restart homeassistant`: HA ziet een nieuwe stick pas na een herstart), en draai:
+
+```bash
+ssh -t david@martha.local sudo python3 /usr/local/lib/martha/setup_zigbee.py
+```
+
+Apparaten koppel je daarna in HA: *Instellingen → Apparaten en diensten → Zigbee Home
+Automation → Apparaat toevoegen*.
 
 ## Updaten (offline, beide routes)
 
