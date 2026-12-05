@@ -71,8 +71,9 @@ automation:
       - trigger: state
         entity_id: __THERMOSTAT__
         attribute: current_temperature
+      # Every minute as well (user's request, 2026-12-05); Verwarming shows the last check.
       - trigger: time_pattern
-        minutes: "/5"
+        minutes: "/1"
       - trigger: homeassistant
         event: start
     variables:

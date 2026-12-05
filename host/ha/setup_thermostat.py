@@ -137,7 +137,35 @@ def extra(entity, gas=None, outdoor=None, valves=()):
         card["gas"] = gas
     if outdoor:
         card["outdoor"] = outdoor
-    return [card, control(entity), boost_notice(), *(control(e, n) for e, n in valves)]
+    return [card, control(entity), last_update(entity), last_check(), boost_notice(),
+            *(c for e, n in valves for c in (control(e, n), last_update(e)))]
+
+
+AUTOMATION = "automation.ketel_aan_voor_de_radiatorkranen"   # packages/radiators.yaml
+
+
+def ago(time):
+    """Jinja for 'om 15:41 (2 min geleden)' of a datetime expression; with now() in it, HA's
+    frontend renders the template again every minute."""
+    return ("{% set t = " + time + " %}{% if t %}om {{ as_local(t).strftime('%H:%M') }} "
+            "({{ ((now() - t).total_seconds() // 60) | int }} min geleden){% else %}nog niet"
+            "{% endif %}")
+
+
+def last_update(entity):
+    """Under a thermostat card: when the thermostat or valve last reported to HA (user's
+    request, 2026-12-05), also when nothing changed (last_reported)."""
+    return {"type": "markdown", "text_only": True,
+            "content": "<small>Laatste melding " + ago(f"states['{entity}'].last_reported") +
+                       "</small>"}
+
+
+def last_check():
+    """When the automation of packages/radiators.yaml last looked (user's request, 2026-12-05;
+    it looks every minute)."""
+    return {"type": "markdown", "text_only": True,
+            "content": "<small>Ketel aan voor de radiatorkranen: laatste check " +
+                       ago(f"state_attr('{AUTOMATION}', 'last_triggered')") + "</small>"}
 
 
 def boost_notice():
