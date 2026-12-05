@@ -686,6 +686,10 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   hetzelfde `by-id`-pad heeft, en `setup_zigbee.py` gooit de melding van vóór de entry weg.
 - **Gekoppeld op 2026-12-04:** EZSP op het `by-id`-pad, **kanaal 25**, PAN ID `0x0345`.
   ZHA geeft de entry zelf een lege titel; HA toont dan de naam van de integratie.
+- **Apparaten:** een **SONOFF TRVZB** (radiatorkraan, 2026-12-05; ZHA-quirk
+  `zhaquirks.sonoff.trvzb`, `climate.sonoff_trvzb_thermostaat`), op een Danfoss RA-kraan met de
+  RA-adapter, in plaats van een Danfoss RA 2000-kop. Gekoppeld via `zha/devices/permit`; nog
+  nergens op een dashboard.
 - **Alleen de koppeling** (C24): geen apparaten, dashboards of automatiseringen. Apparaten
   koppel je in HA onder *Instellingen → Apparaten en diensten → Zigbee Home Automation →
   Apparaat toevoegen*.
