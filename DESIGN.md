@@ -690,7 +690,9 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
 - **Apparaten:** een **SONOFF TRVZB** (radiatorkraan, 2026-12-05; ZHA-quirk
   `zhaquirks.sonoff.trvzb`, `climate.sonoff_trvzb_thermostaat`), op een Danfoss RA-kraan met de
   RA-adapter, in plaats van een Danfoss RA 2000-kop. Gekoppeld via `zha/devices/permit`. In HA
-  heet hij *Thermostaat gang* (naam gegeven door de gebruiker).
+  heet hij *Thermostaat gang* (naam gegeven door de gebruiker). Op 2026-12-05 kwam er een
+  tweede TRVZB bij, met in HA de naam van de kamer waar hij hangt (de naam staat niet hier: de
+  repo is publiek, C23).
 - **Op Verwarming** (verzoek van de gebruiker, 2026-12-05): onder HA's thermostaatkaart van de
   Honeywell (*Thermostaat*) een eigen **thermostaatkaart per radiatorkraan**, met de naam van het
   apparaat in HA en de knoppen *Uit* en *Verwarmen* (`setup_thermostat.radiators()`: elke
