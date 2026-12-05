@@ -708,10 +708,18 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   *Ketel aan voor de radiatorkranen* de stand en het setpoint van de Honeywell
   (`input_text.heat_radiator_restore`, `stand;setpoint;verhoogd naar`) en zet hem op de
   **woonkamertemperatuur + 0,5 °C**, naar boven afgerond op 0,5, nooit lager dan hij stond, en
-  van uit naar verwarmen. Zo stookt de ketel en warmen de andere kamers op ("in de hoop", zei
-  de gebruiker: haalt de woonkamer die 0,5 °C eerder, dan stopt de ketel weer). Gaat hij uit,
-  dan zet hij de Honeywell terug, tenzij het setpoint intussen met de hand is veranderd. Ook
-  bij een herstart van HA kijkt hij of er iets te doen is. Een eigen programma van de
+  van uit naar verwarmen. Zo stookt de ketel en warmen de andere kamers op. Haalt de woonkamer
+  dat setpoint terwijl een kraan nog te koud is, dan gaat hij **opnieuw 0,5 °C omhoog**
+  (verzoek van de gebruiker, 2026-12-05), tot hoogstens **21 °C** (`max_setpoint`, een eigen
+  keuze als vangnet: een kapotte of slecht geplaatste kraan zou de woonkamer anders steeds
+  warmer stoken). Gaat de sensor uit, dan zet hij de Honeywell terug, tenzij het setpoint
+  intussen met de hand is veranderd (dan heeft iemand het overgenomen). Een temperatuur die
+  op de kraan zelf wordt ingesteld (de draaiknop) telt net zo: ZHA meldt hem. De
+  automatisering kijkt bij elke verandering van de sensor, van de woonkamertemperatuur
+  (HomeKit Device vraagt die elke minuut op), elke 5 minuten en bij een herstart van HA.
+  **Op Verwarming** staat onder de kaart *Thermostaat*, alleen zolang hij verhoogd is, een
+  melding dat dat automatisch gebeurde, naar hoeveel, van hoeveel, voor welke kamers, en dat
+  hij vanzelf teruggaat (`setup_thermostat.boost_notice()`, verzoek van de gebruiker). Een eigen programma van de
   thermostaat kan het setpoint bij het volgende schakelmoment veranderen; de automatisering zet
   het dan niet terug.
 - **Alleen de koppeling** (C24): geen apparaten, dashboards of automatiseringen. Apparaten
