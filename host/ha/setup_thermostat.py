@@ -178,7 +178,7 @@ def boost_notice():
         "{% set p = states('input_text.heat_radiator_restore').split(';') %}"
         "{% set rooms = state_attr('binary_sensor.heat_radiator_demand', 'kamers') or [] %}"
         # Hidden while not raised, but render without errors then too.
-        "{% if p | count == 3 %}"
+        "{% if p | count >= 3 %}"
         "**Automatisch verhoogd** naar " + c("p[2]") + " °C"
         "{% if p[0] == 'off' %} (stond uit){% elif p[1] not in ['', 'None'] %} (stond op "
         + c("p[1]") + " °C){% endif %}, zodat de ketel stookt"

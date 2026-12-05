@@ -6,9 +6,9 @@
 # Honeywell in the living room calls for heat. As long as at least one valve has not reached its
 # set temperature, the automation raises the Honeywell to the living room temperature + 0.5 °C
 # (in steps of 0.5; never lower than it was, and from off to heat), so the boiler fires and the
-# other rooms warm up. When the living room reaches that while a valve still has not, it raises
-# it again by 0.5 (user's request, 2026-12-05), up to max_setpoint, once the Honeywell has not
-# been heating for 20 minutes (binary_sensor.heat_radiator_room_reached). When every valve has reached its
+# other rooms warm up. When that is not enough, it raises it again by 0.5 (user's request,
+# 2026-12-05), up to max_setpoint: when the cold valves together have not warmed up by at least
+# 0.2 °C in 30 minutes. When every valve has reached its
 # temperature, the Honeywell goes back to its mode and setpoint from before, unless someone
 # changed the setpoint in the meantime (then that person took over). A setpoint changed on a
 # valve itself (its knob) counts the same: ZHA reports it.
@@ -47,28 +47,10 @@ template:
             {% endfor %}
             {{ ns.rooms }}
 
-      # On when the Honeywell has not been heating for 20 minutes while raised by this
-      # automation: the living room is warm enough, so the boiler stays off. Only then does it
-      # raise again. Not its room temperature: near the setpoint the Honeywell reports the
-      # setpoint itself over HomeKit (seen 2026-12-05: 16 or 18.5 for hours, exactly its
-      # setpoint, and right after a raise to 19.5 at once 19.5), which raised it to 20 °C
-      # twice. 20 minutes, because it also pauses between bursts while still heating (up to
-      # ~8 minutes seen).
-      - name: Woonkamer warm genoeg
-        unique_id: heat_radiator_room_reached
-        default_entity_id: binary_sensor.heat_radiator_room_reached
-        icon: mdi:home-thermometer
-        delay_on: "00:20:00"
-        state: >-
-          {% set p = states('input_text.heat_radiator_restore').split(';') %}
-          {% set setpoint = state_attr('__THERMOSTAT__', 'temperature') %}
-          {{ p | count == 3 and setpoint is number
-             and (setpoint | float) == (p[2] | float)
-             and state_attr('__THERMOSTAT__', 'hvac_action') not in ['heating', None] }}
-
 input_text:
-  # What the Honeywell was before the automation raised it, as "mode;setpoint;raised to";
-  # empty when it is not raised. Restored after a restart of HA.
+  # What the Honeywell was before the automation raised it, as "mode;setpoint;raised to;shortfall",
+  # with shortfall the sum of what the cold valves lacked at the start of the current 30
+  # minutes; empty when it is not raised. Its last_changed is that start. Restored after a restart of HA.
   heat_radiator_restore:
     name: Thermostaat vóór radiatorkranen
     icon: mdi:thermostat
@@ -87,10 +69,6 @@ automation:
       - trigger: state
         entity_id: binary_sensor.heat_radiator_demand
         to: ["on", "off"]
-      # The Honeywell has not been heating for 20 minutes while raised.
-      - trigger: state
-        entity_id: binary_sensor.heat_radiator_room_reached
-        to: "on"
       # Every minute as well (user's request, 2026-12-05); Verwarming shows the last check.
       - trigger: time_pattern
         minutes: "/1"
@@ -107,6 +85,22 @@ automation:
       setpoint: "{{ state_attr(thermostat, 'temperature') }}"
       # Half a degree above the living room, rounded up to 0.5.
       up: "{{ (((room | float(0)) + 0.5) * 2) | round(0, 'ceil') / 2 }}"
+      # How much the valves below their temperature lack together (°C).
+      shortfall: >-
+        {% set ns = namespace(d=0) %}
+        {% for e in integration_entities('zha') | select('match', 'climate\.') %}
+          {% set t = state_attr(e, 'temperature') %}
+          {% set c = state_attr(e, 'current_temperature') %}
+          {% if states(e) not in ['off', 'unavailable', 'unknown'] and t is number and c is number and c < t %}
+            {% set ns.d = ns.d + t - c %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.d | round(1) }}
+      # Minutes since the raise or since the last look at the progress.
+      window: 30
+      since: >-
+        {{ (now() - states.input_text.heat_radiator_restore.last_changed).total_seconds() / 60
+           if active else 0 }}
     conditions:
       - condition: template
         value_template: >-
@@ -123,13 +117,13 @@ automation:
             sequence:
               - variables:
                   old_mode: "{{ states(thermostat) }}"
-                  now: "{{ setpoint | float(0) if setpoint is number and old_mode != 'off' else 0 }}"
-                  raised: "{{ [[up, now] | max, [max_setpoint, now] | max] | min }}"
+                  current: "{{ setpoint | float(0) if setpoint is number and old_mode != 'off' else 0 }}"
+                  raised: "{{ [[up, current] | max, [max_setpoint, current] | max] | min }}"
               - action: input_text.set_value
                 target:
                   entity_id: input_text.heat_radiator_restore
                 data:
-                  value: "{{ old_mode }};{{ setpoint }};{{ raised }}"
+                  value: "{{ old_mode }};{{ setpoint }};{{ raised }};{{ shortfall }}"
               - if:
                   - condition: template
                     value_template: "{{ old_mode == 'off' }}"
@@ -144,33 +138,41 @@ automation:
                   entity_id: "{{ thermostat }}"
                 data:
                   temperature: "{{ raised }}"
-          # Still a valve below its temperature, but the Honeywell has not been heating for 20
-          # minutes, so the boiler stays off: half a degree higher again, up to
-          # max_setpoint. Not when the setpoint was changed by hand in the meantime (then the
-          # sensor stays off).
+          # Every 30 minutes while raised and a valve still below its temperature: when the cold
+          # valves did not warm up by at least 0.2 °C together, half a degree higher again, up to
+          # max_setpoint; either way the next 30 minutes start. Not the Honeywell itself: near
+          # its setpoint it reports the setpoint as room temperature over HomeKit, and it fires
+          # briefly every ~10 minutes to hold it, so neither tells whether the rest of the house
+          # gets enough heat. Not raised when the setpoint was changed by hand in the meantime.
           - conditions:
               - condition: state
                 entity_id: binary_sensor.heat_radiator_demand
                 state: "on"
-              - condition: state
-                entity_id: binary_sensor.heat_radiator_room_reached
-                state: "on"
               - condition: template
-                value_template: >-
-                  {{ active and setpoint is number and (setpoint | float) < max_setpoint }}
+                value_template: "{{ active and parts | count >= 3 and since >= window }}"
             sequence:
               - variables:
-                  raised: "{{ [(setpoint | float) + 0.5, max_setpoint] | min }}"
+                  # Still 3 parts: the state from before this rule, so only start measuring.
+                  stalled: >-
+                    {{ parts | count >= 4 and shortfall > (parts[3] | float(0)) - 0.15 }}
+                  go_up: >-
+                    {{ stalled and setpoint is number and (setpoint | float) == (parts[2] | float)
+                       and (setpoint | float) < max_setpoint }}
+                  raised: "{{ [(setpoint | float) + 0.5, max_setpoint] | min if go_up else parts[2] }}"
               - action: input_text.set_value
                 target:
                   entity_id: input_text.heat_radiator_restore
                 data:
-                  value: "{{ parts[0] }};{{ parts[1] }};{{ raised }}"
-              - action: climate.set_temperature
-                target:
-                  entity_id: "{{ thermostat }}"
-                data:
-                  temperature: "{{ raised }}"
+                  value: "{{ parts[0] }};{{ parts[1] }};{{ raised }};{{ shortfall }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ go_up }}"
+                then:
+                  - action: climate.set_temperature
+                    target:
+                      entity_id: "{{ thermostat }}"
+                    data:
+                      temperature: "{{ raised }}"
           # Every valve reached its temperature: put the Honeywell back, unless its setpoint
           # was changed by hand in the meantime.
           - conditions:
