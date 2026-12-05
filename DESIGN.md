@@ -658,7 +658,8 @@ De koppelcode staat op de sticker en komt niet in de repo (die is publiek, C23).
   knoppen en de terugknop staat HA's eigen **thermostaatkaart** (*Thermostaat*, met de knoppen
   *Uit* en *Verwarmen*; `setup_thermostat.control()`). Zet je de doeltemperatuur boven de
   kamertemperatuur, dan vraagt de thermostaat om warmte en stookt de ketel en pompt hij warm
-  water door de radiatoren. Via HomeKit biedt de thermostaat alleen de modus (`off`, `heat`) en
+  water door de radiatoren. Daaronder staat per Zigbee-radiatorkraan een eigen thermostaatkaart
+  (zie *Zigbee (ZHA)*). Via HomeKit biedt de thermostaat alleen de modus (`off`, `heat`) en
   de doeltemperatuur (5–35 °C); alleen de pomp laten draaien zonder te branden, of de
   aanvoertemperatuur zetten, kan zo niet. Daarvoor is een koppeling met de ketel zelf nodig; de
   CV-ketel is een **Vaillant** (gebruiker, 2026-11-29), en Vaillant praat eBUS, niet
@@ -688,8 +689,13 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   ZHA geeft de entry zelf een lege titel; HA toont dan de naam van de integratie.
 - **Apparaten:** een **SONOFF TRVZB** (radiatorkraan, 2026-12-05; ZHA-quirk
   `zhaquirks.sonoff.trvzb`, `climate.sonoff_trvzb_thermostaat`), op een Danfoss RA-kraan met de
-  RA-adapter, in plaats van een Danfoss RA 2000-kop. Gekoppeld via `zha/devices/permit`; nog
-  nergens op een dashboard.
+  RA-adapter, in plaats van een Danfoss RA 2000-kop. Gekoppeld via `zha/devices/permit`. In HA
+  heet hij *Thermostaat gang* (naam gegeven door de gebruiker).
+- **Op Verwarming** (verzoek van de gebruiker, 2026-12-05): onder HA's thermostaatkaart van de
+  Honeywell (*Thermostaat*) een eigen **thermostaatkaart per radiatorkraan**, met de naam van het
+  apparaat in HA en de knoppen *Uit* en *Verwarmen* (`setup_thermostat.radiators()`: elke
+  `climate`-entity van ZHA). Een nieuwe kraan krijgt zo vanzelf een kaart bij de volgende keer
+  dat de dashboards geschreven worden.
 - **Alleen de koppeling** (C24): geen apparaten, dashboards of automatiseringen. Apparaten
   koppel je in HA onder *Instellingen → Apparaten en diensten → Zigbee Home Automation →
   Apparaat toevoegen*.
