@@ -706,17 +706,19 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   `kamers`), met 2 minuten vertraging bij aan en 5 bij uit, zodat een meting rond het setpoint
   de Honeywell niet heen en weer zet. Gaat hij aan, dan onthoudt de automatisering
   *Ketel aan voor de radiatorkranen* de stand en het setpoint van de Honeywell
-  (`input_text.heat_radiator_restore`, `stand;setpoint;verhoogd naar`) en zet hem op de
+  (`input_text.heat_radiator_restore`, `stand;setpoint;verhoogd naar;tekort`) en zet hem op de
   **woonkamertemperatuur + 0,5 °C**, naar boven afgerond op 0,5, nooit lager dan hij stond, en
-  van uit naar verwarmen. Zo stookt de ketel en warmen de andere kamers op. Haalt de woonkamer
-  dat setpoint terwijl een kraan nog te koud is, dan gaat hij **opnieuw 0,5 °C omhoog**. "Gehaald"
-  betekent: de Honeywell heeft **20 minuten niet gestookt** terwijl hij verhoogd stond
-  (`binary_sensor.heat_radiator_room_reached`). Zijn kamertemperatuur is daarvoor niet te
-  gebruiken: vlak bij het setpoint meldt de Honeywell via HomeKit het setpoint zelf als
-  kamertemperatuur (in de geschiedenis urenlang precies 16 of 18,5 °C, gelijk aan de instelling;
-  na een verhoging naar 19,5 meteen 19,5). Eerdere versies keken daarnaar (eerst direct, daarna
-  na 5 minuten) en gingen zo op 2026-12-05 twee keer onterecht naar 20 °C. 20 minuten, omdat
-  de Honeywell ook tussen het stoken door pauzeert (tot ~8 minuten gezien). Opnieuw verhogen is een verzoek
+  van uit naar verwarmen. Zo stookt de ketel en warmen de andere kamers op. Is dat niet genoeg, dan gaat hij
+  **opnieuw 0,5 °C omhoog**. "Niet genoeg" betekent: wat de te koude kranen samen tekortkomen
+  (`tekort`) is in **30 minuten** niet met minstens
+  0,2 °C kleiner geworden; elke 30 minuten begint een nieuwe meting. Naar de Honeywell zelf
+  kijken werkt niet. Vlak bij het setpoint meldt hij via HomeKit het setpoint zelf als
+  kamertemperatuur (in de geschiedenis urenlang precies 16 of 18,5 °C, gelijk aan de
+  instelling; na een verhoging naar 19,5 meteen 19,5); een versie die daarnaar keek ging op
+  2026-12-05 twee keer onterecht naar 20 °C. En om zijn setpoint vast te houden stookt hij elke
+  ~10 minuten even (1 tot 5 minuten, al naar gelang de kou), dus een regel "20 minuten niet
+  gestookt" kwam nooit; een kamer koelde zo een uur lang af van 16,5 naar 16,0 °C
+  terwijl de Honeywell op 19 bleef staan (2026-12-05). Opnieuw verhogen is een verzoek
   van de gebruiker (2026-12-05), tot hoogstens **21 °C** (`max_setpoint`, een eigen
   keuze als vangnet: een kapotte of slecht geplaatste kraan zou de woonkamer anders steeds
   warmer stoken). Gaat de sensor uit, dan zet hij de Honeywell terug, tenzij het setpoint
