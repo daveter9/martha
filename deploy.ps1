@@ -26,14 +26,14 @@ param(
     [int]$Port = 22,
     [string]$IdentityFile,
     # Setup scripts to run instead of the ones picked from the diff: setup_p1, setup_solar,
-    # setup_solar_inverter, setup_heat, dashboards, or none.
+    # setup_solar_inverter, setup_heat, setup_thermostat, dashboards, or none.
     [string[]]$Setup
 )
 
 $ErrorActionPreference = 'Stop'
 $RepoRoot = $PSScriptRoot
 $RemoteDir = 'martha-deploy'   # relative to the remote home; must not contain spaces
-$Steps = @('setup_p1', 'setup_solar', 'setup_solar_inverter', 'setup_heat', 'dashboards')
+$Steps = @('setup_p1', 'setup_solar', 'setup_solar_inverter', 'setup_heat', 'setup_thermostat', 'dashboards')
 
 function Write-Step($msg) { Write-Host "==> $msg" -ForegroundColor Cyan }
 
@@ -92,8 +92,9 @@ if ($known) {
         $picked += $(if ($inverter) { 'setup_solar_inverter' } else { 'setup_solar' })
     }
     if ($changed | Where-Object { $_ -in 'host/ha/setup_heat.py', 'host/ha/boiler.py', 'host/ha/packages/heat.yaml' -or $_ -like 'host/db/heat*' -or $_ -like 'host/martha-boiler.*' }) { $picked += 'setup_heat' }
+    if ($changed | Where-Object { $_ -in 'host/ha/setup_thermostat.py', 'host/ha/packages/radiators.yaml' }) { $picked += 'setup_thermostat' }
     # Every setup script ends with the dashboards; on their own only when nothing else runs.
-    if (-not $picked -and ($changed | Where-Object { $_ -in 'host/ha/dashboards.py', 'host/ha/setup_thermostat.py' -or $_ -like 'host/ha/www/*' })) { $picked += 'dashboards' }
+    if (-not $picked -and ($changed | Where-Object { $_ -eq 'host/ha/dashboards.py' -or $_ -like 'host/ha/www/*' })) { $picked += 'dashboards' }
 } else {
     Write-Host "    previous deploy unknown ($(if ($previous) { $previous } else { 'none' })): database backup too, no setup scripts unless -Setup"
 }

@@ -5,13 +5,13 @@
 # access); they are pushed later from Windows.
 #   bash deploy-local.sh [setup ...|none]
 # Setup steps given replace the ones picked from the diff: setup_p1, setup_solar,
-# setup_solar_inverter, setup_heat, dashboards, or none.
+# setup_solar_inverter, setup_heat, setup_thermostat, dashboards, or none.
 # sudo asks for its password. Without a terminal (Claude) it reads it from stdin:
 #   printf '%s\n' "$password" | bash deploy-local.sh   (sudo's cache is per terminal)
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STEPS="setup_p1 setup_solar setup_solar_inverter setup_heat dashboards"
+STEPS="setup_p1 setup_solar setup_solar_inverter setup_heat setup_thermostat dashboards"
 
 step() { printf '\033[36m==> %s\033[0m\n' "$*"; }
 die() { echo "ERROR: $*" >&2; exit 1; }
@@ -35,19 +35,21 @@ picked=()
 if [ -n "$previous" ] && g cat-file -e "$previous^{commit}" 2>/dev/null; then
     mapfile -t changed < <(g diff --name-only "$previous" HEAD -- host)
     echo "    previous deploy $previous; ${#changed[@]} file(s) changed in host/"
-    db=0 p1=0 solar=0 heat=0 dash=0
+    db=0 p1=0 solar=0 heat=0 thermo=0 dash=0
     for f in "${changed[@]}"; do
         case "$f" in host/db/* | host/ha/setup_*.py) db=1 ;; esac
         case "$f" in host/ha/setup_p1.py) p1=1 ;; esac
         case "$f" in host/ha/setup_solar.py | host/ha/battery.py | host/martha-battery.* | host/db/solar.sql | host/ha/packages/solar* | host/grott/*) solar=1 ;; esac
         case "$f" in host/ha/setup_heat.py | host/ha/boiler.py | host/martha-boiler.* | host/ha/packages/heat.yaml | host/db/heat*) heat=1 ;; esac
-        case "$f" in host/ha/dashboards.py | host/ha/setup_thermostat.py | host/ha/www/*) dash=1 ;; esac
+        case "$f" in host/ha/setup_thermostat.py | host/ha/packages/radiators.yaml) thermo=1 ;; esac
+        case "$f" in host/ha/dashboards.py | host/ha/www/*) dash=1 ;; esac
     done
     [ "$p1" = 1 ] && picked+=(setup_p1)
     if [ "$solar" = 1 ]; then
         if [ "$inverter" = 1 ]; then picked+=(setup_solar_inverter); else picked+=(setup_solar); fi
     fi
     [ "$heat" = 1 ] && picked+=(setup_heat)
+    [ "$thermo" = 1 ] && picked+=(setup_thermostat)
     # Every setup script ends with the dashboards; on their own only when nothing else runs.
     [ ${#picked[@]} -eq 0 ] && [ "$dash" = 1 ] && picked+=(dashboards)
 else

@@ -6,7 +6,7 @@
 # 2. backs up the config (martha-ha backup <commit>), and the database too if <db> is 1;
 # 3. runs install.sh --host-only (host files, database schema, services; no apt, no images);
 # 4. runs each setup script given (setup_p1, setup_solar, setup_solar --inverter, setup_heat,
-#    dashboards);
+#    setup_thermostat, dashboards);
 # 5. on an error in 3 or 4: puts the config of the backup from step 2 back;
 # 6. writes <commit> to /var/lib/martha/deployed.
 set -euo pipefail
@@ -34,7 +34,7 @@ fi
 
 for s in "$@"; do
     case "$s" in
-    setup_p1 | setup_solar | setup_solar_inverter | setup_heat | dashboards) ;;
+    setup_p1 | setup_solar | setup_solar_inverter | setup_heat | setup_thermostat | dashboards) ;;
     *) die "unknown setup step $s" ;;
     esac
 done
