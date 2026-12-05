@@ -177,12 +177,14 @@ def boost_notice():
     content = (
         "{% set p = states('input_text.heat_radiator_restore').split(';') %}"
         "{% set rooms = state_attr('binary_sensor.heat_radiator_demand', 'kamers') or [] %}"
+        # Hidden while not raised, but render without errors then too.
+        "{% if p | count == 3 %}"
         "**Automatisch verhoogd** naar " + c("p[2]") + " °C"
         "{% if p[0] == 'off' %} (stond uit){% elif p[1] not in ['', 'None'] %} (stond op "
         + c("p[1]") + " °C){% endif %}, zodat de ketel stookt"
         "{% if rooms %} voor {{ rooms | map('replace', 'Thermostaat ', '') | join(', ') }}{% endif %}. "
         "Zijn alle kamers warm genoeg, dan gaat de thermostaat vanzelf terug. "
-        "Verander je de temperatuur zelf, dan blijft die staan.")
+        "Verander je de temperatuur zelf, dan blijft die staan.{% endif %}")
     return {"type": "markdown", "content": content,
             "visibility": [{"condition": "state", "entity": "input_text.heat_radiator_restore",
                             "state_not": ["", "unknown", "unavailable"]}]}
