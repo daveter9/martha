@@ -7,8 +7,8 @@
 # set temperature, the automation raises the Honeywell to the living room temperature + 0.5 °C
 # (in steps of 0.5; never lower than it was, and from off to heat), so the boiler fires and the
 # other rooms warm up. When the living room reaches that while a valve still has not, it raises
-# it again by 0.5 (user's request, 2026-12-05), up to max_setpoint, once it stayed there for 5
-# minutes (binary_sensor.heat_radiator_room_reached). When every valve has reached its
+# it again by 0.5 (user's request, 2026-12-05), up to max_setpoint, once the Honeywell has not
+# been heating for 20 minutes (binary_sensor.heat_radiator_room_reached). When every valve has reached its
 # temperature, the Honeywell goes back to its mode and setpoint from before, unless someone
 # changed the setpoint in the meantime (then that person took over). A setpoint changed on a
 # valve itself (its knob) counts the same: ZHA reports it.
@@ -47,21 +47,24 @@ template:
             {% endfor %}
             {{ ns.rooms }}
 
-      # On when the living room has reached the setpoint the automation raised it to, for 5
-      # minutes. Only then does it raise again: right after a new setpoint the Honeywell reports
-      # that setpoint as its room temperature for a moment over HomeKit (seen 2026-12-05: 18.5 °C
-      # in the room, 19 and 19.5 reported for 20 seconds), which raised it twice at once.
-      - name: Woonkamer op verhoogde temperatuur
+      # On when the Honeywell has not been heating for 20 minutes while raised by this
+      # automation: the living room is warm enough, so the boiler stays off. Only then does it
+      # raise again. Not its room temperature: near the setpoint the Honeywell reports the
+      # setpoint itself over HomeKit (seen 2026-12-05: 16 or 18.5 for hours, exactly its
+      # setpoint, and right after a raise to 19.5 at once 19.5), which raised it to 20 °C
+      # twice. 20 minutes, because it also pauses between bursts while still heating (up to
+      # ~8 minutes seen).
+      - name: Woonkamer warm genoeg
         unique_id: heat_radiator_room_reached
         default_entity_id: binary_sensor.heat_radiator_room_reached
         icon: mdi:home-thermometer
-        delay_on: "00:05:00"
+        delay_on: "00:20:00"
         state: >-
           {% set p = states('input_text.heat_radiator_restore').split(';') %}
-          {% set room = state_attr('__THERMOSTAT__', 'current_temperature') %}
           {% set setpoint = state_attr('__THERMOSTAT__', 'temperature') %}
-          {{ p | count == 3 and room is number and setpoint is number
-             and (setpoint | float) == (p[2] | float) and (room | float) >= (setpoint | float) }}
+          {{ p | count == 3 and setpoint is number
+             and (setpoint | float) == (p[2] | float)
+             and state_attr('__THERMOSTAT__', 'hvac_action') not in ['heating', None] }}
 
 input_text:
   # What the Honeywell was before the automation raised it, as "mode;setpoint;raised to";
@@ -84,7 +87,7 @@ automation:
       - trigger: state
         entity_id: binary_sensor.heat_radiator_demand
         to: ["on", "off"]
-      # The living room has stayed at the raised setpoint for 5 minutes.
+      # The Honeywell has not been heating for 20 minutes while raised.
       - trigger: state
         entity_id: binary_sensor.heat_radiator_room_reached
         to: "on"
@@ -141,8 +144,8 @@ automation:
                   entity_id: "{{ thermostat }}"
                 data:
                   temperature: "{{ raised }}"
-          # Still a valve below its temperature, but the living room stayed at the raised
-          # setpoint for 5 minutes, so the boiler stopped: half a degree higher again, up to
+          # Still a valve below its temperature, but the Honeywell has not been heating for 20
+          # minutes, so the boiler stays off: half a degree higher again, up to
           # max_setpoint. Not when the setpoint was changed by hand in the meantime (then the
           # sensor stays off).
           - conditions:
@@ -157,7 +160,7 @@ automation:
                   {{ active and setpoint is number and (setpoint | float) < max_setpoint }}
             sequence:
               - variables:
-                  raised: "{{ [[up, (setpoint | float) + 0.5] | max, max_setpoint] | min }}"
+                  raised: "{{ [(setpoint | float) + 0.5, max_setpoint] | min }}"
               - action: input_text.set_value
                 target:
                   entity_id: input_text.heat_radiator_restore
