@@ -6,8 +6,11 @@
 # Honeywell in the living room calls for heat. As long as at least one valve has not reached its
 # set temperature, the automation raises the Honeywell to the living room temperature + 0.5 °C
 # (in steps of 0.5; never lower than it was, and from off to heat), so the boiler fires and the
-# other rooms warm up. When every valve has reached its temperature, the Honeywell goes back to
-# its mode and setpoint from before, unless someone changed the setpoint in the meantime.
+# other rooms warm up. When the living room reaches that while a valve still has not, it raises
+# it again by 0.5 (user's request, 2026-12-05), up to MAX. When every valve has reached its
+# temperature, the Honeywell goes back to its mode and setpoint from before, unless someone
+# changed the setpoint in the meantime (then that person took over). A setpoint changed on a
+# valve itself (its knob) counts the same: ZHA reports it.
 
 template:
   - binary_sensor:
@@ -56,17 +59,37 @@ automation:
     alias: Ketel aan voor de radiatorkranen
     description: >-
       Zet de Honeywell op de woonkamertemperatuur + 0,5 °C zolang een radiatorkraan zijn
-      temperatuur niet heeft gehaald, en daarna terug (packages/radiators.yaml).
+      temperatuur niet heeft gehaald, telkens weer 0,5 hoger als dat niet genoeg is, en daarna
+      terug (packages/radiators.yaml).
     mode: queued
+    max_exceeded: silent
     triggers:
       - trigger: state
         entity_id: binary_sensor.heat_radiator_demand
         to: ["on", "off"]
+      # The living room temperature (HomeKit Device asks for it every minute).
+      - trigger: state
+        entity_id: __THERMOSTAT__
+        attribute: current_temperature
+      - trigger: time_pattern
+        minutes: "/5"
       - trigger: homeassistant
         event: start
     variables:
       thermostat: __THERMOSTAT__
+      # Never raised above this (°C), however long a room stays cold.
+      max_setpoint: 21
       restore: "{{ states('input_text.heat_radiator_restore') }}"
+      active: "{{ restore not in ['', 'unknown', 'unavailable'] }}"
+      parts: "{{ restore.split(';') if active else [] }}"
+      room: "{{ state_attr(thermostat, 'current_temperature') }}"
+      setpoint: "{{ state_attr(thermostat, 'temperature') }}"
+      # Half a degree above the living room, rounded up to 0.5.
+      up: "{{ (((room | float(0)) + 0.5) * 2) | round(0, 'ceil') / 2 }}"
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ states(thermostat) not in ['unavailable', 'unknown'] and room is number }}
     actions:
       - choose:
           # A valve wants heat and the Honeywell is not raised yet: remember it, then raise it.
@@ -75,24 +98,17 @@ automation:
                 entity_id: binary_sensor.heat_radiator_demand
                 state: "on"
               - condition: template
-                value_template: >-
-                  {{ restore in ['', 'unknown', 'unavailable']
-                     and states(thermostat) not in ['unavailable', 'unknown']
-                     and state_attr(thermostat, 'current_temperature') is number }}
+                value_template: "{{ not active }}"
             sequence:
               - variables:
                   old_mode: "{{ states(thermostat) }}"
-                  old_setpoint: "{{ state_attr(thermostat, 'temperature') }}"
-                  raised: >-
-                    {% set room = state_attr(thermostat, 'current_temperature') | float %}
-                    {% set up = ((room + 0.5) * 2) | round(0, 'ceil') / 2 %}
-                    {% set now = state_attr(thermostat, 'temperature') %}
-                    {{ [up, now | float] | max if now is number and old_mode != 'off' else up }}
+                  now: "{{ setpoint | float(0) if setpoint is number and old_mode != 'off' else 0 }}"
+                  raised: "{{ [[up, now] | max, [max_setpoint, now] | max] | min }}"
               - action: input_text.set_value
                 target:
                   entity_id: input_text.heat_radiator_restore
                 data:
-                  value: "{{ old_mode }};{{ old_setpoint }};{{ raised }}"
+                  value: "{{ old_mode }};{{ setpoint }};{{ raised }}"
               - if:
                   - condition: template
                     value_template: "{{ old_mode == 'off' }}"
@@ -107,6 +123,32 @@ automation:
                   entity_id: "{{ thermostat }}"
                 data:
                   temperature: "{{ raised }}"
+          # Still a valve below its temperature, but the living room reached the raised
+          # setpoint, so the boiler stopped: half a degree higher again, up to max_setpoint.
+          # Not when the setpoint was changed by hand in the meantime.
+          - conditions:
+              - condition: state
+                entity_id: binary_sensor.heat_radiator_demand
+                state: "on"
+              - condition: template
+                value_template: >-
+                  {{ active and setpoint is number
+                     and (setpoint | float) == (parts[2] | float)
+                     and (room | float) >= (setpoint | float)
+                     and (setpoint | float) < max_setpoint }}
+            sequence:
+              - variables:
+                  raised: "{{ [[up, (setpoint | float) + 0.5] | max, max_setpoint] | min }}"
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.heat_radiator_restore
+                data:
+                  value: "{{ parts[0] }};{{ parts[1] }};{{ raised }}"
+              - action: climate.set_temperature
+                target:
+                  entity_id: "{{ thermostat }}"
+                data:
+                  temperature: "{{ raised }}"
           # Every valve reached its temperature: put the Honeywell back, unless its setpoint
           # was changed by hand in the meantime.
           - conditions:
@@ -114,15 +156,12 @@ automation:
                 entity_id: binary_sensor.heat_radiator_demand
                 state: "off"
               - condition: template
-                value_template: "{{ restore not in ['', 'unknown', 'unavailable'] }}"
+                value_template: "{{ active }}"
             sequence:
-              - variables:
-                  parts: "{{ restore.split(';') }}"
               - if:
                   - condition: template
                     value_template: >-
-                      {{ state_attr(thermostat, 'temperature') is number
-                         and (state_attr(thermostat, 'temperature') | float) == (parts[2] | float) }}
+                      {{ setpoint is number and (setpoint | float) == (parts[2] | float) }}
                 then:
                   - if:
                       - condition: template

@@ -137,7 +137,27 @@ def extra(entity, gas=None, outdoor=None, valves=()):
         card["gas"] = gas
     if outdoor:
         card["outdoor"] = outdoor
-    return [card, control(entity), *(control(e, n) for e, n in valves)]
+    return [card, control(entity), boost_notice(), *(control(e, n) for e, n in valves)]
+
+
+def boost_notice():
+    """Under the thermostat card, only while packages/radiators.yaml has raised the Honeywell
+    (user's request, 2026-12-05: make clear the system raised it, not a person): to what, from
+    what, for which rooms, and that it goes back afterwards."""
+    def c(x):
+        return "{{ '%.1f' | format(" + x + " | float) | replace('.', ',') }}"
+    content = (
+        "{% set p = states('input_text.heat_radiator_restore').split(';') %}"
+        "{% set rooms = state_attr('binary_sensor.heat_radiator_demand', 'kamers') or [] %}"
+        "**Automatisch verhoogd** naar " + c("p[2]") + " °C"
+        "{% if p[0] == 'off' %} (stond uit){% elif p[1] not in ['', 'None'] %} (stond op "
+        + c("p[1]") + " °C){% endif %}, zodat de ketel stookt"
+        "{% if rooms %} voor {{ rooms | map('replace', 'Thermostaat ', '') | join(', ') }}{% endif %}. "
+        "Zijn alle kamers warm genoeg, dan gaat de thermostaat vanzelf terug. "
+        "Verander je de temperatuur zelf, dan blijft die staan.")
+    return {"type": "markdown", "content": content,
+            "visibility": [{"condition": "state", "entity": "input_text.heat_radiator_restore",
+                            "state_not": ["", "unknown", "unavailable"]}]}
 
 
 def control(entity, name="Thermostaat"):
