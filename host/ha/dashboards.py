@@ -275,9 +275,13 @@ def write(ws, token):
     # for heating now on a second axis. Our own card: HA's history-graph has one axis.
     import setup_thermostat
     climate = setup_thermostat.climate_entity(ws, wait=0)
+    # Under it a thermostat card per radiator valve on Zigbee (user's request, 2026-12-05).
+    valves = setup_thermostat.radiators(ws)
     if climate and write_resource(ws, "martha-thermostat-graph.js"):
         extra["heating"] = setup_thermostat.extra(climate, heat_ids.get("heat_home_space_now"),
-                                                  heat_ids.get("heat_outdoor_temperature"))
+                                                  heat_ids.get("heat_outdoor_temperature"), valves)
+    elif valves:
+        extra["heating"] = setup_thermostat.extra(None, valves=valves)
     # Where the gas goes now: heating and hot water (martha-gas-flow.js).
     space, dhw = heat_ids.get("heat_home_space_now"), heat_ids.get("heat_home_dhw_now")
     if space and dhw and write_resource(ws, "martha-gas-flow.js"):

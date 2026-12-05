@@ -95,29 +95,44 @@ def climate_entity(ws, wait=60):
         time.sleep(2)
 
 
-def extra(entity, gas=None, outdoor=None):
+def radiators(ws):
+    """Radiator valves on Zigbee (SONOFF TRVZB through ZHA) as (climate entity, device name),
+    by name; the name is the one given in HA (e.g. Thermostaat gang)."""
+    devices = {d["id"]: d for d in ws.call("config/device_registry/list")}
+    found = []
+    for e in ws.call("config/entity_registry/list"):
+        if (e.get("platform") == "zha" and e["entity_id"].startswith("climate.")
+                and not e.get("disabled_by")):
+            d = devices.get(e.get("device_id")) or {}
+            found.append((e["entity_id"], d.get("name_by_user") or d.get("name") or e["entity_id"]))
+    return sorted(found, key=lambda f: f[1])
+
+
+def extra(entity, gas=None, outdoor=None, valves=()):
     """Cards on the overview of Verwarming: the room temperature, the setpoint and the outdoor
     temperature (left axis) and gas for heating now (right axis), over the last half hour
     (user's request, 2026-11-11: shorter and taller, to see more), in our own card
-    host/ha/www/martha-thermostat-graph.js; then the thermostat card (control())."""
+    host/ha/www/martha-thermostat-graph.js; then the thermostat card (control()), and under it
+    a thermostat card per radiator valve in 'valves' (user's request, 2026-12-05: the SONOFF
+    in the hall, its own card)."""
     if not entity:
-        return []
+        return [control(e, n) for e, n in valves]
     card = {"type": "custom:martha-thermostat-graph", "climate": entity, "hours": 0.5}
     if gas:
         card["gas"] = gas
     if outdoor:
         card["outdoor"] = outdoor
-    return [card, control(entity)]
+    return [card, control(entity), *(control(e, n) for e, n in valves)]
 
 
-def control(entity):
+def control(entity, name="Thermostaat"):
     """HA's thermostat card to switch the boiler on from HA (user's request, 2026-11-29): the
     thermostat calls for heat, and the boiler fires and pumps hot water through the radiators,
     as long as the setpoint is above the room temperature. Over HomeKit the thermostat only
     offers its mode (off, heat) and the setpoint (5-35 °C); there is no way to run the pump
     without the burner or to set the flow temperature. In overview() it comes after the first
     graph and the buttons, so titled() puts it under the back button."""
-    return {"type": "thermostat", "entity": entity, "name": "Thermostaat",
+    return {"type": "thermostat", "entity": entity, "name": name,
             "features": [{"type": "climate-hvac-modes", "hvac_modes": ["off", "heat"]}]}
 
 
