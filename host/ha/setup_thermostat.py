@@ -15,9 +15,13 @@ Idempotent; each run:
   1. makes a backup (martha-ha backup before-thermostat);
   2. pairs the thermostat if there is no HomeKit Device entry yet (needs --code then).
      HomeKit Device loads zeroconf (mDNS) to find it (DESIGN.md, C24);
-  3. writes the dashboards per domain (host/ha/dashboards.py): one graph with the room
+  3. writes packages/radiators.yaml with the thermostat filled in (martha-ha put_files:
+     check_config, reload or restart, health check, the previous file back on errors): the
+     boiler on while a radiator valve (Zigbee) has not reached its temperature;
+  4. writes the dashboards per domain (host/ha/dashboards.py): one graph with the room
      temperature, the setpoint and gas for heating now (second axis) is on the overview of
-     Verwarming, and under it HA's thermostat card to set the setpoint and the mode.
+     Verwarming, and under it HA's thermostat card to set the setpoint and the mode, and one
+     per radiator valve.
 """
 
 import argparse
@@ -31,6 +35,8 @@ import martha_ha as m  # noqa: E402
 import dashboards  # noqa: E402
 
 DOMAIN = "homekit_controller"
+TEMPLATES = "/usr/local/lib/martha/thermostat"   # host/ha/packages/radiators.yaml
+PACKAGE = "packages/radiators.yaml"
 NAMES = ("tstat", "lyric", "honeywell", "t6")   # how the thermostat announces itself (Tstat-XXXXXX)
 
 
@@ -82,6 +88,15 @@ def pair(token, code, device=None):
     if step.get("type") != "create_entry":
         raise m.Error(f"pairing failed: {step.get('errors') or step.get('reason') or step}")
     m.log(f"paired: {step.get('title')}")
+
+
+def write_package(entity):
+    """The boiler on for the radiator valves (user's request, 2026-12-05): while a valve has
+    not reached its temperature, the Honeywell goes to the living room temperature + 0.5 °C,
+    and back afterwards. True when the package changed."""
+    with open(os.path.join(TEMPLATES, "radiators.yaml")) as f:
+        content = f.read().replace("__THERMOSTAT__", entity)
+    return m.put_files({PACKAGE: content}, "radiators: boiler on for the radiator valves")
 
 
 def climate_entity(ws, wait=60):
@@ -163,6 +178,12 @@ def main():
         attrs = state["attributes"]
         m.log(f"{entity}: {attrs.get('current_temperature')} °C, set to {attrs.get('temperature')} °C "
               f"({state['state']}, {attrs.get('hvac_action')})")
+    finally:
+        ws.close()
+    # put_files may restart HA, so the websocket is opened again afterwards.
+    write_package(entity)
+    ws = m.WebSocket(m.HA_URL, token)
+    try:
         dashboards.write(ws, token)
     finally:
         ws.close()

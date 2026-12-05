@@ -1,0 +1,150 @@
+# Boiler on for the radiator valves (user's request, 2026-12-05). Deployed by
+# host/ha/setup_thermostat.py as packages/radiators.yaml (through martha-ha put_files);
+# setup_thermostat.py fills in the Honeywell thermostat (__THERMOSTAT__).
+#
+# The radiator valves (SONOFF TRVZB through ZHA) only open and close; the boiler fires when the
+# Honeywell in the living room calls for heat. As long as at least one valve has not reached its
+# set temperature, the automation raises the Honeywell to the living room temperature + 0.5 °C
+# (in steps of 0.5; never lower than it was, and from off to heat), so the boiler fires and the
+# other rooms warm up. When every valve has reached its temperature, the Honeywell goes back to
+# its mode and setpoint from before, unless someone changed the setpoint in the meantime.
+
+template:
+  - binary_sensor:
+      # On when a radiator valve that is on measures less than its set temperature. Every
+      # climate entity of ZHA counts, so a new valve joins in by itself. The delays keep a
+      # reading that wobbles around the setpoint from switching the Honeywell back and forth.
+      - name: Radiator vraagt warmte
+        unique_id: heat_radiator_demand
+        default_entity_id: binary_sensor.heat_radiator_demand
+        icon: mdi:radiator
+        delay_on: "00:02:00"
+        delay_off: "00:05:00"
+        state: >-
+          {% set ns = namespace(rooms=[]) %}
+          {% for e in integration_entities('zha') | select('match', 'climate\.') %}
+            {% set t = state_attr(e, 'temperature') %}
+            {% set c = state_attr(e, 'current_temperature') %}
+            {% if states(e) not in ['off', 'unavailable', 'unknown'] and t is number and c is number and c < t %}
+              {% set ns.rooms = ns.rooms + [e] %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.rooms | count > 0 }}
+        attributes:
+          # The valves that have not reached their temperature, by name.
+          kamers: >-
+            {% set ns = namespace(rooms=[]) %}
+            {% for e in integration_entities('zha') | select('match', 'climate\.') %}
+              {% set t = state_attr(e, 'temperature') %}
+              {% set c = state_attr(e, 'current_temperature') %}
+              {% if states(e) not in ['off', 'unavailable', 'unknown'] and t is number and c is number and c < t %}
+                {% set ns.rooms = ns.rooms + [device_attr(e, 'name_by_user') or state_attr(e, 'friendly_name')] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.rooms }}
+
+input_text:
+  # What the Honeywell was before the automation raised it, as "mode;setpoint;raised to";
+  # empty when it is not raised. Restored after a restart of HA.
+  heat_radiator_restore:
+    name: Thermostaat vóór radiatorkranen
+    icon: mdi:thermostat
+    max: 40
+
+automation:
+  - id: heat_radiator_boost
+    alias: Ketel aan voor de radiatorkranen
+    description: >-
+      Zet de Honeywell op de woonkamertemperatuur + 0,5 °C zolang een radiatorkraan zijn
+      temperatuur niet heeft gehaald, en daarna terug (packages/radiators.yaml).
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.heat_radiator_demand
+        to: ["on", "off"]
+      - trigger: homeassistant
+        event: start
+    variables:
+      thermostat: __THERMOSTAT__
+      restore: "{{ states('input_text.heat_radiator_restore') }}"
+    actions:
+      - choose:
+          # A valve wants heat and the Honeywell is not raised yet: remember it, then raise it.
+          - conditions:
+              - condition: state
+                entity_id: binary_sensor.heat_radiator_demand
+                state: "on"
+              - condition: template
+                value_template: >-
+                  {{ restore in ['', 'unknown', 'unavailable']
+                     and states(thermostat) not in ['unavailable', 'unknown']
+                     and state_attr(thermostat, 'current_temperature') is number }}
+            sequence:
+              - variables:
+                  old_mode: "{{ states(thermostat) }}"
+                  old_setpoint: "{{ state_attr(thermostat, 'temperature') }}"
+                  raised: >-
+                    {% set room = state_attr(thermostat, 'current_temperature') | float %}
+                    {% set up = ((room + 0.5) * 2) | round(0, 'ceil') / 2 %}
+                    {% set now = state_attr(thermostat, 'temperature') %}
+                    {{ [up, now | float] | max if now is number and old_mode != 'off' else up }}
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.heat_radiator_restore
+                data:
+                  value: "{{ old_mode }};{{ old_setpoint }};{{ raised }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ old_mode == 'off' }}"
+                then:
+                  - action: climate.set_hvac_mode
+                    target:
+                      entity_id: "{{ thermostat }}"
+                    data:
+                      hvac_mode: heat
+              - action: climate.set_temperature
+                target:
+                  entity_id: "{{ thermostat }}"
+                data:
+                  temperature: "{{ raised }}"
+          # Every valve reached its temperature: put the Honeywell back, unless its setpoint
+          # was changed by hand in the meantime.
+          - conditions:
+              - condition: state
+                entity_id: binary_sensor.heat_radiator_demand
+                state: "off"
+              - condition: template
+                value_template: "{{ restore not in ['', 'unknown', 'unavailable'] }}"
+            sequence:
+              - variables:
+                  parts: "{{ restore.split(';') }}"
+              - if:
+                  - condition: template
+                    value_template: >-
+                      {{ state_attr(thermostat, 'temperature') is number
+                         and (state_attr(thermostat, 'temperature') | float) == (parts[2] | float) }}
+                then:
+                  - if:
+                      - condition: template
+                        value_template: "{{ parts[0] == 'off' }}"
+                    then:
+                      - action: climate.set_hvac_mode
+                        target:
+                          entity_id: "{{ thermostat }}"
+                        data:
+                          hvac_mode: "off"
+                    else:
+                      - if:
+                          - condition: template
+                            value_template: "{{ parts[1] not in ['', 'None'] }}"
+                        then:
+                          - action: climate.set_temperature
+                            target:
+                              entity_id: "{{ thermostat }}"
+                            data:
+                              temperature: "{{ parts[1] | float }}"
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.heat_radiator_restore
+                data:
+                  value: ""
