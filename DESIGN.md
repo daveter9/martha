@@ -698,6 +698,22 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   apparaat in HA en de knoppen *Uit* en *Verwarmen* (`setup_thermostat.radiators()`: elke
   `climate`-entity van ZHA). Een nieuwe kraan krijgt zo vanzelf een kaart bij de volgende keer
   dat de dashboards geschreven worden.
+- **Ketel aan voor de radiatorkranen** (verzoek van de gebruiker, 2026-12-05;
+  `host/ha/packages/radiators.yaml`, door `setup_thermostat.py` gezet met de Honeywell ingevuld):
+  de kranen openen en sluiten alleen; de ketel stookt als de Honeywell in de woonkamer warmte
+  vraagt. `binary_sensor.heat_radiator_demand` staat aan zolang minstens één kraan die aan staat
+  (elke `climate`-entity van ZHA) minder meet dan zijn ingestelde temperatuur (attribuut
+  `kamers`), met 2 minuten vertraging bij aan en 5 bij uit, zodat een meting rond het setpoint
+  de Honeywell niet heen en weer zet. Gaat hij aan, dan onthoudt de automatisering
+  *Ketel aan voor de radiatorkranen* de stand en het setpoint van de Honeywell
+  (`input_text.heat_radiator_restore`, `stand;setpoint;verhoogd naar`) en zet hem op de
+  **woonkamertemperatuur + 0,5 °C**, naar boven afgerond op 0,5, nooit lager dan hij stond, en
+  van uit naar verwarmen. Zo stookt de ketel en warmen de andere kamers op ("in de hoop", zei
+  de gebruiker: haalt de woonkamer die 0,5 °C eerder, dan stopt de ketel weer). Gaat hij uit,
+  dan zet hij de Honeywell terug, tenzij het setpoint intussen met de hand is veranderd. Ook
+  bij een herstart van HA kijkt hij of er iets te doen is. Een eigen programma van de
+  thermostaat kan het setpoint bij het volgende schakelmoment veranderen; de automatisering zet
+  het dan niet terug.
 - **Alleen de koppeling** (C24): geen apparaten, dashboards of automatiseringen. Apparaten
   koppel je in HA onder *Instellingen → Apparaten en diensten → Zigbee Home Automation →
   Apparaat toevoegen*.
@@ -783,7 +799,8 @@ alleen productie.
   4. draait `host/deploy.sh` met sudo in een sessie met terminal (`ssh -tt`). De andere
      ssh-aanroepen krijgen `-n`, zodat alleen sudo stdin leest. `deploy.sh` installeert eerst
      `martha-ha`, maakt `martha-ha backup <commit>` (en `backup-db <commit>`), draait
-     `install.sh --host-only` en de setup-scripts, en zet bij een fout de config terug met
+     `install.sh --host-only` en de setup-scripts (sinds 2026-12-05 ook `setup_thermostat`, bij een
+  wijziging van `setup_thermostat.py` of `packages/radiators.yaml`), en zet bij een fout de config terug met
      `martha-ha restore <commit>`. Daarna schrijft hij de commit naar `deployed`.
 - **Of met `deploy-local.sh`** vanuit een clone op martha zelf (`/home/david/martha`; zo
   deployt Claude als die op martha draait, verzoek van de gebruiker, 2026-11-13). Dezelfde
