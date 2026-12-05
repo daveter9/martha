@@ -709,11 +709,14 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   (`input_text.heat_radiator_restore`, `stand;setpoint;verhoogd naar`) en zet hem op de
   **woonkamertemperatuur + 0,5 °C**, naar boven afgerond op 0,5, nooit lager dan hij stond, en
   van uit naar verwarmen. Zo stookt de ketel en warmen de andere kamers op. Haalt de woonkamer
-  dat setpoint en blijft hij er **5 minuten** op (`binary_sensor.heat_radiator_room_reached`)
-  terwijl een kraan nog te koud is, dan gaat hij **opnieuw 0,5 °C omhoog**. Die 5 minuten zijn
-  nodig: vlak na een nieuw setpoint meldt de Honeywell via HomeKit even dat setpoint als
-  kamertemperatuur (2026-12-05: 18,5 °C in de kamer, 20 seconden lang 19 en 19,5 gemeld), en de
-  eerste versie ging daardoor in één keer van 19 naar 20 °C. Opnieuw verhogen is een verzoek
+  dat setpoint terwijl een kraan nog te koud is, dan gaat hij **opnieuw 0,5 °C omhoog**. "Gehaald"
+  betekent: de Honeywell heeft **20 minuten niet gestookt** terwijl hij verhoogd stond
+  (`binary_sensor.heat_radiator_room_reached`). Zijn kamertemperatuur is daarvoor niet te
+  gebruiken: vlak bij het setpoint meldt de Honeywell via HomeKit het setpoint zelf als
+  kamertemperatuur (in de geschiedenis urenlang precies 16 of 18,5 °C, gelijk aan de instelling;
+  na een verhoging naar 19,5 meteen 19,5). Eerdere versies keken daarnaar (eerst direct, daarna
+  na 5 minuten) en gingen zo op 2026-12-05 twee keer onterecht naar 20 °C. 20 minuten, omdat
+  de Honeywell ook tussen het stoken door pauzeert (tot ~8 minuten gezien). Opnieuw verhogen is een verzoek
   van de gebruiker (2026-12-05), tot hoogstens **21 °C** (`max_setpoint`, een eigen
   keuze als vangnet: een kapotte of slecht geplaatste kraan zou de woonkamer anders steeds
   warmer stoken). Gaat de sensor uit, dan zet hij de Honeywell terug, tenzij het setpoint
