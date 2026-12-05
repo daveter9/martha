@@ -716,7 +716,12 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   intussen met de hand is veranderd (dan heeft iemand het overgenomen). Een temperatuur die
   op de kraan zelf wordt ingesteld (de draaiknop) telt net zo: ZHA meldt hem. De
   automatisering kijkt bij elke verandering van de sensor, van de woonkamertemperatuur
-  (HomeKit Device vraagt die elke minuut op), elke 5 minuten en bij een herstart van HA.
+  (HomeKit Device vraagt die elke minuut op), **elke minuut** (verzoek van de gebruiker,
+  2026-12-05; eerst elke 5 minuten) en bij een herstart van HA. Op Verwarming staat onder de
+  kaart *Thermostaat* klein wanneer hij voor het laatst keek (`last_triggered`,
+  `setup_thermostat.last_check()`), en onder elke thermostaatkaart (Honeywell en elke kraan)
+  wanneer die voor het laatst iets meldde (`last_reported`, ook zonder verandering;
+  `last_update()`), als *om 15:41 (2 min geleden)*, elke minuut bijgewerkt.
   **Op Verwarming** staat onder de kaart *Thermostaat*, alleen zolang hij verhoogd is, een
   melding dat dat automatisch gebeurde, naar hoeveel, van hoeveel, voor welke kamers, en dat
   hij vanzelf teruggaat (`setup_thermostat.boost_notice()`, verzoek van de gebruiker). Een eigen programma van de
