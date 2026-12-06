@@ -762,6 +762,19 @@ elke dag **18,5 °C vanaf 04:30**; **16 °C vanaf 19:30** op werkdagen en vanaf 
 zaterdag en zondag. Wijzigingen op onronde tijden (bv. 2026-11-30 02:55 naar 20 °C) zijn als
 handwerk beschouwd en niet overgenomen.
 
+**Op Verwarming te zien en aan te passen** (verzoek van de gebruiker, 2026-12-06): de kaart
+*Schema woonkamer* (`setup_thermostat.schedule()`, onder de melding van de verhoging) met
+*Dag vanaf*, *Dagtemperatuur*, *Nacht vanaf (ma–vr)*, *Nacht vanaf (za–zo)* en
+*Nachttemperatuur*: helpers (`input_datetime.heat_schedule_*`,
+`input_number.heat_schedule_*_temperature`, 5–25 °C in stappen van 0,5). Twee periodes, zoals
+het schema in de thermostaat had: dag en nacht, met een eigen begin van de nacht voor het
+weekend. Een wijziging geldt **meteen** voor de periode van nu (state-trigger; niet als een
+helper na een herstart terugkomt), daarna op elk schakelmoment. De nacht moet na het begin
+van de dag beginnen, op dezelfde dag (dus niet na middernacht). Nieuwe helpers beginnen in HA
+op 00:00 of hun minimum; `setup_thermostat.py` geeft ze de eerste keer de waarden hierboven
+(`DEFAULTS`) en zet beide automatiseringen zolang uit. Daarna onthoudt HA wat de gebruiker
+instelt; een deploy verandert dat niet.
+
 **Waarom.**
 - *Ketel aan voor de radiatorkranen* (zie *Zigbee (ZHA)*) verhoogt de Honeywell zolang een
   radiatorkraan zijn temperatuur niet haalt. Verandert iemand intussen het setpoint, dan
@@ -806,9 +819,6 @@ handwerk beschouwd en niet overgenomen.
 - Een wijziging met de hand blijft staan tot het volgende schakelmoment van het schema; dan
   geldt het schema weer, zoals in de thermostaat. Staat de Honeywell uit, dan laat het schema
   hem uit.
-- Het schema wijzigen gaat nu via de repo (de tijden en temperaturen staan in
-  `thermostat_schedule.yaml`) en een deploy; er is nog geen kaart op Verwarming om het te
-  bekijken of te wijzigen.
 
 ### CV-ketel tegen warmtepomp
 Ontwerp, rekenmodel en beslissingen (W1–W9): [docs/warmtepomp.md](docs/warmtepomp.md). In het
