@@ -17,7 +17,8 @@ Idempotent; each run:
      HomeKit Device loads zeroconf (mDNS) to find it (DESIGN.md, C24);
   3. writes packages/radiators.yaml with the thermostat filled in (martha-ha put_files:
      check_config, reload or restart, health check, the previous file back on errors): the
-     boiler on while a radiator valve (Zigbee) has not reached its temperature;
+     boiler on while a radiator valve (Zigbee) has not reached its temperature; and
+     packages/thermostat_schedule.yaml, the Honeywell's schedule in HA;
   4. writes the dashboards per domain (host/ha/dashboards.py): one graph with the room
      temperature, the setpoint and gas for heating now (second axis) is on the overview of
      Verwarming, and under it HA's thermostat card to set the setpoint and the mode, and one
@@ -37,6 +38,7 @@ import dashboards  # noqa: E402
 DOMAIN = "homekit_controller"
 TEMPLATES = "/usr/local/lib/martha/thermostat"   # host/ha/packages/radiators.yaml
 PACKAGE = "packages/radiators.yaml"
+SCHEDULE = "packages/thermostat_schedule.yaml"   # host/ha/packages/thermostat_schedule.yaml
 NAMES = ("tstat", "lyric", "honeywell", "t6")   # how the thermostat announces itself (Tstat-XXXXXX)
 
 
@@ -93,10 +95,14 @@ def pair(token, code, device=None):
 def write_package(entity):
     """The boiler on for the radiator valves (user's request, 2026-12-05): while a valve has
     not reached its temperature, the Honeywell goes to the living room temperature + 0.5 °C,
-    and back afterwards. True when the package changed."""
-    with open(os.path.join(TEMPLATES, "radiators.yaml")) as f:
-        content = f.read().replace("__THERMOSTAT__", entity)
-    return m.put_files({PACKAGE: content}, "radiators: boiler on for the radiator valves")
+    and back afterwards. With it the Honeywell's schedule, in HA instead of in the thermostat
+    (user's request, 2026-12-06), so the automation knows a change of the schedule from one by
+    hand. True when a package changed."""
+    files = {}
+    for path in (PACKAGE, SCHEDULE):
+        with open(os.path.join(TEMPLATES, os.path.basename(path))) as f:
+            files[path] = f.read().replace("__THERMOSTAT__", entity)
+    return m.put_files(files, "radiators: boiler on for the radiator valves, thermostat schedule")
 
 
 def climate_entity(ws, wait=60):

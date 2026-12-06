@@ -92,7 +92,7 @@ if ($known) {
         $picked += $(if ($inverter) { 'setup_solar_inverter' } else { 'setup_solar' })
     }
     if ($changed | Where-Object { $_ -in 'host/ha/setup_heat.py', 'host/ha/boiler.py', 'host/ha/packages/heat.yaml' -or $_ -like 'host/db/heat*' -or $_ -like 'host/martha-boiler.*' }) { $picked += 'setup_heat' }
-    if ($changed | Where-Object { $_ -in 'host/ha/setup_thermostat.py', 'host/ha/packages/radiators.yaml' }) { $picked += 'setup_thermostat' }
+    if ($changed | Where-Object { $_ -in 'host/ha/setup_thermostat.py', 'host/ha/packages/radiators.yaml', 'host/ha/packages/thermostat_schedule.yaml' }) { $picked += 'setup_thermostat' }
     # Every setup script ends with the dashboards; on their own only when nothing else runs.
     if (-not $picked -and ($changed | Where-Object { $_ -eq 'host/ha/dashboards.py' -or $_ -like 'host/ha/www/*' })) { $picked += 'dashboards' }
 } else {

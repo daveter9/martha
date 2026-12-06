@@ -1,0 +1,77 @@
+# The schedule of the Honeywell in the living room, in HA instead of in the thermostat itself
+# (user's request, 2026-12-06). Deployed by host/ha/setup_thermostat.py as
+# packages/thermostat_schedule.yaml, with the Honeywell filled in (__THERMOSTAT__).
+#
+# Over HomeKit the Honeywell does not tell whether its own schedule changed the setpoint or a
+# person did, so packages/radiators.yaml took its night setback for a person taking over and
+# stopped raising it (night of 2026-12-05, a room 2.6 °C below its temperature). A change from
+# this automation is known: while radiators.yaml has raised the Honeywell, the new setpoint is
+# what it goes back to afterwards, and it stays raised until every valve is warm.
+#
+# Times and setpoints as the thermostat's own schedule had them (its history, 2026-11-26 to
+# 2026-12-06): every day 18.5 °C from 04:30; 16 °C from 19:30 on weekdays and from 23:00 on
+# Saturday and Sunday. The schedule in the thermostat itself has to be switched off by hand.
+
+automation:
+  - id: heat_thermostat_schedule
+    alias: Schema thermostaat woonkamer
+    description: >-
+      Elke dag 18,5 °C vanaf 04:30; 16 °C vanaf 19:30 op werkdagen en vanaf 23:00 op zaterdag
+      en zondag (packages/thermostat_schedule.yaml).
+    mode: queued
+    triggers:
+      - trigger: time
+        at: "04:30:00"
+        id: day
+      - trigger: time
+        at: "19:30:00"
+        id: weekday_night
+      - trigger: time
+        at: "23:00:00"
+        id: weekend_night
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.id == 'day'
+             or (trigger.id == 'weekday_night' and now().isoweekday() <= 5)
+             or (trigger.id == 'weekend_night' and now().isoweekday() >= 6) }}
+    variables:
+      thermostat: __THERMOSTAT__
+      target: "{{ 18.5 if trigger.id == 'day' else 16 }}"
+      restore: "{{ states('input_text.heat_radiator_restore') }}"
+      active: "{{ restore not in ['', 'unknown', 'unavailable'] }}"
+      parts: "{{ restore.split(';') if active else [] }}"
+    actions:
+      - choose:
+          # Raised for the radiator valves (radiators.yaml): the schedule's setpoint becomes the
+          # one to go back to, and the Honeywell stays at the raised setpoint, or goes to the
+          # schedule's when that is higher. Also after a change by hand: at a switch of the
+          # schedule the schedule applies again, as it did in the thermostat.
+          - conditions:
+              - condition: template
+                value_template: "{{ active and parts | count >= 3 and parts[0] != 'off' }}"
+            sequence:
+              - variables:
+                  raised: "{{ [target | float, parts[2] | float] | max }}"
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.heat_radiator_restore
+                data:
+                  value: >-
+                    {{ parts[0] }};{{ target }};{{ raised }}{{ (';' ~ parts[3]) if parts | count >= 4 else '' }}
+              - action: climate.set_temperature
+                target:
+                  entity_id: "{{ thermostat }}"
+                data:
+                  temperature: "{{ raised }}"
+          # Not raised: the schedule's setpoint, only while the Honeywell is on (heat); switched
+          # off it stays off.
+          - conditions:
+              - condition: template
+                value_template: "{{ not active and is_state(thermostat, 'heat') }}"
+            sequence:
+              - action: climate.set_temperature
+                target:
+                  entity_id: "{{ thermostat }}"
+                data:
+                  temperature: "{{ target }}"
