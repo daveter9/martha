@@ -742,9 +742,23 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   tegelkaarten, één per stand (`setup_thermostat.boost_switch()`): een bevestiging in HA geldt
   anders voor beide richtingen. Een nieuwe `input_boolean` begint uit; `setup_thermostat.py`
   zet hem de eerste keer aan en zet de automatisering zolang uit, anders zou die hem voor uit
-  aanzien en de Honeywell terugzetten. Daarna onthoudt HA de stand. Een eigen programma van de
-  thermostaat kan het setpoint bij het volgende schakelmoment veranderen; de automatisering zet
-  het dan niet terug.
+  aanzien en de Honeywell terugzetten. Daarna onthoudt HA de stand.
+- **Schema van de Honeywell in HA** (verzoek van de gebruiker, 2026-12-06;
+  `host/ha/packages/thermostat_schedule.yaml`, automatisering *Schema thermostaat woonkamer*,
+  door `setup_thermostat.py` gezet): elke dag **18,5 °C vanaf 04:30**, **16 °C vanaf 19:30** op
+  werkdagen en vanaf **23:00** op zaterdag en zondag. Dat is het schema dat in de thermostaat
+  stond, afgeleid uit zijn geschiedenis (2026-11-26 tot 2026-12-06). Waarom: via HomeKit is
+  niet te zien of het schema van de thermostaat het setpoint veranderde of een persoon (geen
+  kenmerk voor schema of hold); de gebruiker koos ervoor het dan naar HA te verplaatsen. In de
+  nacht van 2026-12-05 zette het nachtprogramma (16 °C om 23:00) de verhoging voor de kranen
+  opzij; de automatisering zag dat als overname en verhoogde niet meer, en een kamer zakte tot
+  2,6 °C onder zijn temperatuur. Een wijziging uit HA is wel bekend: staat de Honeywell
+  verhoogd voor de kranen, dan wordt het nieuwe setpoint van het schema de stand om naar terug
+  te gaan, en blijft hij verhoogd (of gaat naar het setpoint van het schema als dat hoger is)
+  tot alle kranen warm zijn. Ook na een wijziging met de hand geldt op een schakelmoment het
+  schema weer, zoals in de thermostaat. Staat hij uit, dan laat het schema hem uit. **Het schema
+  in de thermostaat zelf moet de gebruiker uitzetten** (kan niet via HomeKit); zolang het nog
+  aan staat, schakelen beide op dezelfde tijden.
 - **Alleen de koppeling** (C24): geen apparaten, dashboards of automatiseringen. Apparaten
   koppel je in HA onder *Instellingen → Apparaten en diensten → Zigbee Home Automation →
   Apparaat toevoegen*.
