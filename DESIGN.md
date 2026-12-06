@@ -733,7 +733,8 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   `last_update()`), als *om 15:41 (2 min geleden)*, elke minuut bijgewerkt.
   **Op Verwarming** staat onder de kaart *Thermostaat*, alleen zolang hij verhoogd is, een
   melding dat dat automatisch gebeurde, naar hoeveel, van hoeveel, voor welke kamers, en dat
-  hij vanzelf teruggaat (`setup_thermostat.boost_notice()`, verzoek van de gebruiker). Daaronder
+  hij vanzelf teruggaat (`setup_thermostat.boost_notice()`, verzoek van de gebruiker). Direct
+  onder de terugknop, boven de kaart *Thermostaat* (verzoek van de gebruiker, 2026-12-06), staat
   de schakelaar **Slim stoken voor de radiatorkranen** (`input_boolean.heat_radiator_boost`,
   verzoek van de gebruiker, 2026-12-06): uit verhoogt de automatisering niets meer en zet een
   verhoogde Honeywell meteen terug, zoals wanneer alle kranen warm zijn. Uitzetten vraagt eerst
