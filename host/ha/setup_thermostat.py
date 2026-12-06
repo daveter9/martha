@@ -138,10 +138,12 @@ def extra(entity, gas=None, outdoor=None, valves=()):
     if outdoor:
         card["outdoor"] = outdoor
     return [card, control(entity), last_update(entity), last_check(), boost_notice(),
+            *boost_switch(),
             *(c for e, n in valves for c in (control(e, n), last_update(e)))]
 
 
 AUTOMATION = "automation.ketel_aan_voor_de_radiatorkranen"   # packages/radiators.yaml
+SWITCH = "input_boolean.heat_radiator_boost"                  # packages/radiators.yaml
 
 
 def ago(time):
@@ -190,6 +192,27 @@ def boost_notice():
                             "state_not": ["", "unknown", "unavailable"]}]}
 
 
+def boost_switch():
+    """Switch for the automation of packages/radiators.yaml (user's request, 2026-12-06), under
+    the notice. Switching off puts a raised Honeywell back, so it asks first and says so (user's
+    request); switching on does not ask. Two tile cards, one per state, since a confirmation
+    applies to both directions otherwise."""
+    off = {"action": "perform-action", "perform_action": "input_boolean.turn_off",
+           "target": {"entity_id": SWITCH},
+           "confirmation": {"text": (
+               "Slim stoken voor de radiatorkranen uitzetten? De woonkamerthermostaat gaat dan "
+               "niet meer vanzelf omhoog als een kamer met een radiatorkraan te koud is. Staat "
+               "hij nu automatisch verhoogd, dan zet het systeem hem meteen terug op de "
+               "temperatuur waar hij daarvoor op stond (zie de melding hierboven). Heb je de "
+               "temperatuur intussen zelf veranderd, dan blijft die staan.")}}
+    on = {"action": "perform-action", "perform_action": "input_boolean.turn_on",
+          "target": {"entity_id": SWITCH}}
+    return [{"type": "tile", "entity": SWITCH, "name": "Slim stoken voor de radiatorkranen",
+             "tap_action": action, "icon_tap_action": action,
+             "visibility": [{"condition": "state", "entity": SWITCH, "state": state}]}
+            for state, action in (("on", off), ("off", on))]
+
+
 def control(entity, name="Thermostaat"):
     """HA's thermostat card to switch the boiler on from HA (user's request, 2026-11-29): the
     thermostat calls for heat, and the boiler fires and pumps hot water through the radiators,
@@ -228,12 +251,36 @@ def main():
         attrs = state["attributes"]
         m.log(f"{entity}: {attrs.get('current_temperature')} °C, set to {attrs.get('temperature')} °C "
               f"({state['state']}, {attrs.get('hvac_action')})")
+        # A new input_boolean starts off; the switch starts on (user's request, 2026-12-06).
+        new_switch = not any(e["entity_id"] == SWITCH
+                             for e in ws.call("config/entity_registry/list"))
+        if new_switch:
+            # Until the switch is on, the automation would take it for off and put a raised
+            # Honeywell back; HA keeps an automation off across the restart of put_files.
+            ws.call("call_service", domain="automation", service="turn_off",
+                    target={"entity_id": AUTOMATION}, service_data={"stop_actions": False})
     finally:
         ws.close()
     # put_files may restart HA, so the websocket is opened again afterwards.
-    write_package(entity)
+    try:
+        write_package(entity)
+    except Exception:
+        if new_switch:   # the old package is back: switch its automation on again
+            ws = m.WebSocket(m.HA_URL, token)
+            try:
+                ws.call("call_service", domain="automation", service="turn_on",
+                        target={"entity_id": AUTOMATION})
+            finally:
+                ws.close()
+        raise
     ws = m.WebSocket(m.HA_URL, token)
     try:
+        if new_switch:
+            ws.call("call_service", domain="input_boolean", service="turn_on",
+                    target={"entity_id": SWITCH})
+            ws.call("call_service", domain="automation", service="turn_on",
+                    target={"entity_id": AUTOMATION})
+            m.log(f"{SWITCH}: on")
         dashboards.write(ws, token)
     finally:
         ws.close()

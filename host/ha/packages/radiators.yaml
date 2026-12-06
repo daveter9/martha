@@ -12,6 +12,10 @@
 # temperature, the Honeywell goes back to its mode and setpoint from before, unless someone
 # changed the setpoint in the meantime (then that person took over). A setpoint changed on a
 # valve itself (its knob) counts the same: ZHA reports it.
+#
+# input_boolean.heat_radiator_boost switches all of this on and off (user's request,
+# 2026-12-06, a switch on Verwarming). Switched off, the automation raises nothing and puts a
+# raised Honeywell back right away, the same way as when every valve is warm.
 
 template:
   - binary_sensor:
@@ -47,6 +51,13 @@ template:
             {% endfor %}
             {{ ns.rooms }}
 
+input_boolean:
+  # On: the automation below raises the Honeywell for the valves. setup_thermostat.py switches
+  # it on once when it is new (a new input_boolean starts off); after that HA keeps its state.
+  heat_radiator_boost:
+    name: Slim stoken voor de radiatorkranen
+    icon: mdi:radiator
+
 input_text:
   # What the Honeywell was before the automation raised it, as "mode;setpoint;raised to;shortfall",
   # with shortfall the sum of what the cold valves lacked at the start of the current 30
@@ -69,6 +80,10 @@ automation:
       - trigger: state
         entity_id: binary_sensor.heat_radiator_demand
         to: ["on", "off"]
+      # The switch on Verwarming: off puts the Honeywell back at once.
+      - trigger: state
+        entity_id: input_boolean.heat_radiator_boost
+        to: ["on", "off"]
       # Every minute as well (user's request, 2026-12-05); Verwarming shows the last check.
       - trigger: time_pattern
         minutes: "/1"
@@ -78,6 +93,7 @@ automation:
       thermostat: __THERMOSTAT__
       # Never raised above this (°C), however long a room stays cold.
       max_setpoint: 21
+      enabled: "{{ is_state('input_boolean.heat_radiator_boost', 'on') }}"
       restore: "{{ states('input_text.heat_radiator_restore') }}"
       active: "{{ restore not in ['', 'unknown', 'unavailable'] }}"
       parts: "{{ restore.split(';') if active else [] }}"
@@ -111,6 +127,9 @@ automation:
           - conditions:
               - condition: state
                 entity_id: binary_sensor.heat_radiator_demand
+                state: "on"
+              - condition: state
+                entity_id: input_boolean.heat_radiator_boost
                 state: "on"
               - condition: template
                 value_template: "{{ not active }}"
@@ -148,6 +167,9 @@ automation:
               - condition: state
                 entity_id: binary_sensor.heat_radiator_demand
                 state: "on"
+              - condition: state
+                entity_id: input_boolean.heat_radiator_boost
+                state: "on"
               - condition: template
                 value_template: "{{ active and parts | count >= 3 and since >= window }}"
             sequence:
@@ -173,14 +195,13 @@ automation:
                       entity_id: "{{ thermostat }}"
                     data:
                       temperature: "{{ raised }}"
-          # Every valve reached its temperature: put the Honeywell back, unless its setpoint
-          # was changed by hand in the meantime.
+          # Every valve reached its temperature, or the switch was turned off: put the
+          # Honeywell back, unless its setpoint was changed by hand in the meantime.
           - conditions:
-              - condition: state
-                entity_id: binary_sensor.heat_radiator_demand
-                state: "off"
               - condition: template
-                value_template: "{{ active }}"
+                value_template: >-
+                  {{ active and (not enabled
+                                 or is_state('binary_sensor.heat_radiator_demand', 'off')) }}
             sequence:
               - if:
                   - condition: template
