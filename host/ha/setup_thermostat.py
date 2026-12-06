@@ -137,8 +137,10 @@ def extra(entity, gas=None, outdoor=None, valves=()):
         card["gas"] = gas
     if outdoor:
         card["outdoor"] = outdoor
-    return [card, control(entity), last_update(entity), last_check(), boost_notice(),
-            *boost_switch(),
+    # The switch right under the back button (user's request, 2026-12-06): titled() puts that
+    # after the graph and the buttons of overview().
+    return [card, *boost_switch(), control(entity), last_update(entity), last_check(),
+            boost_notice(),
             *(c for e, n in valves for c in (control(e, n), last_update(e)))]
 
 
@@ -193,8 +195,8 @@ def boost_notice():
 
 
 def boost_switch():
-    """Switch for the automation of packages/radiators.yaml (user's request, 2026-12-06), under
-    the notice. Switching off puts a raised Honeywell back, so it asks first and says so (user's
+    """Switch for the automation of packages/radiators.yaml (user's request, 2026-12-06), right
+    under the back button. Switching off puts a raised Honeywell back, so it asks first and says so (user's
     request); switching on does not ask. Two tile cards, one per state, since a confirmation
     applies to both directions otherwise."""
     off = {"action": "perform-action", "perform_action": "input_boolean.turn_off",
@@ -203,7 +205,7 @@ def boost_switch():
                "Slim stoken voor de radiatorkranen uitzetten? De woonkamerthermostaat gaat dan "
                "niet meer vanzelf omhoog als een kamer met een radiatorkraan te koud is. Staat "
                "hij nu automatisch verhoogd, dan zet het systeem hem meteen terug op de "
-               "temperatuur waar hij daarvoor op stond (zie de melding hierboven). Heb je de "
+               "temperatuur waar hij daarvoor op stond (zie de melding hieronder). Heb je de "
                "temperatuur intussen zelf veranderd, dan blijft die staan.")}}
     on = {"action": "perform-action", "perform_action": "input_boolean.turn_on",
           "target": {"entity_id": SWITCH}}
