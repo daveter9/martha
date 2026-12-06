@@ -663,9 +663,9 @@ De koppelcode staat op de sticker en komt niet in de repo (die is publiek, C23).
   de doeltemperatuur (5–35 °C); alleen de pomp laten draaien zonder te branden, of de
   aanvoertemperatuur zetten, kan zo niet. Daarvoor is een koppeling met de ketel zelf nodig; de
   CV-ketel is een **Vaillant** (gebruiker, 2026-11-29), en Vaillant praat eBUS, niet
-  OpenTherm: een eBUS-adapter met ebusd (een extra container, dus tegen C6). Een eigen
-  programma van de thermostaat kan de doeltemperatuur bij het volgende schakelmoment weer
-  veranderen.
+  OpenTherm: een eBUS-adapter met ebusd (een extra container, dus tegen C6). Het schema
+  (dag- en nachttemperatuur) staat sinds 2026-12-06 in HA, niet meer in de thermostaat; zie
+  *Schema van de thermostaat in HA*.
 
 ### Zigbee (ZHA)
 Een **SONOFF Dongle Lite MG21** (EFR32MG21, EmberZNet-firmware, USB via een CP210x) is de
@@ -743,25 +743,72 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   anders voor beide richtingen. Een nieuwe `input_boolean` begint uit; `setup_thermostat.py`
   zet hem de eerste keer aan en zet de automatisering zolang uit, anders zou die hem voor uit
   aanzien en de Honeywell terugzetten. Daarna onthoudt HA de stand.
-- **Schema van de Honeywell in HA** (verzoek van de gebruiker, 2026-12-06;
-  `host/ha/packages/thermostat_schedule.yaml`, automatisering *Schema thermostaat woonkamer*,
-  door `setup_thermostat.py` gezet): elke dag **18,5 °C vanaf 04:30**, **16 °C vanaf 19:30** op
-  werkdagen en vanaf **23:00** op zaterdag en zondag. Dat is het schema dat in de thermostaat
-  stond, afgeleid uit zijn geschiedenis (2026-11-26 tot 2026-12-06). Waarom: via HomeKit is
-  niet te zien of het schema van de thermostaat het setpoint veranderde of een persoon (geen
-  kenmerk voor schema of hold); de gebruiker koos ervoor het dan naar HA te verplaatsen. In de
-  nacht van 2026-12-05 zette het nachtprogramma (16 °C om 23:00) de verhoging voor de kranen
-  opzij; de automatisering zag dat als overname en verhoogde niet meer, en een kamer zakte tot
-  2,6 °C onder zijn temperatuur. Een wijziging uit HA is wel bekend: staat de Honeywell
-  verhoogd voor de kranen, dan wordt het nieuwe setpoint van het schema de stand om naar terug
-  te gaan, en blijft hij verhoogd (of gaat naar het setpoint van het schema als dat hoger is)
-  tot alle kranen warm zijn. Ook na een wijziging met de hand geldt op een schakelmoment het
-  schema weer, zoals in de thermostaat. Staat hij uit, dan laat het schema hem uit. **Het schema
-  in de thermostaat zelf moet de gebruiker uitzetten** (kan niet via HomeKit); zolang het nog
-  aan staat, schakelen beide op dezelfde tijden.
+- **Schema van de Honeywell in HA** (2026-12-06): het schema staat niet meer in de thermostaat
+  maar in HA, zodat de automatisering een schakelmoment kan onderscheiden van een wijziging
+  met de hand; zie *Schema van de thermostaat in HA*.
 - **Alleen de koppeling** (C24): geen apparaten, dashboards of automatiseringen. Apparaten
   koppel je in HA onder *Instellingen → Apparaten en diensten → Zigbee Home Automation →
   Apparaat toevoegen*.
+
+### Schema van de thermostaat in HA
+**Beslissing** (keuze van de gebruiker, 2026-12-06): het schema van de Honeywell in de woonkamer
+staat in HA (`host/ha/packages/thermostat_schedule.yaml`, automatisering *Schema thermostaat
+woonkamer*, door `setup_thermostat.py` gezet met de Honeywell ingevuld), niet meer in de
+thermostaat zelf. De gebruiker koos dit onder de voorwaarde dat via de API niet te zien is of
+het schema van de thermostaat in gebruik is. Dat is zo: zie *Waarom*.
+
+**Schema**, overgenomen uit de geschiedenis van de thermostaat (2026-11-26 tot 2026-12-06):
+elke dag **18,5 °C vanaf 04:30**; **16 °C vanaf 19:30** op werkdagen en vanaf **23:00** op
+zaterdag en zondag. Wijzigingen op onronde tijden (bv. 2026-11-30 02:55 naar 20 °C) zijn als
+handwerk beschouwd en niet overgenomen.
+
+**Waarom.**
+- *Ketel aan voor de radiatorkranen* (zie *Zigbee (ZHA)*) verhoogt de Honeywell zolang een
+  radiatorkraan zijn temperatuur niet haalt. Verandert iemand intussen het setpoint, dan
+  beschouwt de automatisering dat als **overname** en verhoogt ze niet meer (verzoek van de
+  gebruiker, 2026-12-05: "verander je de temperatuur zelf, dan blijft die staan").
+- Een schakelmoment van het **eigen schema van de thermostaat** ziet er voor HA precies zo uit
+  als een wijziging met de hand: HA ziet alleen dat het setpoint veranderde, zonder gebruiker
+  of automatisering van HA erachter (`context`).
+- **Via HomeKit is het schema niet te zien.** De thermostaat (Lyric T6, firmware 6.0.1) biedt
+  alleen de standaardkenmerken van een HomeKit-thermostaat: huidige en gewenste stand
+  (uit/verwarmen), huidige en gewenste temperatuur en de eenheid, plus een onleesbaar
+  fabriekskenmerk met de firmwareversie. Er is geen kenmerk voor schema, hold of programma
+  (gecontroleerd in de diagnose van HomeKit Device, 2026-12-06).
+- **Gevolg in de nacht van 2026-12-05:** de Honeywell stond op 20,5 °C voor een koude kamer.
+  Om 21:34 werd hij buiten HA om lager gezet, en om 23:00 zette het nachtprogramma hem op
+  16 °C. Beide golden als overname. De automatisering verhoogde de hele nacht niet meer en de
+  kamer zakte van 16,7 naar 14,4 °C bij 17 °C ingesteld (tekort opgelopen tot 3,3 °C). Pas het
+  ochtendprogramma (04:30, 18,5 °C) liet de ketel weer stoken. Ook zonder de wijziging om 21:34
+  was het om 23:00 zo gegaan.
+- Een schakelmoment uit HA is wel herkenbaar. Staat de Honeywell verhoogd voor de kranen, dan
+  wordt het nieuwe setpoint van het schema de stand om naar terug te gaan
+  (`input_text.heat_radiator_restore`, tweede deel). De Honeywell blijft verhoogd, of gaat naar
+  het setpoint van het schema als dat hoger is, tot alle kranen warm zijn. Zonder verhoging
+  zet het schema gewoon het setpoint, alleen als de Honeywell op verwarmen staat.
+
+**Niet gekozen.**
+- *Overname laten gelden tot de volgende keer dat alle kranen warm zijn* (zoals het was): dan
+  overstemt elk nachtprogramma de kranen, zoals in de nacht van 2026-12-05.
+- *Een wijziging alleen als overname voor de woonkamer zien en daarvandaan verder verhogen*:
+  dan blijft een wijziging met de hand niet staan, tegen het verzoek van de gebruiker in.
+- *Schakelmomenten herkennen aan ronde tijden*: onbetrouwbaar; een wijziging met de hand kan
+  op hetzelfde moment vallen, en het schema in de thermostaat kan veranderen zonder dat HA het
+  weet.
+- *De cloud van Honeywell/Resideo*: niet onderzocht of die laat zien of het schema of een hold
+  actief is. Hij vraagt internet en een API-sleutel, en HA moet zonder internet werken (C1a,
+  zie *Thermostaat*).
+
+**Gevolgen.**
+- **De gebruiker moet het schema in de thermostaat zelf uitzetten** (menu van de thermostaat
+  of de app Honeywell Home); dat kan niet via HomeKit. Zolang het aan staat, schakelen beide
+  op dezelfde tijden en telt een schakelmoment van de thermostaat nog als overname.
+- Een wijziging met de hand blijft staan tot het volgende schakelmoment van het schema; dan
+  geldt het schema weer, zoals in de thermostaat. Staat de Honeywell uit, dan laat het schema
+  hem uit.
+- Het schema wijzigen gaat nu via de repo (de tijden en temperaturen staan in
+  `thermostat_schedule.yaml`) en een deploy; er is nog geen kaart op Verwarming om het te
+  bekijken of te wijzigen.
 
 ### CV-ketel tegen warmtepomp
 Ontwerp, rekenmodel en beslissingen (W1–W9): [docs/warmtepomp.md](docs/warmtepomp.md). In het
