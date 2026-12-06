@@ -8,40 +8,100 @@
 # this automation is known: while radiators.yaml has raised the Honeywell, the new setpoint is
 # what it goes back to afterwards, and it stays raised until every valve is warm.
 #
-# Times and setpoints as the thermostat's own schedule had them (its history, 2026-11-26 to
-# 2026-12-06): every day 18.5 °C from 04:30; 16 °C from 19:30 on weekdays and from 23:00 on
-# Saturday and Sunday. The schedule in the thermostat itself has to be switched off by hand.
+# Two periods: day from heat_schedule_day, night from heat_schedule_night_weekday (Monday to
+# Friday) or heat_schedule_night_weekend (Saturday and Sunday). The times and temperatures are
+# helpers, to see and change on Verwarming (user's request, 2026-12-06); setup_thermostat.py
+# gives them the thermostat's own schedule when they are new (its history, 2026-11-26 to
+# 2026-12-06): 18.5 °C from 04:30; 16 °C from 19:30 on weekdays and from 23:00 at the weekend.
+# The schedule in the thermostat itself has to be switched off by hand.
+
+input_datetime:
+  heat_schedule_day:
+    name: Dag vanaf
+    icon: mdi:weather-sunny
+    has_date: false
+    has_time: true
+  heat_schedule_night_weekday:
+    name: Nacht vanaf (ma–vr)
+    icon: mdi:weather-night
+    has_date: false
+    has_time: true
+  heat_schedule_night_weekend:
+    name: Nacht vanaf (za–zo)
+    icon: mdi:weather-night
+    has_date: false
+    has_time: true
+
+input_number:
+  heat_schedule_day_temperature:
+    name: Dagtemperatuur
+    icon: mdi:thermometer
+    min: 5
+    max: 25
+    step: 0.5
+    unit_of_measurement: °C
+    mode: slider
+  heat_schedule_night_temperature:
+    name: Nachttemperatuur
+    icon: mdi:thermometer-low
+    min: 5
+    max: 25
+    step: 0.5
+    unit_of_measurement: °C
+    mode: slider
 
 automation:
   - id: heat_thermostat_schedule
     alias: Schema thermostaat woonkamer
     description: >-
-      Elke dag 18,5 °C vanaf 04:30; 16 °C vanaf 19:30 op werkdagen en vanaf 23:00 op zaterdag
-      en zondag (packages/thermostat_schedule.yaml).
+      Zet de Honeywell op de dag- of nachttemperatuur van het schema op Verwarming, op elk
+      schakelmoment en meteen als het schema verandert (packages/thermostat_schedule.yaml).
     mode: queued
+    max_exceeded: silent
     triggers:
       - trigger: time
-        at: "04:30:00"
+        at: input_datetime.heat_schedule_day
         id: day
       - trigger: time
-        at: "19:30:00"
+        at: input_datetime.heat_schedule_night_weekday
         id: weekday_night
       - trigger: time
-        at: "23:00:00"
+        at: input_datetime.heat_schedule_night_weekend
         id: weekend_night
+      # A change of the schedule applies at once, for the period it is now. Not when a helper
+      # comes back after a restart of HA.
+      - trigger: state
+        entity_id:
+          - input_datetime.heat_schedule_day
+          - input_datetime.heat_schedule_night_weekday
+          - input_datetime.heat_schedule_night_weekend
+          - input_number.heat_schedule_day_temperature
+          - input_number.heat_schedule_night_temperature
+        not_from: ["unknown", "unavailable"]
+        not_to: ["unknown", "unavailable"]
+        id: changed
     conditions:
       - condition: template
         value_template: >-
-          {{ trigger.id == 'day'
+          {{ trigger.id in ['day', 'changed']
              or (trigger.id == 'weekday_night' and now().isoweekday() <= 5)
              or (trigger.id == 'weekend_night' and now().isoweekday() >= 6) }}
     variables:
       thermostat: __THERMOSTAT__
-      target: "{{ 18.5 if trigger.id == 'day' else 16 }}"
+      # The period it is now: day from the day time until the night time of today.
+      period: >-
+        {% set t = now().strftime('%H:%M:%S') %}
+        {% set night = 'input_datetime.heat_schedule_night_weekday' if now().isoweekday() <= 5
+                       else 'input_datetime.heat_schedule_night_weekend' %}
+        {{ 'day' if states('input_datetime.heat_schedule_day') <= t < states(night) else 'night' }}
+      target: >-
+        {{ states('input_number.heat_schedule_' ~ period ~ '_temperature') | float(0) }}
       restore: "{{ states('input_text.heat_radiator_restore') }}"
       active: "{{ restore not in ['', 'unknown', 'unavailable'] }}"
       parts: "{{ restore.split(';') if active else [] }}"
     actions:
+      - condition: template
+        value_template: "{{ target >= 5 }}"
       - choose:
           # Raised for the radiator valves (radiators.yaml): the schedule's setpoint becomes the
           # one to go back to, and the Honeywell stays at the raised setpoint, or goes to the
@@ -52,7 +112,7 @@ automation:
                 value_template: "{{ active and parts | count >= 3 and parts[0] != 'off' }}"
             sequence:
               - variables:
-                  raised: "{{ [target | float, parts[2] | float] | max }}"
+                  raised: "{{ [target, parts[2] | float] | max }}"
               - action: input_text.set_value
                 target:
                   entity_id: input_text.heat_radiator_restore

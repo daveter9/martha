@@ -146,12 +146,26 @@ def extra(entity, gas=None, outdoor=None, valves=()):
     # The switch right under the back button (user's request, 2026-12-06): titled() puts that
     # after the graph and the buttons of overview().
     return [card, *boost_switch(), control(entity), last_update(entity), last_check(),
-            boost_notice(),
+            boost_notice(), schedule(),
             *(c for e, n in valves for c in (control(e, n), last_update(e)))]
 
 
 AUTOMATION = "automation.ketel_aan_voor_de_radiatorkranen"   # packages/radiators.yaml
 SWITCH = "input_boolean.heat_radiator_boost"                  # packages/radiators.yaml
+SCHEDULE_AUTOMATION = "automation.schema_thermostaat_woonkamer"  # packages/thermostat_schedule.yaml
+# Helpers with their value when they are new (HA starts an input_boolean off, an input_number at
+# its minimum and an input_datetime at 00:00): the switch on (user's request, 2026-12-06), and
+# the schedule as it was in the thermostat itself (its history, 2026-11-26 to 2026-12-06).
+DEFAULTS = (
+    (SWITCH, "input_boolean", "turn_on", {}),
+    ("input_datetime.heat_schedule_day", "input_datetime", "set_datetime", {"time": "04:30:00"}),
+    ("input_datetime.heat_schedule_night_weekday", "input_datetime", "set_datetime",
+     {"time": "19:30:00"}),
+    ("input_datetime.heat_schedule_night_weekend", "input_datetime", "set_datetime",
+     {"time": "23:00:00"}),
+    ("input_number.heat_schedule_day_temperature", "input_number", "set_value", {"value": 18.5}),
+    ("input_number.heat_schedule_night_temperature", "input_number", "set_value", {"value": 16}),
+)
 
 
 def ago(time):
@@ -221,6 +235,17 @@ def boost_switch():
             for state, action in (("on", off), ("off", on))]
 
 
+def schedule():
+    """The schedule of the Honeywell (packages/thermostat_schedule.yaml), to see and change on
+    Verwarming (user's request, 2026-12-06), under the notice of the living room."""
+    return {"type": "entities", "title": "Schema woonkamer",
+            "entities": ["input_datetime.heat_schedule_day",
+                         "input_number.heat_schedule_day_temperature",
+                         "input_datetime.heat_schedule_night_weekday",
+                         "input_datetime.heat_schedule_night_weekend",
+                         "input_number.heat_schedule_night_temperature"]}
+
+
 def control(entity, name="Thermostaat"):
     """HA's thermostat card to switch the boiler on from HA (user's request, 2026-11-29): the
     thermostat calls for heat, and the boiler fires and pumps hot water through the radiators,
@@ -230,6 +255,14 @@ def control(entity, name="Thermostaat"):
     graph and the buttons, so titled() puts it under the back button."""
     return {"type": "thermostat", "entity": entity, "name": name,
             "features": [{"type": "climate-hvac-modes", "hvac_modes": ["off", "heat"]}]}
+
+
+def pause(ws, service):
+    """Switch both automations off or on again (around giving new helpers their value)."""
+    for automation in (AUTOMATION, SCHEDULE_AUTOMATION):
+        data = {"stop_actions": False} if service == "turn_off" else {}
+        ws.call("call_service", domain="automation", service=service,
+                target={"entity_id": automation}, service_data=data)
 
 
 def main():
@@ -259,36 +292,34 @@ def main():
         attrs = state["attributes"]
         m.log(f"{entity}: {attrs.get('current_temperature')} °C, set to {attrs.get('temperature')} °C "
               f"({state['state']}, {attrs.get('hvac_action')})")
-        # A new input_boolean starts off; the switch starts on (user's request, 2026-12-06).
-        new_switch = not any(e["entity_id"] == SWITCH
-                             for e in ws.call("config/entity_registry/list"))
-        if new_switch:
-            # Until the switch is on, the automation would take it for off and put a raised
-            # Honeywell back; HA keeps an automation off across the restart of put_files.
-            ws.call("call_service", domain="automation", service="turn_off",
-                    target={"entity_id": AUTOMATION}, service_data={"stop_actions": False})
+        known = {e["entity_id"] for e in ws.call("config/entity_registry/list")}
+        new = [d for d in DEFAULTS if d[0] not in known]
+        if new:
+            # Until the new helpers have their value, the automations would act on it (the
+            # switch off would put a raised Honeywell back, a schedule at 00:00 would set it);
+            # HA keeps an automation off across the restart of put_files.
+            pause(ws, "turn_off")
     finally:
         ws.close()
     # put_files may restart HA, so the websocket is opened again afterwards.
     try:
         write_package(entity)
     except Exception:
-        if new_switch:   # the old package is back: switch its automation on again
+        if new:   # the old packages are back: switch their automations on again
             ws = m.WebSocket(m.HA_URL, token)
             try:
-                ws.call("call_service", domain="automation", service="turn_on",
-                        target={"entity_id": AUTOMATION})
+                pause(ws, "turn_on")
             finally:
                 ws.close()
         raise
     ws = m.WebSocket(m.HA_URL, token)
     try:
-        if new_switch:
-            ws.call("call_service", domain="input_boolean", service="turn_on",
-                    target={"entity_id": SWITCH})
-            ws.call("call_service", domain="automation", service="turn_on",
-                    target={"entity_id": AUTOMATION})
-            m.log(f"{SWITCH}: on")
+        for entity_id, domain, service, data in new:
+            ws.call("call_service", domain=domain, service=service,
+                    target={"entity_id": entity_id}, service_data=data)
+            m.log(f"{entity_id}: {service} {data}")
+        if new:
+            pause(ws, "turn_on")
         dashboards.write(ws, token)
     finally:
         ws.close()
