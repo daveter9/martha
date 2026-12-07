@@ -280,6 +280,7 @@ def write(ws, token):
     # is gone (user's request, 2026-12-07), and with it its card.
     import setup_thermostat
     drop_resource(ws, "martha-thermostat-graph.js")
+    write_resource(ws, "martha-room-square.js")   # the squares at the top
     climate = setup_thermostat.climate_entity(ws, wait=0)
     valves = setup_thermostat.radiators(ws)
     if climate or valves:

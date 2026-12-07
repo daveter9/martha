@@ -195,29 +195,23 @@ def squares(entity, outdoor, valves):
     """At the top of Verwarming, in place of the graph of the Honeywell (user's request,
     2026-12-07): a square with the outdoor temperature, and one per room (the living room, then
     every radiator valve) with its temperature and, when it is set, its setpoint. A valve at
-    5 °C or less is off: the TRVZB stays closed at its lowest. In a vertical stack, so that
-    titled() does not take the grid for the buttons of the page."""
-    def num(expr):
-        return "{{ '%.1f' | format(" + expr + ") | replace('.', ',') }}"
-
-    def room(e, name, closed=None):
-        c, t = f"state_attr('{e}', 'current_temperature')", f"state_attr('{e}', 'temperature')"
-        set_ = (f"{t} is number and not is_state('{e}', 'off')"
-                + (f" and {t} > {closed}" if closed is not None else ""))
-        return {"type": "markdown", "content": (
-            f"**{name}**\n\n"
-            "## {% if " + c + " is number %}" + num(c) + " °C{% else %}–{% endif %}\n\n"
-            "{% if " + set_ + " %}doel " + num(t) + " °C{% endif %}")}
+    5 °C or less is off: the TRVZB stays closed at its lowest. Tapping a room scrolls to its
+    thermostat card (user's request, 2026-12-07): our own card host/ha/www/martha-room-square.js,
+    since HA's markdown card has no tap action. In a vertical stack, so that titled() does not
+    take the grid for the buttons of the page."""
+    def square(e, name, closed=None):
+        card = {"type": "custom:martha-room-square", "entity": e, "name": name}
+        if closed is not None:
+            card["closed"] = closed
+        return card
     cards = []
     if outdoor:
-        cards.append({"type": "markdown", "content": (
-            "**Buiten**\n\n## {% set v = states('" + outdoor + "') %}"
-            "{% if v | is_number %}" + num("v | float") + " °C{% else %}–{% endif %}")})
+        cards.append(square(outdoor, "Buiten"))
     if entity:
-        cards.append(room(entity, "Woonkamer"))
+        cards.append(square(entity, "Woonkamer"))
     # The rooms by name regardless of capitals, so Gang comes right after Woonkamer (user's
     # request, 2026-12-07); radiators() sorts "Thermostaat gang" after the capitals.
-    cards += [room(e, name, closed=5)
+    cards += [square(e, name, closed=5)
               for e, name in sorted(((e, room_name(n)) for e, n in valves), key=lambda r: r[1].lower())]
     return {"type": "vertical-stack",
             "cards": [{"type": "grid", "columns": 3, "square": True, "cards": cards}]}
