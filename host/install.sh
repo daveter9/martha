@@ -277,13 +277,15 @@ else
     printf 'martha_db_url: "%s"\n' "$db_url" >>"$SECRETS"
 fi
 
-# Our own dashboard cards (power flow, thermostat graph; C25), served as /local/martha/; dashboards.py
+# Our own dashboard cards (power flow, graphs; C25), served as /local/martha/; dashboards.py
 # registers them as Lovelace resources.
 install -d -m 0755 "$CONF/www/martha"
-install -m 0644 "$ROOT/host/ha/www/martha-power-flow.js" "$ROOT/host/ha/www/martha-thermostat-graph.js" \
+install -m 0644 "$ROOT/host/ha/www/martha-power-flow.js" \
     "$ROOT/host/ha/www/martha-gas-split.js" "$ROOT/host/ha/www/martha-defaults.js" \
     "$ROOT/host/ha/www/martha-period-graph.js" "$ROOT/host/ha/www/martha-gas-flow.js" \
     "$ROOT/host/ha/www/martha-power-graph.js" "$CONF/www/martha/"
+# Cards that are gone (dashboards.py drops their resource): the thermostat graph, 2026-12-07.
+rm -f "$CONF/www/martha/martha-thermostat-graph.js"
 
 if [ -z "$HOST_ONLY" ]; then
     # LTSS from the bundle (not HACS, which needs internet); always the bundled version.

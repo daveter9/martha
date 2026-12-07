@@ -148,29 +148,70 @@ def radiators(ws):
 
 
 def extra(entity, outdoor=None, valves=()):
-    """Cards on the overview of Verwarming: the room temperature, the setpoint and the outdoor
-    temperature, over the last half hour (user's request, 2026-11-11: shorter and taller, to
-    see more; gas for heating on a second axis until 2026-12-07, user's request), in our own card
-    host/ha/www/martha-thermostat-graph.js; then the thermostat card (control()), and under it
-    a thermostat card per radiator valve in 'valves' (user's request, 2026-12-05: the SONOFF
-    in the hall, its own card), each with HA's history graph above it (valve_graph())."""
+    """Cards on the overview of Verwarming (user's request, 2026-12-07): squares with the
+    outdoor temperature and, per room, its temperature and setpoint (squares()); then the switch,
+    HA's history graph of the living room (room_graph()) above the thermostat card (control()),
+    and per radiator valve in 'valves' its history graph above its thermostat card (user's
+    request, 2026-12-05: the SONOFF in the hall, its own card). Until 2026-12-07 our own graph
+    of the Honeywell (martha-thermostat-graph.js) was at the top."""
     # A colour per valve, in the order of their names (C27); a valve past the last colour gets
-    # HA's and the graph's own colours.
+    # HA's own colours.
     colors = (dashboards.COLORS["rooms"] + [None] * len(valves))[:len(valves)]
     valve_cards = [c for (e, n), color in zip(valves, colors)
                    for c in (valve_graph(e), *control(e, n, color), last_update(e))]
+    top = squares(entity, outdoor, valves)
     if not entity:
-        return valve_cards
-    card = {"type": "custom:martha-thermostat-graph", "climate": entity, "hours": 0.5}
-    if outdoor:
-        card["outdoor"] = outdoor
-    # Who changed the setpoint, a marker per change (user's request, 2026-12-07;
-    # packages/thermostat_schedule.yaml).
-    card["source"] = SOURCE
+        return [top, *valve_cards]
     # The switch right under the back button (user's request, 2026-12-06): titled() puts that
-    # after the graph and the buttons of overview().
-    return [card, *boost_switch(), *control(entity, color=dashboards.COLORS["room_temp"]),
+    # after the buttons of overview().
+    return [top, *boost_switch(), room_graph(entity),
+            *control(entity, color=dashboards.COLORS["room_temp"]),
             last_update(entity), last_check(), boost_notice(), schedule(), *valve_cards]
+
+
+def room_name(name):
+    """A valve's name without "Thermostaat ", with a capital: "Thermostaat gang" is "Gang"."""
+    name = re.sub(r"^Thermostaat\s+", "", name)
+    return name[:1].upper() + name[1:]
+
+
+def squares(entity, outdoor, valves):
+    """At the top of Verwarming, in place of the graph of the Honeywell (user's request,
+    2026-12-07): a square with the outdoor temperature, and one per room (the living room, then
+    every radiator valve) with its temperature and, when it is set, its setpoint. A valve at
+    5 °C or less is off: the TRVZB stays closed at its lowest. In a vertical stack, so that
+    titled() does not take the grid for the buttons of the page."""
+    def num(expr):
+        return "{{ '%.1f' | format(" + expr + ") | replace('.', ',') }}"
+
+    def room(e, name, closed=None):
+        c, t = f"state_attr('{e}', 'current_temperature')", f"state_attr('{e}', 'temperature')"
+        set_ = (f"{t} is number and not is_state('{e}', 'off')"
+                + (f" and {t} > {closed}" if closed is not None else ""))
+        return {"type": "markdown", "content": (
+            f"**{name}**\n\n"
+            "## {% if " + c + " is number %}" + num(c) + " °C{% else %}–{% endif %}\n\n"
+            "{% if " + set_ + " %}doel " + num(t) + " °C{% endif %}")}
+    cards = []
+    if outdoor:
+        cards.append({"type": "markdown", "content": (
+            "**Buiten**\n\n## {% set v = states('" + outdoor + "') %}"
+            "{% if v | is_number %}" + num("v | float") + " °C{% else %}–{% endif %}")})
+    if entity:
+        cards.append(room(entity, "Woonkamer"))
+    cards += [room(e, room_name(n), closed=5) for e, n in valves]
+    return {"type": "vertical-stack",
+            "cards": [{"type": "grid", "columns": 3, "square": True, "cards": cards}]}
+
+
+def room_graph(entity):
+    """Above the thermostat card of the living room: HA's history graph of the last hour,
+    refreshed every minute (user's request, 2026-12-07, as above the valves), with under it who
+    changed the setpoint last (sensor.heat_setpoint_source: automatisering or hand), in place
+    of the markers on the line of our own graph."""
+    return {"type": "history-graph", "hours_to_show": 1, "refresh_interval": 60,
+            "entities": [{"entity": entity},
+                         {"entity": SOURCE, "name": "Doel gewijzigd door"}]}
 
 
 def valve_graph(entity):

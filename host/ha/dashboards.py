@@ -274,14 +274,15 @@ def write(ws, token):
         if solar_ids.get("solar_growatt_power"):
             card["solar"] = solar_ids["solar_growatt_power"]
         flows["electricity"] = card
-    # Under the table of Verwarming: room temperature, setpoint and outdoor temperature of the
-    # thermostat (without gas since 2026-12-07, user's request). Our own card, also small above
-    # every radiator valve.
+    # On Verwarming: squares with the outdoor temperature and every room, the thermostat of the
+    # living room and a thermostat card per radiator valve on Zigbee (user's request,
+    # 2026-12-05), each under HA's history graph (2026-12-07). Our own graph of the thermostat
+    # is gone (user's request, 2026-12-07), and with it its card.
     import setup_thermostat
+    drop_resource(ws, "martha-thermostat-graph.js")
     climate = setup_thermostat.climate_entity(ws, wait=0)
-    # Under it a thermostat card per radiator valve on Zigbee (user's request, 2026-12-05).
     valves = setup_thermostat.radiators(ws)
-    if (climate or valves) and write_resource(ws, "martha-thermostat-graph.js"):
+    if climate or valves:
         extra["heating"] = setup_thermostat.extra(
             climate, outdoor=heat_ids.get("heat_outdoor_temperature"), valves=valves)
     # Where the gas goes now: heating and hot water (martha-gas-flow.js).
@@ -429,6 +430,14 @@ def write_resource(ws, name):
     return True
 
 
+def drop_resource(ws, name):
+    """Remove the Lovelace resource of a card of ours that is gone; install.sh removes its file."""
+    for r in ws.call("lovelace/resources"):
+        if r["url"].split("?")[0] == f"/local/martha/{name}":
+            ws.call("lovelace/resources/delete", resource_id=r["id"])
+            m.log(f"lovelace resource removed: {r['url']}")
+
+
 def write_energy(ws, p1, solar):
     """HA's energy settings (C25): the grid per tariff
     from the P1 meter, with the power now on the first, and the solar panels once the
@@ -495,7 +504,7 @@ START = "/lovelace/thuis"
 
 GRAPHS = ("statistics-graph", "history-graph", "custom:martha-period-graph",
           "custom:martha-power-graph",
-          "custom:martha-thermostat-graph", "custom:martha-gas-split")
+          "custom:martha-gas-split")
 
 
 def titled(view, head, back):
