@@ -143,6 +143,9 @@ def extra(entity, gas=None, outdoor=None, valves=()):
         card["gas"] = gas
     if outdoor:
         card["outdoor"] = outdoor
+    # Who changed the setpoint, a marker per change (user's request, 2026-12-07;
+    # packages/thermostat_schedule.yaml).
+    card["source"] = SOURCE
     # The temperature of every room with a radiator valve (user's request, 2026-12-07), named
     # without "Thermostaat ", each its own colour (C27); more valves than colours: no line.
     names = [re.sub(r"^Thermostaat\s+", "", n) for _, n in valves]
@@ -158,6 +161,7 @@ def extra(entity, gas=None, outdoor=None, valves=()):
 
 AUTOMATION = "automation.ketel_aan_voor_de_radiatorkranen"   # packages/radiators.yaml
 SWITCH = "input_boolean.heat_radiator_boost"                  # packages/radiators.yaml
+SOURCE = "sensor.heat_setpoint_source"                       # packages/thermostat_schedule.yaml
 SCHEDULE_AUTOMATION = "automation.schema_thermostaat_woonkamer"  # packages/thermostat_schedule.yaml
 # Helpers with their value when they are new (HA starts an input_boolean off, an input_number at
 # its minimum and an input_datetime at 00:00): the switch on (user's request, 2026-12-06), and

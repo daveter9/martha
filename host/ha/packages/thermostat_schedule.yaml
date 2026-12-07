@@ -14,6 +14,9 @@
 # gives them the thermostat's own schedule when they are new (its history, 2026-11-26 to
 # 2026-12-06): 18.5 °C from 04:30; 16 °C from 19:30 on weekdays and from 23:00 at the weekend.
 # The schedule in the thermostat itself has to be switched off by hand.
+#
+# Also here: sensor.heat_setpoint_source, whether a change of the setpoint came from an
+# automation or by hand, for the graph on Verwarming.
 
 input_datetime:
   heat_schedule_day:
@@ -31,6 +34,47 @@ input_datetime:
     icon: mdi:weather-night
     has_date: false
     has_time: true
+
+input_text:
+  # The last setpoint an automation (this one or radiators.yaml) gave the Honeywell, as
+  # "setpoint;unix time", written right before it sets it.
+  heat_setpoint_auto:
+    name: Doeltemperatuur door automatisering
+    icon: mdi:robot
+    max: 40
+
+# Who changed the setpoint of the Honeywell, for the graph on Verwarming (user's request,
+# 2026-12-07): "automatisering" when an automation of martha set this value in the 2 minutes
+# before, otherwise "hand" (in HA, on the thermostat or in its app; the user does not mind
+# which). Not HA's context: an automation run by a time trigger has no parent context, the same
+# as a change on the thermostat itself. Its history is a point per change (the graph's markers).
+template:
+  - triggers:
+      - trigger: state
+        entity_id: __THERMOSTAT__
+        attribute: temperature
+    conditions:
+      # A new value only: the thermostat repeats a setpoint as 19 after HA set 19.0.
+      - condition: template
+        value_template: >-
+          {{ trigger.to_state.attributes.temperature is number
+             and trigger.from_state is not none
+             and trigger.from_state.attributes.temperature is number
+             and (trigger.to_state.attributes.temperature | float)
+                 != (trigger.from_state.attributes.temperature | float) }}
+    sensor:
+      - name: Doeltemperatuur gewijzigd door
+        unique_id: heat_setpoint_source
+        default_entity_id: sensor.heat_setpoint_source
+        icon: mdi:thermostat
+        state: >-
+          {% set p = states('input_text.heat_setpoint_auto').split(';') %}
+          {% set v = trigger.to_state.attributes.temperature | float %}
+          {{ 'automatisering' if p | count == 2 and (p[0] | float(-1)) == v
+             and as_timestamp(now()) - (p[1] | float(0)) < 120 else 'hand' }}
+        attributes:
+          temperature: "{{ trigger.to_state.attributes.temperature | float }}"
+          changed: "{{ now().isoformat() }}"
 
 input_number:
   heat_schedule_day_temperature:
@@ -119,6 +163,13 @@ automation:
                 data:
                   value: >-
                     {{ parts[0] }};{{ target }};{{ raised }}{{ (';' ~ parts[3]) if parts | count >= 4 else '' }}
+              # Marks the setpoint as set by an automation, for the graph
+              # (sensor.heat_setpoint_source, thermostat_schedule.yaml).
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.heat_setpoint_auto
+                data:
+                  value: "{{ (raised) | float }};{{ as_timestamp(now()) }}"
               - action: climate.set_temperature
                 target:
                   entity_id: "{{ thermostat }}"
@@ -130,6 +181,13 @@ automation:
               - condition: template
                 value_template: "{{ not active and is_state(thermostat, 'heat') }}"
             sequence:
+              # Marks the setpoint as set by an automation, for the graph
+              # (sensor.heat_setpoint_source, thermostat_schedule.yaml).
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.heat_setpoint_auto
+                data:
+                  value: "{{ (target) | float }};{{ as_timestamp(now()) }}"
               - action: climate.set_temperature
                 target:
                   entity_id: "{{ thermostat }}"

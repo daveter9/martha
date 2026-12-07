@@ -8,6 +8,8 @@
 //   gas: sensor.y           (gas for heating now, m³/h; optional)
 //   outdoor: sensor.z       (outdoor temperature, °C; optional)
 //   hours: 1                (range shown; default 24)
+//   source: sensor.w        (optional: who changed the setpoint, 'automatisering' or 'hand',
+//                           with the attribute temperature; a marker per change on the line)
 //   rooms:                  (optional; user's request, 2026-12-07: all rooms in the graph)
 //     - entity: climate.v   (a radiator valve: its current_temperature)
 //       name: Gang
@@ -18,7 +20,8 @@
 // time also when nothing changes, and the history is fetched again every 15 minutes.
 
 const W = 640, L = 44, R = 52, B = 26;   // size and margins (viewBox units)
-const PLOT = 330, ROW = 18;              // height of the plot; a row of the legend
+const PLOT = 500, ROW = 18;              // height of the plot (user's request, 2026-12-07:
+                                         // taller, was 330); a row of the legend
 const MINUTE = 60e3, REFETCH = 15 * MINUTE;
 // Unique colours application-wide (user's request, 2026-11-16; COLORS in dashboards.py): room
 // temperature amber, setpoint deep purple, gas for heating red, outdoor light blue.
@@ -41,9 +44,9 @@ class MarthaThermostatGraph extends HTMLElement {
     this._series = null;
   }
 
-  getCardSize() { return 7; }
+  getCardSize() { return 10; }
 
-  getGridOptions() { return { columns: "full", min_rows: 6 }; }
+  getGridOptions() { return { columns: "full", min_rows: 9 }; }
 
   connectedCallback() {
     this._timer = setInterval(() => this._tick(), MINUTE);
@@ -73,12 +76,21 @@ class MarthaThermostatGraph extends HTMLElement {
   }
 
   _live() {
-    const { climate, gas, outdoor, rooms = [] } = this._config;
+    const { climate, gas, outdoor, source, rooms = [] } = this._config;
     const out = [[climate, (t, s) => this._addClimate(t, s.attributes)]];
+    if (source) out.push([source, (t, s) => this._addSource(t, s.state, s.attributes)]);
     if (gas) out.push([gas, (t, s) => this._addValue("gas", t, s.state)]);
     if (outdoor) out.push([outdoor, (t, s) => this._addValue("out", t, s.state)]);
     for (const r of rooms) out.push([r.entity, (t, s) => this._addRoom(r.entity, t, s.attributes)]);
     return out;
+  }
+
+  _addSource(t, state, a) {
+    // A change of the setpoint: who did it, and to what.
+    const v = Number(a.temperature);
+    if ((state === "automatisering" || state === "hand") && a.temperature != null && isFinite(v)) {
+      this._series.changes.push([t, v, state]);
+    }
   }
 
   _addRoom(entity, t, a) {
@@ -101,16 +113,16 @@ class MarthaThermostatGraph extends HTMLElement {
 
   async _load() {
     this._loading = true;
-    const { climate, gas, outdoor, hours, rooms = [] } = this._config;
+    const { climate, gas, outdoor, source, hours, rooms = [] } = this._config;
     const end = new Date(), start = new Date(end - hours * 3600e3);
     try {
       const res = await this._hass.callWS({
         type: "history/history_during_period", start_time: start.toISOString(),
         end_time: end.toISOString(),
-        entity_ids: [climate, gas, outdoor, ...rooms.map((r) => r.entity)].filter(Boolean),
+        entity_ids: [climate, gas, outdoor, source, ...rooms.map((r) => r.entity)].filter(Boolean),
         minimal_response: false, no_attributes: false, significant_changes_only: false,
       });
-      this._series = { temp: [], set: [], gas: [], out: [], rooms: {} };
+      this._series = { temp: [], set: [], gas: [], out: [], rooms: {}, changes: [] };
       this._seen = {};
       for (const st of res[climate] || []) {
         if (st.a) this._lastAttrs = st.a;
@@ -118,8 +130,13 @@ class MarthaThermostatGraph extends HTMLElement {
       }
       for (const st of (gas && res[gas]) || []) this._addValue("gas", st.lu * 1000, st.s);
       for (const st of (outdoor && res[outdoor]) || []) this._addValue("out", st.lu * 1000, st.s);
+      let attrs = {};
+      for (const st of (source && res[source]) || []) {
+        if (st.a) attrs = st.a;
+        this._addSource(st.lu * 1000, st.s, attrs);
+      }
       for (const r of rooms) {
-        let attrs = {};
+        attrs = {};
         for (const st of res[r.entity] || []) {
           if (st.a) attrs = st.a;
           this._addRoom(r.entity, st.lu * 1000, attrs);
@@ -134,7 +151,7 @@ class MarthaThermostatGraph extends HTMLElement {
     } catch (e) {
       this._error = e.message || String(e);
       this._fetched = Date.now();   // try again at the next refetch, not on every state
-      this._series = this._series || { temp: [], set: [], gas: [], out: [], rooms: {} };
+      this._series = this._series || { temp: [], set: [], gas: [], out: [], rooms: {}, changes: [] };
     }
     this._loading = false;
     this._render();
@@ -165,7 +182,9 @@ class MarthaThermostatGraph extends HTMLElement {
     const rooms = (this._config.rooms || []).map((r) => ({ ...r, pts: clip(this._series.rooms[r.entity] || []) }));
 
     // The legend has two entries a row; the plot keeps its height under it.
-    const entries = 2 + (this._config.outdoor ? 1 : 0) + (this._config.gas ? 1 : 0) + rooms.length;
+    const changes = this._series.changes.filter(([t]) => t > t0 && t <= now);
+    const entries = 2 + (this._config.outdoor ? 1 : 0) + (this._config.gas ? 1 : 0) + rooms.length
+      + (this._config.source ? 2 : 0);
     const T = Math.ceil(entries / 2) * ROW + 8, H = T + PLOT + B;
 
     const temps = temp.concat(set, out, ...rooms.map((r) => r.pts)).map((p) => p[1]);
@@ -205,16 +224,32 @@ class MarthaThermostatGraph extends HTMLElement {
     }
 
     const last = (pts) => (pts.length ? pts[pts.length - 1][1] : null);
-    const legend = [
+    const lines = [
       [rooms.length ? "Woonkamer" : "Huidige temperatuur", last(temp), "°C", 1, COLORS.temp, ""],
       ["Doeltemperatuur", last(set), "°C", 1, COLORS.set, "4 3"],
       ...(this._config.outdoor ? [["Buiten", last(out), "°C", 1, COLORS.out, ""]] : []),
       ...(this._config.gas ? [["Gas verwarming", last(gas), "m³/h", 2, COLORS.gas, ""]] : []),
       ...rooms.map((r) => [r.name, last(r.pts), "°C", 1, r.color, ""]),
-    ].map(([name, v, unit, d, color, dash], i) =>
+    ];
+    const legend = lines.map(([name, v, unit, d, color, dash], i) =>
       // Two entries a row.
       `<g transform="translate(${(i % 2) * 300 + 8},${14 + Math.floor(i / 2) * ROW})"><line x1="0" x2="18" y1="0" y2="0" stroke="${color}" stroke-width="2.5" stroke-dasharray="${dash}"/>`
       + `<text x="24" y="4">${name} <tspan font-weight="600">${v == null ? "–" : fmt(v, d)} ${unit}</tspan></text></g>`).join("");
+    // The markers of a change of the setpoint (user's request, 2026-12-07): a filled circle when
+    // an automation did it, an open square when someone did (in HA or on the thermostat).
+    const marker = (cx, cy, kind) => kind === "automatisering"
+      ? `<circle cx="${cx}" cy="${cy}" r="5" fill="${COLORS.set}"/>`
+      : `<rect x="${cx - 5}" y="${cy - 5}" width="10" height="10" fill="var(--card-background-color, #fff)" stroke="${COLORS.set}" stroke-width="2"/>`;
+    const keys = this._config.source ? [["automatisering", "Doel aangepast door automatisering"],
+                                        ["hand", "Doel aangepast met de hand"]]
+      .map(([kind, name], j) => {
+        const i = lines.length + j;
+        return `<g transform="translate(${(i % 2) * 300 + 8},${14 + Math.floor(i / 2) * ROW})">`
+          + marker(9, 0, kind) + `<text x="24" y="4">${name}</text></g>`;
+      }).join("") : "";
+    const hhmm = (t) => new Date(t).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+    const marks = changes.map(([t, v, kind]) => `<g>${marker(x(t), yT(v), kind)}`
+      + `<title>${fmt(v, 1)} °C om ${hhmm(t)}, ${kind === "hand" ? "met de hand" : "door automatisering"}</title></g>`).join("");
 
     const gasArea = gas.length
       ? `<path d="${steps(gas, yG)}V${yG(0)}H${x(gas[0][0])}Z" fill="${COLORS.gas}" fill-opacity="0.15"/>`
@@ -230,12 +265,13 @@ class MarthaThermostatGraph extends HTMLElement {
         .err { color: var(--error-color); padding: 0 12px 8px; }
       </style>
       <div class="wrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Thermostaat en gas verwarming">
-        ${grid}${legend}
+        ${grid}${legend}${keys}
         ${gasArea}
         <path d="${steps(set, yT)}" fill="none" stroke="${COLORS.set}" stroke-width="2" stroke-dasharray="4 3"/>
         ${out.length ? `<path d="${steps(out, yT)}" fill="none" stroke="${COLORS.out}" stroke-width="2"/>` : ""}
         ${rooms.map((r) => (r.pts.length ? `<path d="${steps(r.pts, yT)}" fill="none" stroke="${r.color}" stroke-width="1.5"/>` : "")).join("")}
         <path d="${steps(temp, yT)}" fill="none" stroke="${COLORS.temp}" stroke-width="2.5"/>
+        ${marks}
         <text x="${L - 6}" y="${H - B + 16}" text-anchor="end" fill="${COLORS.temp}">°C</text>
         ${this._config.gas ? `<text x="${W - R + 6}" y="${H - B + 16}" fill="${COLORS.gas}">m³/h</text>` : ""}
       </svg></div>

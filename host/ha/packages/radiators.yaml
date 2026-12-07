@@ -152,6 +152,13 @@ automation:
                       entity_id: "{{ thermostat }}"
                     data:
                       hvac_mode: heat
+              # Marks the setpoint as set by an automation, for the graph
+              # (sensor.heat_setpoint_source, thermostat_schedule.yaml).
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.heat_setpoint_auto
+                data:
+                  value: "{{ (raised) | float }};{{ as_timestamp(now()) }}"
               - action: climate.set_temperature
                 target:
                   entity_id: "{{ thermostat }}"
@@ -190,6 +197,13 @@ automation:
                   - condition: template
                     value_template: "{{ go_up }}"
                 then:
+                  # Marks the setpoint as set by an automation, for the graph
+                  # (sensor.heat_setpoint_source, thermostat_schedule.yaml).
+                  - action: input_text.set_value
+                    target:
+                      entity_id: input_text.heat_setpoint_auto
+                    data:
+                      value: "{{ (raised) | float }};{{ as_timestamp(now()) }}"
                   - action: climate.set_temperature
                     target:
                       entity_id: "{{ thermostat }}"
@@ -222,6 +236,13 @@ automation:
                           - condition: template
                             value_template: "{{ parts[1] not in ['', 'None'] }}"
                         then:
+                          # Marks the setpoint as set by an automation, for the graph
+                          # (sensor.heat_setpoint_source, thermostat_schedule.yaml).
+                          - action: input_text.set_value
+                            target:
+                              entity_id: input_text.heat_setpoint_auto
+                            data:
+                              value: "{{ (parts[1] | float) | float }};{{ as_timestamp(now()) }}"
                           - action: climate.set_temperature
                             target:
                               entity_id: "{{ thermostat }}"
