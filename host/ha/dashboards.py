@@ -114,6 +114,9 @@ COLORS = {
     "room_temp": "#ffb300",          # thermostat: Huidige temperatuur (amber)
     "setpoint": "#5e35b1",           # thermostat: Doeltemperatuur (deep purple)
     "outdoor": "#039be5",            # Buiten: outdoor temperature (light blue)
+    # thermostat graph: a room with a radiator valve each, in the order of their names
+    # (user's request, 2026-12-07): mint, coral, sand, lavender, maroon, chartreuse.
+    "rooms": ["#1de9b6", "#ff8a80", "#d4b483", "#b39ddb", "#880e4f", "#aeea00"],
 }
 _ALL = [c for v in COLORS.values() for c in (v if isinstance(v, list) else [v])]
 assert len(_ALL) == len(set(_ALL)), "every series needs its own colour (C27)"

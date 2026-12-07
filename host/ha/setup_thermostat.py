@@ -130,8 +130,8 @@ def radiators(ws):
 
 
 def extra(entity, gas=None, outdoor=None, valves=()):
-    """Cards on the overview of Verwarming: the room temperature, the setpoint and the outdoor
-    temperature (left axis) and gas for heating now (right axis), over the last half hour
+    """Cards on the overview of Verwarming: the room temperature, the setpoint, the outdoor
+    temperature and the temperature of every room with a radiator valve (left axis) and gas for heating now (right axis), over the last half hour
     (user's request, 2026-11-11: shorter and taller, to see more), in our own card
     host/ha/www/martha-thermostat-graph.js; then the thermostat card (control()), and under it
     a thermostat card per radiator valve in 'valves' (user's request, 2026-12-05: the SONOFF
@@ -143,6 +143,12 @@ def extra(entity, gas=None, outdoor=None, valves=()):
         card["gas"] = gas
     if outdoor:
         card["outdoor"] = outdoor
+    # The temperature of every room with a radiator valve (user's request, 2026-12-07), named
+    # without "Thermostaat ", each its own colour (C27); more valves than colours: no line.
+    names = [re.sub(r"^Thermostaat\s+", "", n) for _, n in valves]
+    if valves:
+        card["rooms"] = [{"entity": e, "name": name[:1].upper() + name[1:], "color": c}
+                         for (e, _), name, c in zip(valves, names, dashboards.COLORS["rooms"])]
     # The switch right under the back button (user's request, 2026-12-06): titled() puts that
     # after the graph and the buttons of overview().
     return [card, *boost_switch(), control(entity), last_update(entity), last_check(),

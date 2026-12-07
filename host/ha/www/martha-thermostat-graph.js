@@ -1,5 +1,6 @@
-// The thermostat over the last hours in one graph: room temperature, setpoint and the outdoor
-// temperature on the left axis (°C), gas for heating on the right axis (m³/h). HA's history-graph cannot combine a
+// The thermostat over the last hours in one graph: room temperature, setpoint, the outdoor
+// temperature and the temperature of every room with a radiator valve on the left axis (°C),
+// gas for heating on the right axis (m³/h). HA's history-graph cannot combine a
 // climate entity and a sensor, nor show a second y-axis (DESIGN.md, C25).
 //
 //   type: custom:martha-thermostat-graph
@@ -7,12 +8,17 @@
 //   gas: sensor.y           (gas for heating now, m³/h; optional)
 //   outdoor: sensor.z       (outdoor temperature, °C; optional)
 //   hours: 1                (range shown; default 24)
+//   rooms:                  (optional; user's request, 2026-12-07: all rooms in the graph)
+//     - entity: climate.v   (a radiator valve: its current_temperature)
+//       name: Gang
+//       color: "#1de9b6"
 //
 // History comes from HA's websocket (history/history_during_period, the recorder). New
 // states are added as they arrive; the graph is redrawn every minute, so it moves on with
 // time also when nothing changes, and the history is fetched again every 15 minutes.
 
-const W = 640, H = 400, L = 44, R = 52, T = 44, B = 26;   // size and margins (viewBox units)
+const W = 640, L = 44, R = 52, B = 26;   // size and margins (viewBox units)
+const PLOT = 330, ROW = 18;              // height of the plot; a row of the legend
 const MINUTE = 60e3, REFETCH = 15 * MINUTE;
 // Unique colours application-wide (user's request, 2026-11-16; COLORS in dashboards.py): room
 // temperature amber, setpoint deep purple, gas for heating red, outdoor light blue.
@@ -67,11 +73,19 @@ class MarthaThermostatGraph extends HTMLElement {
   }
 
   _live() {
-    const { climate, gas, outdoor } = this._config;
+    const { climate, gas, outdoor, rooms = [] } = this._config;
     const out = [[climate, (t, s) => this._addClimate(t, s.attributes)]];
     if (gas) out.push([gas, (t, s) => this._addValue("gas", t, s.state)]);
     if (outdoor) out.push([outdoor, (t, s) => this._addValue("out", t, s.state)]);
+    for (const r of rooms) out.push([r.entity, (t, s) => this._addRoom(r.entity, t, s.attributes)]);
     return out;
+  }
+
+  _addRoom(entity, t, a) {
+    const v = Number(a.current_temperature);
+    if (a.current_temperature != null && isFinite(v)) {
+      (this._series.rooms[entity] = this._series.rooms[entity] || []).push([t, v]);
+    }
   }
 
   _addClimate(t, a) {
@@ -87,15 +101,16 @@ class MarthaThermostatGraph extends HTMLElement {
 
   async _load() {
     this._loading = true;
-    const { climate, gas, outdoor, hours } = this._config;
+    const { climate, gas, outdoor, hours, rooms = [] } = this._config;
     const end = new Date(), start = new Date(end - hours * 3600e3);
     try {
       const res = await this._hass.callWS({
         type: "history/history_during_period", start_time: start.toISOString(),
-        end_time: end.toISOString(), entity_ids: [climate, gas, outdoor].filter(Boolean),
+        end_time: end.toISOString(),
+        entity_ids: [climate, gas, outdoor, ...rooms.map((r) => r.entity)].filter(Boolean),
         minimal_response: false, no_attributes: false, significant_changes_only: false,
       });
-      this._series = { temp: [], set: [], gas: [], out: [] };
+      this._series = { temp: [], set: [], gas: [], out: [], rooms: {} };
       this._seen = {};
       for (const st of res[climate] || []) {
         if (st.a) this._lastAttrs = st.a;
@@ -103,6 +118,13 @@ class MarthaThermostatGraph extends HTMLElement {
       }
       for (const st of (gas && res[gas]) || []) this._addValue("gas", st.lu * 1000, st.s);
       for (const st of (outdoor && res[outdoor]) || []) this._addValue("out", st.lu * 1000, st.s);
+      for (const r of rooms) {
+        let attrs = {};
+        for (const st of res[r.entity] || []) {
+          if (st.a) attrs = st.a;
+          this._addRoom(r.entity, st.lu * 1000, attrs);
+        }
+      }
       for (const [entity] of this._live()) {
         const s = this._hass.states[entity];
         if (s) this._seen[entity] = s.last_updated;
@@ -112,7 +134,7 @@ class MarthaThermostatGraph extends HTMLElement {
     } catch (e) {
       this._error = e.message || String(e);
       this._fetched = Date.now();   // try again at the next refetch, not on every state
-      this._series = this._series || { temp: [], set: [], gas: [], out: [] };
+      this._series = this._series || { temp: [], set: [], gas: [], out: [], rooms: {} };
     }
     this._loading = false;
     this._render();
@@ -140,8 +162,13 @@ class MarthaThermostatGraph extends HTMLElement {
     const temp = clip(this._series.temp), set = clip(this._series.set);
     const gas = this._config.gas ? clip(this._series.gas) : [];
     const out = this._config.outdoor ? clip(this._series.out) : [];
+    const rooms = (this._config.rooms || []).map((r) => ({ ...r, pts: clip(this._series.rooms[r.entity] || []) }));
 
-    const temps = temp.concat(set, out).map((p) => p[1]);
+    // The legend has two entries a row; the plot keeps its height under it.
+    const entries = 2 + (this._config.outdoor ? 1 : 0) + (this._config.gas ? 1 : 0) + rooms.length;
+    const T = Math.ceil(entries / 2) * ROW + 8, H = T + PLOT + B;
+
+    const temps = temp.concat(set, out, ...rooms.map((r) => r.pts)).map((p) => p[1]);
     const ty = temps.length ? nice(Math.min(...temps) - 0.5, Math.max(...temps) + 0.5, 12)
                             : { lo: 15, hi: 22, step: 1 };
     const gy = nice(0, Math.max(0.1, ...gas.map((p) => p[1])), 5);
@@ -179,13 +206,14 @@ class MarthaThermostatGraph extends HTMLElement {
 
     const last = (pts) => (pts.length ? pts[pts.length - 1][1] : null);
     const legend = [
-      ["Huidige temperatuur", last(temp), "°C", 1, COLORS.temp, ""],
+      [rooms.length ? "Woonkamer" : "Huidige temperatuur", last(temp), "°C", 1, COLORS.temp, ""],
       ["Doeltemperatuur", last(set), "°C", 1, COLORS.set, "4 3"],
       ...(this._config.outdoor ? [["Buiten", last(out), "°C", 1, COLORS.out, ""]] : []),
       ...(this._config.gas ? [["Gas verwarming", last(gas), "m³/h", 2, COLORS.gas, ""]] : []),
+      ...rooms.map((r) => [r.name, last(r.pts), "°C", 1, r.color, ""]),
     ].map(([name, v, unit, d, color, dash], i) =>
-      // Two rows of two.
-      `<g transform="translate(${(i % 2) * 300 + 8},${14 + Math.floor(i / 2) * 18})"><line x1="0" x2="18" y1="0" y2="0" stroke="${color}" stroke-width="2.5" stroke-dasharray="${dash}"/>`
+      // Two entries a row.
+      `<g transform="translate(${(i % 2) * 300 + 8},${14 + Math.floor(i / 2) * ROW})"><line x1="0" x2="18" y1="0" y2="0" stroke="${color}" stroke-width="2.5" stroke-dasharray="${dash}"/>`
       + `<text x="24" y="4">${name} <tspan font-weight="600">${v == null ? "–" : fmt(v, d)} ${unit}</tspan></text></g>`).join("");
 
     const gasArea = gas.length
@@ -206,6 +234,7 @@ class MarthaThermostatGraph extends HTMLElement {
         ${gasArea}
         <path d="${steps(set, yT)}" fill="none" stroke="${COLORS.set}" stroke-width="2" stroke-dasharray="4 3"/>
         ${out.length ? `<path d="${steps(out, yT)}" fill="none" stroke="${COLORS.out}" stroke-width="2"/>` : ""}
+        ${rooms.map((r) => (r.pts.length ? `<path d="${steps(r.pts, yT)}" fill="none" stroke="${r.color}" stroke-width="1.5"/>` : "")).join("")}
         <path d="${steps(temp, yT)}" fill="none" stroke="${COLORS.temp}" stroke-width="2.5"/>
         <text x="${L - 6}" y="${H - B + 16}" text-anchor="end" fill="${COLORS.temp}">°C</text>
         ${this._config.gas ? `<text x="${W - R + 6}" y="${H - B + 16}" fill="${COLORS.gas}">m³/h</text>` : ""}
@@ -217,4 +246,4 @@ class MarthaThermostatGraph extends HTMLElement {
 customElements.define("martha-thermostat-graph", MarthaThermostatGraph);
 window.customCards = window.customCards || [];
 window.customCards.push({ type: "martha-thermostat-graph", name: "Martha thermostaat",
-  description: "Temperatuur, ingestelde temperatuur, buitentemperatuur en gas voor verwarming in één grafiek" });
+  description: "Temperatuur, ingestelde temperatuur, buitentemperatuur, kamers en gas voor verwarming in één grafiek" });
