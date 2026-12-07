@@ -756,8 +756,15 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   2026-12-05; eerst elke 5 minuten) en bij een herstart van HA. Op Verwarming staat onder de
   kaart *Thermostaat* klein wanneer hij voor het laatst keek (`last_triggered`,
   `setup_thermostat.last_check()`), en onder elke thermostaatkaart (Honeywell en elke kraan)
-  wanneer die voor het laatst iets meldde (`last_reported`, ook zonder verandering;
-  `last_update()`), als *om 15:41 (2 min geleden)*, elke minuut bijgewerkt.
+  wanneer die voor het laatst iets meldde (`last_reported`; `last_update()`), als *om 15:41
+  (2 min geleden)*, elke minuut bijgewerkt. Dat is in de praktijk de laatste **verandering**:
+  ZHA en HomeKit Device schrijven alleen een nieuwe state als een waarde veranderde, dus een
+  melding of uitlezing met dezelfde waarden verschuift `last_reported` niet (gezien
+  2026-12-07: een kraan die uit stond, 70 minuten). Ervoor staat bij een thermostaat met een
+  batterij het **batterijniveau** (*Batterij 84% · Laatste melding …*; verzoek van de
+  gebruiker, 2026-12-07; `setup_thermostat.batteries()`: de sensor met device class
+  `battery` van hetzelfde apparaat). De kranen hebben er een via ZHA; de Honeywell meldt via
+  HomeKit geen batterij.
   **Op Verwarming** staat onder de kaart *Thermostaat*, alleen zolang hij verhoogd is, een
   melding dat dat automatisch gebeurde, naar hoeveel, van hoeveel, voor welke kamers, en dat
   hij vanzelf teruggaat (`setup_thermostat.boost_notice()`, verzoek van de gebruiker). Direct
