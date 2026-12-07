@@ -641,54 +641,48 @@ De koppelcode staat op de sticker en komt niet in de repo (die is publiek, C23).
   `no_devices`; het script probeert het daarom een paar keer.
 - **Gekoppeld op 2026-10-30** (na verbinden met de wifi via de app Honeywell Home):
   `climate.tstat_34040c_lyric_t6_thermostat`.
-- Op het overzicht van **Verwarming** staat onder de tabel **één grafiek** van het laatste
-  **half uur**, extra hoog (verzoek van de gebruiker, 2026-10-30, en korter en hoger op
-  2026-11-11 en 2026-12-07: 650 eenheden hoog bij 640 breed, eerst 330 en 500; tijden per 10
-  minuten): de *Huidige temperatuur*, de *Doeltemperatuur* en *Buiten* (de buitentemperatuur
-  van `heat_outdoor_temperature`, lichtblauw volgens C27; verzoek van de gebruiker, 2026-11-11)
-  (°C). Het gas voor verwarming op een tweede as rechts is weg sinds 2026-12-07 (verzoek van de
-  gebruiker), en de lijnen van de kamers met een radiatorkraan, die er op 2026-12-07 kort in
-  stonden, staan nu elk in **HA's eigen geschiedenisgrafiek boven de kaart van die kraan**
-  (verzoek van de gebruiker, 2026-12-07; `setup_thermostat.valve_graph()`, `history-graph` met
-  `hours_to_show: 1` en `refresh_interval: 60`): het laatste **uur**, elke minuut ververst, met
-  de temperatuur, de doeltemperatuur en de periodes waarin de kraan stookte. Eerst was dat een
-  kleine eigen grafiek in de kleur van de kamer, met een gat als de kraan uit stond of op 5 °C
-  of lager, en zonder de korte uitschieters naar 7 en 6,5 °C bij het aanzetten; de gebruiker
-  koos voor HA's eigen grafiek. Die heeft HA's eigen kleuren (een uitzondering op C27) en toont
-  4,5 °C en de uitschieters gewoon. Op de lijn van de doeltemperatuur van de Honeywell staat een **teken per
-  wijziging**: een dichte stip als een automatisering van martha hem zette (*Ketel aan voor de
-  radiatorkranen* of *Schema thermostaat woonkamer*), een open vierkant als iemand het deed, in
-  HA of op de thermostaat (verzoek van de gebruiker, 2026-12-07: welke van de twee maakt niet
-  uit); met de muis erop de waarde, de tijd en wie. Bron: `sensor.heat_setpoint_source`
-  (*Doeltemperatuur gewijzigd door*, in `thermostat_schedule.yaml`), een template-sensor die
-  bij elke nieuwe waarde van de doeltemperatuur `automatisering` of `hand` wordt. De
-  automatiseringen schrijven vlak vóór elke `climate.set_temperature` de waarde en de tijd in
+- **Bovenaan Verwarming staan vierkantjes** (verzoek van de gebruiker, 2026-12-07;
+  `setup_thermostat.squares()`): één met de buitentemperatuur (`heat_outdoor_temperature`) en
+  één per kamer, eerst de woonkamer (de Honeywell) en dan elke radiatorkraan op naam, met de
+  huidige temperatuur en, als die is ingesteld, de doeltemperatuur (*doel 17,0 °C*; niet als de
+  thermostaat uit staat, of een kraan op 5 °C of lager, waar de TRVZB dicht blijft). Drie op een
+  rij, vierkant, in een `vertical-stack`, zodat `titled()` het raster niet voor de knoppen van de
+  pagina aanziet en de terugknop onder de knoppen blijft.
+- **Boven elke thermostaatkaart HA's eigen geschiedenisgrafiek** (`history-graph`, het laatste
+  **uur**, `refresh_interval: 60`: elke minuut ververst; verzoek van de gebruiker, 2026-12-07):
+  temperatuur, doeltemperatuur en de periodes waarin hij stookte, met HA's eigen kleuren (een
+  uitzondering op C27, keuze van de gebruiker). Bij de woonkamer (`room_graph()`) staat eronder
+  ook `sensor.heat_setpoint_source` (*Doel gewijzigd door*): een balk met wie de doeltemperatuur
+  het laatst veranderde, *automatisering* of *hand* (verzoek van de gebruiker, 2026-12-07: in HA
+  of op de thermostaat maakt niet uit). Die sensor (in `thermostat_schedule.yaml`) wordt bij
+  elke nieuwe waarde van de doeltemperatuur `automatisering` of `hand`: de automatiseringen
+  schrijven vlak vóór elke `climate.set_temperature` de waarde en de tijd in
   `input_text.heat_setpoint_auto`; is de nieuwe waarde die en minder dan 2 minuten oud, dan was
   het een automatisering. HA's `context` kan het niet: een automatisering met een tijdtrigger
   heeft geen parent-context, net als een wijziging op de thermostaat zelf. Zolang het schema in
-  de thermostaat nog aan staat, telt een schakelmoment daarvan als *hand*.
-  De grote grafiek is een **eigen kaart** (`host/ha/www/martha-thermostat-graph.js`, net als
-  de stroomkaart, C25; eerst omdat HA's history-graph een climate-entity en een sensor niet
-  combineert en één as heeft, nu voor de tekens en de buitentemperatuur in één grafiek), door
-  `install.sh` in `/config/www/martha/` gezet en door `dashboards.write_resource()`
-  geregistreerd. De kaart haalt de geschiedenis via de websocket
-  (`history/history_during_period`, de Recorder), voegt nieuwe states live toe, tekent **elke
-  minuut** opnieuw (dus schuift hij op, ook zonder nieuwe meting; de laatste waarde loopt door
-  tot nu) en haalt de geschiedenis elke 15 minuten opnieuw op. HomeKit Device krijgt
-  veranderingen als melding van de thermostaat en vraagt daarnaast elke minuut de waarden op;
-  HA schrijft alleen een nieuwe state als er iets veranderde. LTSS bewaart `climate` al
-  (`martha_storage.yaml`).
+  de thermostaat nog aan staat, telt een schakelmoment daarvan als *hand*. HA's grafiek toont
+  4,5 °C van een dichte kraan en de korte uitschieters naar 7 en 6,5 °C bij het aanzetten van
+  een kraan gewoon.
+- **Eerder** (tot 2026-12-07) stond bovenaan één eigen grafiek van de Honeywell
+  (`martha-thermostat-graph.js`): het laatste half uur, met de buitentemperatuur, eerst ook het
+  gas voor verwarming op een tweede as, kort ook de kamers en kleine eigen grafieken per kraan,
+  en tekens op de doeltemperatuur (stip: automatisering, vierkant: hand). De gebruiker koos voor
+  de vierkantjes en HA's eigen grafieken; de kaart is weg (`install.sh` verwijdert het bestand,
+  `dashboards.drop_resource()` de Lovelace-resource). HomeKit Device krijgt veranderingen als
+  melding van de thermostaat en vraagt daarnaast elke minuut de waarden op; HA schrijft alleen
+  een nieuwe state als er iets veranderde. LTSS bewaart `climate` al (`martha_storage.yaml`).
 - **Thermostaatkaarten in de kleur van hun lijn tijdens het stoken** (verzoek van de
   gebruiker, 2026-12-07): stookt een thermostaat (`hvac_action` is `heating`), dan heeft zijn
-  kaart de kleur van zijn temperatuurlijn (de Honeywell amber, elke kraan de kleur van zijn
-  kamer), anders HA's eigen kleuren. HA tekent de stand *verwarmen* en de actie *stoken* in
+  kaart een eigen kleur (de Honeywell amber, elke kraan de kleur van zijn kamer uit C27; eerst
+  de kleur van zijn lijn in de eigen grafiek), anders HA's eigen kleuren. HA tekent de stand *verwarmen* en de actie *stoken* in
   dezelfde CSS-variabele (`--state-climate-heat-color`), dus een thema alleen kan het verschil
   niet maken: per thermostaat staan er twee kaarten, één met een eigen thema
   (`martha-stoken-<kleur>`, `themes/martha_heating.yaml`, door `setup_thermostat.py` geschreven
   uit `COLORS`; `configuration.yaml` laadt de map `themes/`), getoond zolang hij stookt, en één
   zonder, getoond als hij niet stookt (zichtbaarheid op het attribuut `hvac_action`).
-- **De CV aanzetten vanuit HA** (verzoek van de gebruiker, 2026-11-29): onder de grafiek, de
-  knoppen en de terugknop staat HA's eigen **thermostaatkaart** (*Thermostaat*, met de knoppen
+- **De CV aanzetten vanuit HA** (verzoek van de gebruiker, 2026-11-29): onder de vierkantjes, de
+  knoppen, de terugknop, de schakelaar *Slim stoken* en de grafiek van de woonkamer staat HA's
+  eigen **thermostaatkaart** (*Thermostaat*, met de knoppen
   *Uit* en *Verwarmen*; `setup_thermostat.control()`). Zet je de doeltemperatuur boven de
   kamertemperatuur, dan vraagt de thermostaat om warmte en stookt de ketel en pompt hij warm
   water door de radiatoren. Daaronder staat per Zigbee-radiatorkraan een eigen thermostaatkaart
