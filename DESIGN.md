@@ -649,7 +649,15 @@ De koppelcode staat op de sticker en komt niet in de repo (die is publiek, C23).
   huidige temperatuur en, als die is ingesteld, de doeltemperatuur (*doel 17,0 °C*; niet als de
   thermostaat uit staat, of een kraan op 5 °C of lager, waar de TRVZB dicht blijft). Drie op een
   rij, vierkant, in een `vertical-stack`, zodat `titled()` het raster niet voor de knoppen van de
-  pagina aanziet en de terugknop onder de knoppen blijft.
+  pagina aanziet en de terugknop onder de knoppen blijft. **Tik je op een kamer, dan scrollt de
+  pagina naar zijn thermostaatkaart** (verzoek van de gebruiker, 2026-12-07). Daarom zijn de
+  vierkantjes een eigen kaart (`host/ha/www/martha-room-square.js`, door `install.sh`
+  geïnstalleerd en door `dashboards.write_resource()` geregistreerd): HA's markdown-kaart heeft
+  geen tikactie, en HA kan niet naar een kaart op dezelfde pagina navigeren. De kaart zoekt bij
+  een tik door de shadow roots de `hui-thermostat-card` van die entity die nu zichtbaar is (er
+  zijn er twee per thermostaat, zie hieronder) en scrollt hem naar het midden van het scherm.
+  Dat hangt af van interne namen van HA's frontend (`hui-thermostat-card`, `_config`); na een
+  update van HA kan het stoppen, en dan doet een tik niets.
 - **Boven elke thermostaatkaart HA's eigen geschiedenisgrafiek** (`history-graph`, het laatste
   **uur**, `refresh_interval: 60`: elke minuut ververst; verzoek van de gebruiker, 2026-12-07):
   temperatuur, doeltemperatuur en de periodes waarin hij stookte, met HA's eigen kleuren (een
