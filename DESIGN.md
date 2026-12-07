@@ -643,7 +643,9 @@ De koppelcode staat op de sticker en komt niet in de repo (die is publiek, C23).
   `climate.tstat_34040c_lyric_t6_thermostat`.
 - **Bovenaan Verwarming staan vierkantjes** (verzoek van de gebruiker, 2026-12-07;
   `setup_thermostat.squares()`): één met de buitentemperatuur (`heat_outdoor_temperature`) en
-  één per kamer, eerst de woonkamer (de Honeywell) en dan elke radiatorkraan op naam, met de
+  één per kamer, eerst de woonkamer (de Honeywell) en dan elke radiatorkraan op naam, zonder
+  onderscheid tussen hoofdletters (zo komt *Gang* direct na *Woonkamer*; verzoek van de
+  gebruiker, 2026-12-07), met de
   huidige temperatuur en, als die is ingesteld, de doeltemperatuur (*doel 17,0 °C*; niet als de
   thermostaat uit staat, of een kraan op 5 °C of lager, waar de TRVZB dicht blijft). Drie op een
   rij, vierkant, in een `vertical-stack`, zodat `titled()` het raster niet voor de knoppen van de
@@ -756,11 +758,24 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   2026-12-05; eerst elke 5 minuten) en bij een herstart van HA. Op Verwarming staat onder de
   kaart *Thermostaat* klein wanneer hij voor het laatst keek (`last_triggered`,
   `setup_thermostat.last_check()`), en onder elke thermostaatkaart (Honeywell en elke kraan)
-  wanneer die voor het laatst iets meldde (`last_reported`; `last_update()`), als *om 15:41
-  (2 min geleden)*, elke minuut bijgewerkt. Dat is in de praktijk de laatste **verandering**:
-  ZHA en HomeKit Device schrijven alleen een nieuwe state als een waarde veranderde, dus een
-  melding of uitlezing met dezelfde waarden verschuift `last_reported` niet (gezien
-  2026-12-07: een kraan die uit stond, 70 minuten). Ervoor staat bij een thermostaat met een
+  wanneer die voor het laatst is bijgewerkt (`last_update()`), als *om 15:41 (2 min
+  geleden)*, elke minuut opnieuw getoond. Bij de Honeywell is dat *Laatste verandering*
+  (`last_reported`): ZHA en HomeKit Device schrijven alleen een nieuwe state als een waarde
+  veranderde, dus een melding of uitlezing met dezelfde waarden verschuift `last_reported` niet
+  (gezien 2026-12-07: een kraan die uit stond, 70 minuten). HomeKit Device leest de Honeywell
+  zelf elke minuut uit, ook als hij uit staat. Bij een kraan is het *Uitgelezen om …*:
+  **`poll_valves.py` leest elke minuut de temperatuur van elke kraan uit** (verzoek van de
+  gebruiker, 2026-12-07: alles elke minuut ophalen, ook als een thermostaat uit staat; een
+  kraan meldt zelf alleen als zijn temperatuur genoeg veranderde). HA heeft geen actie om in
+  een automatisering een Zigbee-attribuut te lezen (`homeassistant.update_entity` doet bij een
+  ZHA-climate niets), dus is het een script op martha (`martha-valves.timer`, elke minuut,
+  `martha-valves.service`, als root met het admin-token) dat via HA's websocket
+  `zha/devices/clusters/attributes/value` het attribuut `local_temperature` van het cluster
+  Thermostat (0x0201) leest; ZHA neemt een nieuwe waarde dan meteen over. Vier kranen duren
+  samen ~4 seconden. Wanneer elke kraan is uitgelezen staat in de attributen van
+  `sensor.radiator_valves_polled` (via de REST-API gezet, dus na een herstart van HA weg tot de
+  volgende minuut). Het kost wat extra batterij van de kranen: een Zigbee-vraag per minuut. Het
+  script logt alleen fouten (een kraan die niet bereikbaar is). Ervoor staat bij een thermostaat met een
   batterij het **batterijniveau** (*Batterij 84% · Laatste melding …*; verzoek van de
   gebruiker, 2026-12-07; `setup_thermostat.batteries()`: de sensor met device class
   `battery` van hetzelfde apparaat). De kranen hebben er een via ZHA; de Honeywell meldt via
