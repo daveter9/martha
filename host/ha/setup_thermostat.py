@@ -39,6 +39,9 @@ DOMAIN = "homekit_controller"
 TEMPLATES = "/usr/local/lib/martha/thermostat"   # host/ha/packages/radiators.yaml
 PACKAGE = "packages/radiators.yaml"
 SCHEDULE = "packages/thermostat_schedule.yaml"   # host/ha/packages/thermostat_schedule.yaml
+# Themes for the thermostat cards while heating, one per colour (configuration.yaml loads the
+# folder themes/; written by write_package()).
+THEMES = "themes/martha_heating.yaml"
 NAMES = ("tstat", "lyric", "honeywell", "t6")   # how the thermostat announces itself (Tstat-XXXXXX)
 
 
@@ -98,11 +101,26 @@ def write_package(entity):
     and back afterwards. With it the Honeywell's schedule, in HA instead of in the thermostat
     (user's request, 2026-12-06), so the automation knows a change of the schedule from one by
     hand. True when a package changed."""
-    files = {}
+    files = {THEMES: themes()}
     for path in (PACKAGE, SCHEDULE):
         with open(os.path.join(TEMPLATES, os.path.basename(path))) as f:
             files[path] = f.read().replace("__THERMOSTAT__", entity)
     return m.put_files(files, "radiators: boiler on for the radiator valves, thermostat schedule")
+
+
+def theme(color):
+    """The name of the theme that gives a thermostat card 'color' while heating."""
+    return "martha-stoken-" + color.lstrip("#")
+
+
+def themes():
+    """A theme per line colour of the thermostat graph (the living room, every room): HA's
+    thermostat card draws heat and heating in --state-climate-heat-color, so a card with the
+    theme shows that colour (user's request, 2026-12-07)."""
+    lines = ["# Written by setup_thermostat.py (martha); the colours are COLORS in dashboards.py."]
+    for color in (dashboards.COLORS["room_temp"], *dashboards.COLORS["rooms"]):
+        lines += [f"{theme(color)}:", f'  state-climate-heat-color: "{color}"']
+    return "\n".join(lines) + "\n"
 
 
 def climate_entity(ws, wait=60):
@@ -129,34 +147,42 @@ def radiators(ws):
     return sorted(found, key=lambda f: f[1])
 
 
-def extra(entity, gas=None, outdoor=None, valves=()):
-    """Cards on the overview of Verwarming: the room temperature, the setpoint, the outdoor
-    temperature and the temperature of every room with a radiator valve (left axis) and gas for heating now (right axis), over the last half hour
-    (user's request, 2026-11-11: shorter and taller, to see more), in our own card
+def extra(entity, outdoor=None, valves=()):
+    """Cards on the overview of Verwarming: the room temperature, the setpoint and the outdoor
+    temperature, over the last half hour (user's request, 2026-11-11: shorter and taller, to
+    see more; gas for heating on a second axis until 2026-12-07, user's request), in our own card
     host/ha/www/martha-thermostat-graph.js; then the thermostat card (control()), and under it
     a thermostat card per radiator valve in 'valves' (user's request, 2026-12-05: the SONOFF
-    in the hall, its own card)."""
+    in the hall, its own card), each with a small graph above it (valve_graph())."""
+    # A colour per valve, in the order of their names (C27); a valve past the last colour gets
+    # HA's and the graph's own colours.
+    colors = (dashboards.COLORS["rooms"] + [None] * len(valves))[:len(valves)]
+    valve_cards = [c for (e, n), color in zip(valves, colors)
+                   for c in (valve_graph(e, color), *control(e, n, color), last_update(e))]
     if not entity:
-        return [control(e, n) for e, n in valves]
+        return valve_cards
     card = {"type": "custom:martha-thermostat-graph", "climate": entity, "hours": 0.5}
-    if gas:
-        card["gas"] = gas
     if outdoor:
         card["outdoor"] = outdoor
     # Who changed the setpoint, a marker per change (user's request, 2026-12-07;
     # packages/thermostat_schedule.yaml).
     card["source"] = SOURCE
-    # The temperature of every room with a radiator valve (user's request, 2026-12-07), named
-    # without "Thermostaat ", each its own colour (C27); more valves than colours: no line.
-    names = [re.sub(r"^Thermostaat\s+", "", n) for _, n in valves]
-    if valves:
-        card["rooms"] = [{"entity": e, "name": name[:1].upper() + name[1:], "color": c}
-                         for (e, _), name, c in zip(valves, names, dashboards.COLORS["rooms"])]
     # The switch right under the back button (user's request, 2026-12-06): titled() puts that
     # after the graph and the buttons of overview().
-    return [card, *boost_switch(), control(entity), last_update(entity), last_check(),
-            boost_notice(), schedule(),
-            *(c for e, n in valves for c in (control(e, n), last_update(e)))]
+    return [card, *boost_switch(), *control(entity, color=dashboards.COLORS["room_temp"]),
+            last_update(entity), last_check(), boost_notice(), schedule(), *valve_cards]
+
+
+def valve_graph(entity, color=None):
+    """Above the card of a radiator valve: its temperature and, dashed, its setpoint over the
+    last hour, redrawn every minute, in its own colour (user's request, 2026-12-07; first its
+    lines were in the graph of the Honeywell). A setpoint of 5 °C or less is off: the TRVZB
+    stays closed at its lowest."""
+    card = {"type": "custom:martha-thermostat-graph", "climate": entity, "hours": 1,
+            "plot": 150, "closed": 5}
+    if color:
+        card["color"] = color
+    return card
 
 
 AUTOMATION = "automation.ketel_aan_voor_de_radiatorkranen"   # packages/radiators.yaml
@@ -256,15 +282,27 @@ def schedule():
                          "input_number.heat_schedule_night_temperature"]}
 
 
-def control(entity, name="Thermostaat"):
+def control(entity, name="Thermostaat", color=None):
     """HA's thermostat card to switch the boiler on from HA (user's request, 2026-11-29): the
     thermostat calls for heat, and the boiler fires and pumps hot water through the radiators,
     as long as the setpoint is above the room temperature. Over HomeKit the thermostat only
     offers its mode (off, heat) and the setpoint (5-35 °C); there is no way to run the pump
     without the burner or to set the flow temperature. In overview() it comes after the first
-    graph and the buttons, so titled() puts it under the back button."""
-    return {"type": "thermostat", "entity": entity, "name": name,
+    graph and the buttons, so titled() puts it under the back button.
+
+    With 'color' two cards, one shown at a time: while it is heating (hvac_action) in the colour
+    of its line in the graph (user's request, 2026-12-07; theme()), otherwise in HA's own
+    colours. A theme cannot follow hvac_action itself: HA draws the mode heat and the action
+    heating in the same colour."""
+    card = {"type": "thermostat", "entity": entity, "name": name,
             "features": [{"type": "climate-hvac-modes", "hvac_modes": ["off", "heat"]}]}
+    if not color:
+        return [card]
+
+    def when(test):
+        return [{"condition": "state", "entity": entity, "attribute": "hvac_action", **test}]
+    return [{**card, "theme": theme(color), "visibility": when({"state": "heating"})},
+            {**card, "visibility": when({"state_not": "heating"})}]
 
 
 def pause(ws, service):
