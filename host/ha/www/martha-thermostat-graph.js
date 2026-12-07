@@ -11,7 +11,8 @@
 //   source: sensor.w        (optional: who changed the setpoint, 'automatisering' or 'hand',
 //                           with the attribute temperature; a marker per change on the line)
 //   rooms:                  (optional; user's request, 2026-12-07: all rooms in the graph)
-//     - entity: climate.v   (a radiator valve: its current_temperature)
+//     - entity: climate.v   (a radiator valve: its current_temperature, and its temperature
+//                           dashed in the same colour; user's request, 2026-12-07)
 //       name: Gang
 //       color: "#1de9b6"
 //
@@ -98,6 +99,12 @@ class MarthaThermostatGraph extends HTMLElement {
     if (a.current_temperature != null && isFinite(v)) {
       (this._series.rooms[entity] = this._series.rooms[entity] || []).push([t, v]);
     }
+    // The setpoint; null while the valve is off (no setpoint, or the TRVZB's lowest, 5 °C or
+    // less, where it stays closed), a gap in its line.
+    const set = Number(a.temperature);
+    const sets = (this._series.roomSets[entity] = this._series.roomSets[entity] || []);
+    const value = a.temperature != null && isFinite(set) && set > 5 ? set : null;
+    if (!sets.length || sets[sets.length - 1][1] !== value) sets.push([t, value]);
   }
 
   _addClimate(t, a) {
@@ -122,7 +129,7 @@ class MarthaThermostatGraph extends HTMLElement {
         entity_ids: [climate, gas, outdoor, source, ...rooms.map((r) => r.entity)].filter(Boolean),
         minimal_response: false, no_attributes: false, significant_changes_only: false,
       });
-      this._series = { temp: [], set: [], gas: [], out: [], rooms: {}, changes: [] };
+      this._series = { temp: [], set: [], gas: [], out: [], rooms: {}, roomSets: {}, changes: [] };
       this._seen = {};
       for (const st of res[climate] || []) {
         if (st.a) this._lastAttrs = st.a;
@@ -151,7 +158,7 @@ class MarthaThermostatGraph extends HTMLElement {
     } catch (e) {
       this._error = e.message || String(e);
       this._fetched = Date.now();   // try again at the next refetch, not on every state
-      this._series = this._series || { temp: [], set: [], gas: [], out: [], rooms: {}, changes: [] };
+      this._series = this._series || { temp: [], set: [], gas: [], out: [], rooms: {}, roomSets: {}, changes: [] };
     }
     this._loading = false;
     this._render();
@@ -179,7 +186,12 @@ class MarthaThermostatGraph extends HTMLElement {
     const temp = clip(this._series.temp), set = clip(this._series.set);
     const gas = this._config.gas ? clip(this._series.gas) : [];
     const out = this._config.outdoor ? clip(this._series.out) : [];
-    const rooms = (this._config.rooms || []).map((r) => ({ ...r, pts: clip(this._series.rooms[r.entity] || []) }));
+    // A setpoint that lasted less than 30 seconds is left out: switching a valve on, ZHA reports
+    // 7 and 6.5 °C for a moment before the real one (seen 2026-12-07).
+    const settled = (pts) => pts.filter(([t], i) => i === pts.length - 1 || pts[i + 1][0] - t >= 30e3);
+    const rooms = (this._config.rooms || []).map((r) => ({
+      ...r, pts: clip(this._series.rooms[r.entity] || []),
+      sets: clip(settled(this._series.roomSets[r.entity] || [])) }));
 
     // The legend has two entries a row; the plot keeps its height under it.
     const changes = this._series.changes.filter(([t]) => t > t0 && t <= now);
@@ -187,7 +199,8 @@ class MarthaThermostatGraph extends HTMLElement {
       + (this._config.source ? 2 : 0);
     const T = Math.ceil(entries / 2) * ROW + 8, H = T + PLOT + B;
 
-    const temps = temp.concat(set, out, ...rooms.map((r) => r.pts)).map((p) => p[1]);
+    const temps = temp.concat(set, out, ...rooms.map((r) => r.pts), ...rooms.map((r) => r.sets))
+      .map((p) => p[1]).filter((v) => v != null);
     const ty = temps.length ? nice(Math.min(...temps) - 0.5, Math.max(...temps) + 0.5, 12)
                             : { lo: 15, hi: 22, step: 1 };
     const gy = nice(0, Math.max(0.1, ...gas.map((p) => p[1])), 5);
@@ -198,6 +211,17 @@ class MarthaThermostatGraph extends HTMLElement {
       ? pts.map(([t, v], i) => (i ? `H${x(t).toFixed(1)}V${y(v).toFixed(1)}` : `M${x(t).toFixed(1)},${y(v).toFixed(1)}`)).join("")
         + `H${x(now).toFixed(1)}`
       : "";
+    // The same, with a gap where the value is null (a valve that is off).
+    const gaps = (pts, y) => {
+      let d = "", on = false;
+      for (const [t, v] of pts) {
+        const X = x(t).toFixed(1);
+        if (v == null) { if (on) d += `H${X}`; on = false; continue; }
+        d += on ? `H${X}V${y(v).toFixed(1)}` : `M${X},${y(v).toFixed(1)}`;
+        on = true;
+      }
+      return on ? d + `H${x(now).toFixed(1)}` : d;
+    };
 
     let grid = "";
     for (let v = ty.lo; v <= ty.hi + 1e-9; v += ty.step) {
@@ -229,12 +253,14 @@ class MarthaThermostatGraph extends HTMLElement {
       ["Doeltemperatuur", last(set), "°C", 1, COLORS.set, "4 3"],
       ...(this._config.outdoor ? [["Buiten", last(out), "°C", 1, COLORS.out, ""]] : []),
       ...(this._config.gas ? [["Gas verwarming", last(gas), "m³/h", 2, COLORS.gas, ""]] : []),
-      ...rooms.map((r) => [r.name, last(r.pts), "°C", 1, r.color, ""]),
+      ...rooms.map((r) => [r.name, last(r.pts), "°C", 1, r.color, "",
+                           r.sets.length ? `doel ${last(r.sets) == null ? "uit" : fmt(last(r.sets), 1) + " °C"}` : ""]),
     ];
-    const legend = lines.map(([name, v, unit, d, color, dash], i) =>
+    const legend = lines.map(([name, v, unit, d, color, dash, more = ""], i) =>
       // Two entries a row.
       `<g transform="translate(${(i % 2) * 300 + 8},${14 + Math.floor(i / 2) * ROW})"><line x1="0" x2="18" y1="0" y2="0" stroke="${color}" stroke-width="2.5" stroke-dasharray="${dash}"/>`
-      + `<text x="24" y="4">${name} <tspan font-weight="600">${v == null ? "–" : fmt(v, d)} ${unit}</tspan></text></g>`).join("");
+      + `<text x="24" y="4">${name} <tspan font-weight="600">${v == null ? "–" : fmt(v, d)} ${unit}</tspan>`
+      + `${more ? ` · ${more}` : ""}</text></g>`).join("");
     // The markers of a change of the setpoint (user's request, 2026-12-07): a filled circle when
     // an automation did it, an open square when someone did (in HA or on the thermostat).
     const marker = (cx, cy, kind) => kind === "automatisering"
@@ -269,7 +295,8 @@ class MarthaThermostatGraph extends HTMLElement {
         ${gasArea}
         <path d="${steps(set, yT)}" fill="none" stroke="${COLORS.set}" stroke-width="2" stroke-dasharray="4 3"/>
         ${out.length ? `<path d="${steps(out, yT)}" fill="none" stroke="${COLORS.out}" stroke-width="2"/>` : ""}
-        ${rooms.map((r) => (r.pts.length ? `<path d="${steps(r.pts, yT)}" fill="none" stroke="${r.color}" stroke-width="1.5"/>` : "")).join("")}
+        ${rooms.map((r) => (r.pts.length ? `<path d="${steps(r.pts, yT)}" fill="none" stroke="${r.color}" stroke-width="1.5"/>` : "")
+          + `<path d="${gaps(r.sets, yT)}" fill="none" stroke="${r.color}" stroke-width="1.5" stroke-dasharray="4 3"/>`).join("")}
         <path d="${steps(temp, yT)}" fill="none" stroke="${COLORS.temp}" stroke-width="2.5"/>
         ${marks}
         <text x="${L - 6}" y="${H - B + 16}" text-anchor="end" fill="${COLORS.temp}">°C</text>
