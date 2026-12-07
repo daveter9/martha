@@ -1,0 +1,9 @@
+[Unit]
+Description=Martha: read the radiator valves every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

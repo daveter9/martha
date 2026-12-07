@@ -1,0 +1,9 @@
+[Unit]
+Description=Martha: read the temperature of every radiator valve over Zigbee (poll_valves.py)
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/martha/poll_valves.py
+Nice=10

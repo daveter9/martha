@@ -396,6 +396,12 @@ install -d -m 0755 /usr/local/lib/martha/heat
 install -m 0644 "$ROOT/host/ha/packages/heat.yaml" /usr/local/lib/martha/heat/
 # The Honeywell thermostat through HomeKit and its graph on Verwarming; run by hand with --code.
 install -m 0755 "$ROOT/host/ha/setup_thermostat.py" /usr/local/lib/martha/setup_thermostat.py
+# Every minute the temperature of every radiator valve, read over Zigbee (a valve only reports a
+# change); setup_thermostat shows when each was read last.
+install -m 0755 "$ROOT/host/ha/poll_valves.py" /usr/local/lib/martha/poll_valves.py
+install -m 0644 "$ROOT/host/martha-valves.service" "$ROOT/host/martha-valves.timer" /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now martha-valves.timer
 # The boiler on for the radiator valves; setup_thermostat.py fills in the thermostat.
 install -d -m 0755 /usr/local/lib/martha/thermostat
 install -m 0644 "$ROOT/host/ha/packages/radiators.yaml" /usr/local/lib/martha/thermostat/
