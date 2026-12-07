@@ -147,7 +147,22 @@ def radiators(ws):
     return sorted(found, key=lambda f: f[1])
 
 
-def extra(entity, outdoor=None, valves=()):
+def batteries(ws):
+    """The battery sensor of every thermostat that has one, as {climate entity: battery
+    entity}: the radiator valves (ZHA, device class battery, %). The Honeywell has none over
+    HomeKit."""
+    entities = [e for e in ws.call("config/entity_registry/list") if not e.get("disabled_by")]
+    # The registry list has no device class; the state has it.
+    batteries = {s["entity_id"] for s in ws.call("get_states")
+                 if s["entity_id"].startswith("sensor.")
+                 and s["attributes"].get("device_class") == "battery"}
+    battery = {e["device_id"]: e["entity_id"] for e in entities
+               if e["entity_id"] in batteries and e.get("device_id")}
+    return {e["entity_id"]: battery[e["device_id"]] for e in entities
+            if e["entity_id"].startswith("climate.") and e.get("device_id") in battery}
+
+
+def extra(entity, outdoor=None, valves=(), batteries=None):
     """Cards on the overview of Verwarming (user's request, 2026-12-07): squares with the
     outdoor temperature and, per room, its temperature and setpoint (squares()); then the switch,
     HA's history graph of the living room (room_graph()) above the thermostat card (control()),
@@ -158,7 +173,8 @@ def extra(entity, outdoor=None, valves=()):
     # HA's own colours.
     colors = (dashboards.COLORS["rooms"] + [None] * len(valves))[:len(valves)]
     valve_cards = [c for (e, n), color in zip(valves, colors)
-                   for c in (valve_graph(e), *control(e, n, color), last_update(e))]
+                   for c in (valve_graph(e), *control(e, n, color),
+                             last_update(e, (batteries or {}).get(e)))]
     top = squares(entity, outdoor, valves)
     if not entity:
         return [top, *valve_cards]
@@ -250,12 +266,17 @@ def ago(time):
             "{% endif %}")
 
 
-def last_update(entity):
-    """Under a thermostat card: when the thermostat or valve last reported to HA (user's
-    request, 2026-12-05), also when nothing changed (last_reported)."""
+def last_update(entity, battery=None):
+    """Under a thermostat card: its battery level, when it has a battery sensor (user's
+    request, 2026-12-07), and when the thermostat or valve last reported to HA (user's request,
+    2026-12-05; last_reported)."""
+    level = ""
+    if battery:
+        level = ("{% set b = states('" + battery + "') %}"
+                 "Batterij {{ b | int ~ '%' if b | is_number else '–' }} · ")
     return {"type": "markdown", "text_only": True,
-            "content": "<small>Laatste melding " + ago(f"states['{entity}'].last_reported") +
-                       "</small>"}
+            "content": "<small>" + level + "Laatste melding "
+                       + ago(f"states['{entity}'].last_reported") + "</small>"}
 
 
 def last_check():
