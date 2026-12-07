@@ -1,8 +1,7 @@
 // A thermostat over the last hours in one graph: room temperature, setpoint and the outdoor
 // temperature on the left axis (°C), gas for heating on the right axis (m³/h). HA's
 // history-graph cannot combine a climate entity and a sensor, nor show a second y-axis
-// (DESIGN.md, C25). Also small, above the card of every radiator valve: only its temperature and
-// setpoint (user's request, 2026-12-07).
+// (DESIGN.md, C25).
 //
 //   type: custom:martha-thermostat-graph
 //   climate: climate.x      (current_temperature and temperature attributes)
@@ -12,10 +11,6 @@
 //                           with the attribute temperature; a marker per change on the line)
 //   hours: 1                (range shown; default 24)
 //   plot: 650               (height of the plot in viewBox units, 640 wide; default 650)
-//   color: "#1de9b6"        (optional: one colour for the temperature and, dashed, the setpoint;
-//                           default amber and deep purple)
-//   closed: 5               (optional: a setpoint at or below this is off, a gap in its line;
-//                           the TRVZB stays closed at its lowest)
 //
 // History comes from HA's websocket (history/history_during_period, the recorder). New
 // states are added as they arrive; the graph is redrawn every minute, so it moves on with
@@ -96,9 +91,9 @@ class MarthaThermostatGraph extends HTMLElement {
   _addClimate(t, a) {
     const temp = Number(a.current_temperature);
     if (a.current_temperature != null && isFinite(temp)) this._series.temp.push([t, temp]);
-    // The setpoint; null while off (no setpoint, or at or below 'closed'): a gap in its line.
-    const set = Number(a.temperature), closed = this._config.closed;
-    const value = a.temperature != null && isFinite(set) && !(closed != null && set <= closed) ? set : null;
+    // The setpoint; null while off (no setpoint): a gap in its line.
+    const set = Number(a.temperature);
+    const value = a.temperature != null && isFinite(set) ? set : null;
     const sets = this._series.set;
     if (!sets.length || sets[sets.length - 1][1] !== value) sets.push([t, value]);
   }
@@ -168,14 +163,11 @@ class MarthaThermostatGraph extends HTMLElement {
       const inside = pts.filter(([t]) => t > t0 && t <= now);
       return (before ? [[t0, before[1]]] : []).concat(inside);
     };
-    // A setpoint that lasted less than 30 seconds is left out: switching a valve on, ZHA reports
-    // 7 and 6.5 °C for a moment before the real one (seen 2026-12-07).
-    const settled = (pts) => pts.filter(([t], i) => i === pts.length - 1 || pts[i + 1][0] - t >= 30e3);
-    const temp = clip(this._series.temp), set = clip(settled(this._series.set));
+    const temp = clip(this._series.temp), set = clip(this._series.set);
     const gas = cfg.gas ? clip(this._series.gas) : [];
     const out = cfg.outdoor ? clip(this._series.out) : [];
     const changes = this._series.changes.filter(([t]) => t > t0 && t <= now);
-    const color = { temp: cfg.color || COLORS.temp, set: cfg.color || COLORS.set };
+    const color = { temp: COLORS.temp, set: COLORS.set };
 
     // The legend has two entries a row; the plot keeps its height under it.
     const entries = 2 + (cfg.outdoor ? 1 : 0) + (cfg.gas ? 1 : 0) + (cfg.source ? 2 : 0);
@@ -183,7 +175,7 @@ class MarthaThermostatGraph extends HTMLElement {
 
     const temps = temp.concat(set, out).map((p) => p[1]).filter((v) => v != null);
     const ty = temps.length
-      ? nice(Math.min(...temps) - 0.5, Math.max(...temps) + 0.5, cfg.plot > 300 ? 12 : 4)
+      ? nice(Math.min(...temps) - 0.5, Math.max(...temps) + 0.5, 12)
       : { lo: 15, hi: 22, step: 1 };
     const gy = nice(0, Math.max(0.1, ...gas.map((p) => p[1])), 5);
     const x = (t) => L + ((t - t0) / (now - t0)) * (W - L - R);

@@ -153,12 +153,12 @@ def extra(entity, outdoor=None, valves=()):
     see more; gas for heating on a second axis until 2026-12-07, user's request), in our own card
     host/ha/www/martha-thermostat-graph.js; then the thermostat card (control()), and under it
     a thermostat card per radiator valve in 'valves' (user's request, 2026-12-05: the SONOFF
-    in the hall, its own card), each with a small graph above it (valve_graph())."""
+    in the hall, its own card), each with HA's history graph above it (valve_graph())."""
     # A colour per valve, in the order of their names (C27); a valve past the last colour gets
     # HA's and the graph's own colours.
     colors = (dashboards.COLORS["rooms"] + [None] * len(valves))[:len(valves)]
     valve_cards = [c for (e, n), color in zip(valves, colors)
-                   for c in (valve_graph(e, color), *control(e, n, color), last_update(e))]
+                   for c in (valve_graph(e), *control(e, n, color), last_update(e))]
     if not entity:
         return valve_cards
     card = {"type": "custom:martha-thermostat-graph", "climate": entity, "hours": 0.5}
@@ -173,16 +173,13 @@ def extra(entity, outdoor=None, valves=()):
             last_update(entity), last_check(), boost_notice(), schedule(), *valve_cards]
 
 
-def valve_graph(entity, color=None):
-    """Above the card of a radiator valve: its temperature and, dashed, its setpoint over the
-    last hour, redrawn every minute, in its own colour (user's request, 2026-12-07; first its
-    lines were in the graph of the Honeywell). A setpoint of 5 °C or less is off: the TRVZB
-    stays closed at its lowest."""
-    card = {"type": "custom:martha-thermostat-graph", "climate": entity, "hours": 1,
-            "plot": 150, "closed": 5}
-    if color:
-        card["color"] = color
-    return card
+def valve_graph(entity):
+    """Above the card of a radiator valve: HA's own history graph of the last hour, refreshed
+    every minute: its temperature, its setpoint and when it was heating (user's request,
+    2026-12-07; first its lines were in the graph of the Honeywell, then in our own small graph,
+    which the user swapped for HA's)."""
+    return {"type": "history-graph", "entities": [{"entity": entity}], "hours_to_show": 1,
+            "refresh_interval": 60}
 
 
 AUTOMATION = "automation.ketel_aan_voor_de_radiatorkranen"   # packages/radiators.yaml
