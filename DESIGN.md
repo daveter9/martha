@@ -646,7 +646,20 @@ De koppelcode staat op de sticker en komt niet in de repo (die is publiek, C23).
   daarbij de **temperatuur van elke kamer met een radiatorkraan** (verzoek van de gebruiker,
   2026-12-07; `current_temperature` van elke `climate`-entity van ZHA, met de naam van de kraan
   zonder *Thermostaat*, dunner dan de andere lijnen; de huidige temperatuur van de Honeywell
-  heet dan *Woonkamer*; de legenda groeit mee, de grafiek houdt zijn hoogte),
+  heet dan *Woonkamer*; de legenda groeit mee, de grafiek houdt zijn hoogte), en op de lijn
+  van de doeltemperatuur een **teken per wijziging**: een dichte stip als een automatisering
+  van martha hem zette (*Ketel aan voor de radiatorkranen* of *Schema thermostaat woonkamer*),
+  een open vierkant als iemand het deed, in HA of op de thermostaat (verzoek van de gebruiker,
+  2026-12-07: welke van de twee maakt niet uit); met de muis erop de waarde, de tijd en wie.
+  Bron: `sensor.heat_setpoint_source` (*Doeltemperatuur gewijzigd door*, in
+  `thermostat_schedule.yaml`), een template-sensor die bij elke nieuwe waarde van de
+  doeltemperatuur `automatisering` of `hand` wordt. De automatiseringen schrijven vlak vóór
+  elke `climate.set_temperature` de waarde en de tijd in `input_text.heat_setpoint_auto`;
+  is de nieuwe waarde die en minder dan 2 minuten oud, dan was het een automatisering. HA's
+  `context` kan het niet: een automatisering met een tijdtrigger heeft geen parent-context, net
+  als een wijziging op de thermostaat zelf. Zolang het schema in de thermostaat nog aan staat,
+  telt een schakelmoment daarvan als *hand*. Sinds 2026-12-07 is de grafiek zelf hoger (500 in
+  plaats van 330 eenheden; verzoek van de gebruiker),
   op een **tweede y-as rechts** het gas voor verwarming nu (`heat_home_space_now`, m³/h,
   gemiddelde van het laatste kwartier). HA's history-graph kan een climate-entity en een sensor
   niet combineren en heeft één as, dus is dit een **eigen kaart**
