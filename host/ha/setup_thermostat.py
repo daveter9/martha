@@ -174,7 +174,7 @@ def extra(entity, outdoor=None, valves=(), batteries=None):
     colors = (dashboards.COLORS["rooms"] + [None] * len(valves))[:len(valves)]
     valve_cards = [c for (e, n), color in zip(valves, colors)
                    for c in (valve_graph(e), *control(e, n, color),
-                             last_update(e, (batteries or {}).get(e)))]
+                             last_update(e, (batteries or {}).get(e), polled=True))]
     top = squares(entity, outdoor, valves)
     if not entity:
         return [top, *valve_cards]
@@ -215,7 +215,10 @@ def squares(entity, outdoor, valves):
             "{% if v | is_number %}" + num("v | float") + " °C{% else %}–{% endif %}")})
     if entity:
         cards.append(room(entity, "Woonkamer"))
-    cards += [room(e, room_name(n), closed=5) for e, n in valves]
+    # The rooms by name regardless of capitals, so Gang comes right after Woonkamer (user's
+    # request, 2026-12-07); radiators() sorts "Thermostaat gang" after the capitals.
+    cards += [room(e, name, closed=5)
+              for e, name in sorted(((e, room_name(n)) for e, n in valves), key=lambda r: r[1].lower())]
     return {"type": "vertical-stack",
             "cards": [{"type": "grid", "columns": 3, "square": True, "cards": cards}]}
 
@@ -241,6 +244,7 @@ def valve_graph(entity):
 
 AUTOMATION = "automation.ketel_aan_voor_de_radiatorkranen"   # packages/radiators.yaml
 SWITCH = "input_boolean.heat_radiator_boost"                  # packages/radiators.yaml
+POLLED = "sensor.radiator_valves_polled"                      # host/ha/poll_valves.py
 SOURCE = "sensor.heat_setpoint_source"                       # packages/thermostat_schedule.yaml
 SCHEDULE_AUTOMATION = "automation.schema_thermostaat_woonkamer"  # packages/thermostat_schedule.yaml
 # Helpers with their value when they are new (HA starts an input_boolean off, an input_number at
@@ -266,17 +270,21 @@ def ago(time):
             "{% endif %}")
 
 
-def last_update(entity, battery=None):
+def last_update(entity, battery=None, polled=False):
     """Under a thermostat card: its battery level, when it has a battery sensor (user's
-    request, 2026-12-07), and when the thermostat or valve last reported to HA (user's request,
-    2026-12-05; last_reported)."""
+    request, 2026-12-07), and when it was last brought up to date (user's request,
+    2026-12-05): for a radiator valve when poll_valves.py last read it (every minute, user's
+    request, 2026-12-07; sensor.radiator_valves_polled), else when a value last changed
+    (last_reported: HA only writes a state when something changed)."""
     level = ""
     if battery:
         level = ("{% set b = states('" + battery + "') %}"
                  "Batterij {{ b | int ~ '%' if b | is_number else '–' }} · ")
-    return {"type": "markdown", "text_only": True,
-            "content": "<small>" + level + "Laatste melding "
-                       + ago(f"states['{entity}'].last_reported") + "</small>"}
+    if polled:
+        when = "Uitgelezen " + ago(f"as_datetime(state_attr('{POLLED}', '{entity}'))")
+    else:
+        when = "Laatste verandering " + ago(f"states['{entity}'].last_reported")
+    return {"type": "markdown", "text_only": True, "content": "<small>" + level + when + "</small>"}
 
 
 def last_check():
