@@ -718,9 +718,11 @@ De koppelcode staat op de sticker en komt niet in de repo (die is publiek, C23).
   max. 3 bar en 85 °C in de CV, 10 bar in het tapwater, 95 W elektrisch, NOx-klasse 6. De
   **installatie- en onderhoudshandleiding** (ecoTEC plus VHR../VHR S.., Vaillant-documentnummer
   0020282267, versie 08) staat op martha in `/var/lib/martha/docs/` (verzoek van de gebruiker,
-  2026-12-10), niet in de repo: die is openbaar, en de handleiding is van Vaillant. Bron:
-  `https://www.vaillant.nl/api/download/product/nl/_ecotec-plus_1410230.pdf`. Het is een lokale
-  kopie: niet in de back-ups, en niet door `install.sh` gezet. Op het display
+  2026-12-10), net als de **gebruiksaanwijzing** (ecoTEC plus, 0020297516, versie 03); niet in
+  de repo: die is openbaar, en de handleidingen zijn van Vaillant. Bronnen:
+  `https://www.vaillant.nl/api/download/product/nl/_ecotec-plus_1410230.pdf` en
+  `https://www.vaillant.nl/api/download/product/nl/_ecotec-plus_1387010.pdf`. Het zijn lokale
+  kopieën: niet in de back-ups, en niet door `install.sh` gezet. Op het display
   stonden op 2026-12-10 de CV-aanvoertemperatuur 69 °C, warm water 60 °C en een druk van
   1,5 bar (foto van de gebruiker). Vaillant praat eBUS, niet OpenTherm: een eBUS-adapter met ebusd (een extra container, dus tegen C6). Het schema
   (dag- en nachttemperatuur) staat sinds 2026-12-06 in HA, niet meer in de thermostaat; zie
