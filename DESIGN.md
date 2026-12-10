@@ -724,7 +724,11 @@ De koppelcode staat op de sticker en komt niet in de repo (die is publiek, C23).
   `https://www.vaillant.nl/api/download/product/nl/_ecotec-plus_1387010.pdf`. Het zijn lokale
   kopieën: niet in de back-ups, en niet door `install.sh` gezet. Op het display
   stonden op 2026-12-10 de CV-aanvoertemperatuur 69 °C, warm water 60 °C en een druk van
-  1,5 bar (foto van de gebruiker). Vaillant praat eBUS, niet OpenTherm: een eBUS-adapter met ebusd (een extra container, dus tegen C6). Het schema
+  1,5 bar (foto van de gebruiker). Vaillant praat eBUS; OpenTherm alleen met een
+  openTHERM-module (installatiehandleiding 5.8.6). Volgens die handleiding kan de ketel een
+  aan/uit-thermostaat (5.8.7), een eBUS-regelaar (5.8.2), een thermostaat via de openTHERM-module,
+  een eigen stooklijn (8.3.9) en een optionele communicatie-eenheid (5.8.10) hebben. Een koppeling
+  vanuit HA: een eBUS-adapter met ebusd (een extra container, dus tegen C6). Het schema
   (dag- en nachttemperatuur) staat sinds 2026-12-06 in HA, niet meer in de thermostaat; zie
   *Schema van de thermostaat in HA*.
 
