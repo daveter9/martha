@@ -659,13 +659,16 @@ De koppelcode staat op de sticker en komt niet in de repo (die is publiek, C23).
   Dat hangt af van interne namen van HA's frontend (`hui-thermostat-card`, `_config`); na een
   update van HA kan het stoppen, en dan doet een tik niets.
 - **Onder de vierkantjes een staafdiagram met het gas per 5 minuten** (*Gas per 5 minuten*,
-  het laatste etmaal; verzoek van de gebruiker, 2026-12-10: per kleinste tijd die te laten zien
-  is; `setup_thermostat.gas_graph()`). HA's `statistics-graph` met `period: 5minute` en de
+  alleen het laatste uur; verzoek van de gebruiker, 2026-12-10: per kleinste tijd die te laten
+  zien is; `setup_thermostat.gas_graph()`). HA's `statistics-graph` met `period: 5minute` en de
   verandering van de gasmeter (P1, `gas_meter_reading`): al het gas, verwarming en tapwater
   samen. Kleiner kan niet: de gasmeter meldt elke 5 minuten, en 5 minuten is HA's kortste
   periode voor statistieken (bewaard 10 dagen). Komt een melding een paar seconden te laat, dan
   valt die in de volgende 5 minuten: één staaf 0 en de volgende dubbel zo hoog. In dezelfde
-  `vertical-stack` als de vierkantjes.
+  `vertical-stack` als de vierkantjes. De kaart kent alleen `days_to_show` en begint
+  `24 × days_to_show + 1` uur terug (HA 2026.9), en 0 betekent zijn standaard; daarom
+  `days_to_show: 0.001`: een uur en anderhalve minuut. Verandert die berekening in een update van
+  HA, dan toont hij een ander stuk.
 - **Boven elke thermostaatkaart HA's eigen geschiedenisgrafiek** (`history-graph`, het laatste
   **uur**, `refresh_interval: 60`: elke minuut ververst; verzoek van de gebruiker, 2026-12-07):
   temperatuur, doeltemperatuur en de periodes waarin hij stookte, met HA's eigen kleuren (een
