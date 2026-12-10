@@ -715,7 +715,12 @@ De koppelcode staat op de sticker en komt niet in de repo (die is publiek, C23).
   HR-combiketel uit 2019 (gebruiker, 2026-11-29 en 2026-10-19; typeplaatje, foto 2026-12-10).
   Van het typeplaatje, aardgas (G25.3): vermogen CV 3,5–24,9 kW bij 80/60 °C en 3,9–27,0 kW bij
   50/30 °C, belasting CV 3,7–25,5 kW en warm water 3,7–32,6 kW (Hi), warm water 15,1 l/min,
-  max. 3 bar en 85 °C in de CV, 10 bar in het tapwater, 95 W elektrisch, NOx-klasse 6. Op het display
+  max. 3 bar en 85 °C in de CV, 10 bar in het tapwater, 95 W elektrisch, NOx-klasse 6. De
+  **installatie- en onderhoudshandleiding** (ecoTEC plus VHR../VHR S.., Vaillant-documentnummer
+  0020282267, versie 08) staat op martha in `/var/lib/martha/docs/` (verzoek van de gebruiker,
+  2026-12-10), niet in de repo: die is openbaar, en de handleiding is van Vaillant. Bron:
+  `https://www.vaillant.nl/api/download/product/nl/_ecotec-plus_1410230.pdf`. Het is een lokale
+  kopie: niet in de back-ups, en niet door `install.sh` gezet. Op het display
   stonden op 2026-12-10 de CV-aanvoertemperatuur 69 °C, warm water 60 °C en een druk van
   1,5 bar (foto van de gebruiker). Vaillant praat eBUS, niet OpenTherm: een eBUS-adapter met ebusd (een extra container, dus tegen C6). Het schema
   (dag- en nachttemperatuur) staat sinds 2026-12-06 in HA, niet meer in de thermostaat; zie
