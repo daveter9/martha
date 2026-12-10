@@ -16,7 +16,7 @@ Dit sluit aan op V8 in [zonnepanelen.md](zonnepanelen.md) (TCO van een warmtepom
 | Wat | Antwoord | Gevolg |
 |---|---|---|
 | Koken | Inductie | Koken telt niet mee: het verandert niet met een warmtepomp. |
-| Ketel | Vaillant HR-combiketel uit 2019 | Rendementen 90 % (verwarmen) en 75 % (warm water) blijven staan. |
+| Ketel | Vaillant HR-combiketel uit 2019: een ecoTEC plus (foto, 2026-12-10) | Rendementen 90 % (verwarmen) en 75 % (warm water) blijven staan. |
 | Afgifte | Radiatoren, aanvoer 55 °C | Stooklijn van de warmtepomp: 55 °C bij -10 °C. |
 | Contract | Vast: gas € 1,27/m³, stroom € 0,27/kWh (normaal en dal), all-in | Helpers ingevuld; stroom ook bij Zonnepanelen. **Daarnaast de marktprijs.** |
 | Gasverbruik per jaar | Ongeveer 800 m³ | IJking van het warmteverlies zolang de meting onzeker is. |
