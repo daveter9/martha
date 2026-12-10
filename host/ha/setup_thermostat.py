@@ -222,9 +222,12 @@ def gas_graph(gas):
     """Under the squares: bars with the gas used per 5 minutes, the smallest step there is
     (user's request, 2026-12-10). The P1 gas meter reports every 5 minutes, and 5 minutes is
     HA's shortest period of statistics (kept 10 days). A report a few seconds late falls in the
-    next 5 minutes: then one bar is 0 and the next twice as high."""
+    next 5 minutes: then one bar is 0 and the next twice as high.
+    Only the last hour (user's request, 2026-12-10). The card has days_to_show and no hours,
+    and starts 24 * days_to_show + 1 hours ago (HA 2026.9 frontend); 0 means its default, so
+    a tiny days_to_show: 1 hour and 1.4 minutes."""
     return {"type": "statistics-graph", "title": "Gas per 5 minuten", "chart_type": "bar",
-            "period": "5minute", "stat_types": ["change"], "days_to_show": 1,
+            "period": "5minute", "stat_types": ["change"], "days_to_show": 0.001,
             "hide_legend": True,
             "entities": [{"entity": gas, "name": "Gas", "color": dashboards.COLORS["gas"]}]}
 
