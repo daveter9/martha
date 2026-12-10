@@ -162,7 +162,7 @@ def batteries(ws):
             if e["entity_id"].startswith("climate.") and e.get("device_id") in battery}
 
 
-def extra(entity, outdoor=None, valves=(), batteries=None):
+def extra(entity, outdoor=None, valves=(), batteries=None, gas=None):
     """Cards on the overview of Verwarming (user's request, 2026-12-07): squares with the
     outdoor temperature and, per room, its temperature and setpoint (squares()); then the switch,
     HA's history graph of the living room (room_graph()) above the thermostat card (control()),
@@ -175,7 +175,7 @@ def extra(entity, outdoor=None, valves=(), batteries=None):
     valve_cards = [c for (e, n), color in zip(valves, colors)
                    for c in (valve_graph(e), *control(e, n, color),
                              last_update(e, (batteries or {}).get(e), polled=True))]
-    top = squares(entity, outdoor, valves)
+    top = squares(entity, outdoor, valves, gas)
     if not entity:
         return [top, *valve_cards]
     # The switch right under the back button (user's request, 2026-12-06): titled() puts that
@@ -191,14 +191,14 @@ def room_name(name):
     return name[:1].upper() + name[1:]
 
 
-def squares(entity, outdoor, valves):
+def squares(entity, outdoor, valves, gas=None):
     """At the top of Verwarming, in place of the graph of the Honeywell (user's request,
     2026-12-07): a square with the outdoor temperature, and one per room (the living room, then
     every radiator valve) with its temperature and, when it is set, its setpoint. A valve at
     5 °C or less is off: the TRVZB stays closed at its lowest. Tapping a room scrolls to its
     thermostat card (user's request, 2026-12-07): our own card host/ha/www/martha-room-square.js,
-    since HA's markdown card has no tap action. In a vertical stack, so that titled() does not
-    take the grid for the buttons of the page."""
+    since HA's markdown card has no tap action. Under them gas_graph(gas). In a vertical stack,
+    so that titled() does not take the grid for the buttons of the page."""
     def square(e, name, closed=None):
         card = {"type": "custom:martha-room-square", "entity": e, "name": name}
         if closed is not None:
@@ -214,7 +214,19 @@ def squares(entity, outdoor, valves):
     cards += [square(e, name, closed=5)
               for e, name in sorted(((e, room_name(n)) for e, n in valves), key=lambda r: r[1].lower())]
     return {"type": "vertical-stack",
-            "cards": [{"type": "grid", "columns": 3, "square": True, "cards": cards}]}
+            "cards": [{"type": "grid", "columns": 3, "square": True, "cards": cards},
+                      *([gas_graph(gas)] if gas else [])]}
+
+
+def gas_graph(gas):
+    """Under the squares: bars with the gas used per 5 minutes, the smallest step there is
+    (user's request, 2026-12-10). The P1 gas meter reports every 5 minutes, and 5 minutes is
+    HA's shortest period of statistics (kept 10 days). A report a few seconds late falls in the
+    next 5 minutes: then one bar is 0 and the next twice as high."""
+    return {"type": "statistics-graph", "title": "Gas per 5 minuten", "chart_type": "bar",
+            "period": "5minute", "stat_types": ["change"], "days_to_show": 1,
+            "hide_legend": True,
+            "entities": [{"entity": gas, "name": "Gas", "color": dashboards.COLORS["gas"]}]}
 
 
 def room_graph(entity):
