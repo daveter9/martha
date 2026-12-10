@@ -658,6 +658,14 @@ De koppelcode staat op de sticker en komt niet in de repo (die is publiek, C23).
   zijn er twee per thermostaat, zie hieronder) en scrollt hem naar het midden van het scherm.
   Dat hangt af van interne namen van HA's frontend (`hui-thermostat-card`, `_config`); na een
   update van HA kan het stoppen, en dan doet een tik niets.
+- **Onder de vierkantjes een staafdiagram met het gas per 5 minuten** (*Gas per 5 minuten*,
+  het laatste etmaal; verzoek van de gebruiker, 2026-12-10: per kleinste tijd die te laten zien
+  is; `setup_thermostat.gas_graph()`). HA's `statistics-graph` met `period: 5minute` en de
+  verandering van de gasmeter (P1, `gas_meter_reading`): al het gas, verwarming en tapwater
+  samen. Kleiner kan niet: de gasmeter meldt elke 5 minuten, en 5 minuten is HA's kortste
+  periode voor statistieken (bewaard 10 dagen). Komt een melding een paar seconden te laat, dan
+  valt die in de volgende 5 minuten: één staaf 0 en de volgende dubbel zo hoog. In dezelfde
+  `vertical-stack` als de vierkantjes.
 - **Boven elke thermostaatkaart HA's eigen geschiedenisgrafiek** (`history-graph`, het laatste
   **uur**, `refresh_interval: 60`: elke minuut ververst; verzoek van de gebruiker, 2026-12-07):
   temperatuur, doeltemperatuur en de periodes waarin hij stookte, met HA's eigen kleuren (een
@@ -690,7 +698,8 @@ De koppelcode staat op de sticker en komt niet in de repo (die is publiek, C23).
   (`martha-stoken-<kleur>`, `themes/martha_heating.yaml`, door `setup_thermostat.py` geschreven
   uit `COLORS`; `configuration.yaml` laadt de map `themes/`), getoond zolang hij stookt, en één
   zonder, getoond als hij niet stookt (zichtbaarheid op het attribuut `hvac_action`).
-- **De CV aanzetten vanuit HA** (verzoek van de gebruiker, 2026-11-29): onder de vierkantjes, de
+- **De CV aanzetten vanuit HA** (verzoek van de gebruiker, 2026-11-29): onder de vierkantjes en
+  het gas, de
   knoppen, de terugknop, de schakelaar *Slim stoken* en de grafiek van de woonkamer staat HA's
   eigen **thermostaatkaart** (*Thermostaat*, met de knoppen
   *Uit* en *Verwarmen*; `setup_thermostat.control()`). Zet je de doeltemperatuur boven de
