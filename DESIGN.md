@@ -711,8 +711,11 @@ De koppelcode staat op de sticker en komt niet in de repo (die is publiek, C23).
   (zie *Zigbee (ZHA)*). Via HomeKit biedt de thermostaat alleen de modus (`off`, `heat`) en
   de doeltemperatuur (5–35 °C); alleen de pomp laten draaien zonder te branden, of de
   aanvoertemperatuur zetten, kan zo niet. Daarvoor is een koppeling met de ketel zelf nodig; de
-  CV-ketel is een **Vaillant ecoTEC plus**, een hangende HR-combiketel uit 2019 (gebruiker,
-  2026-11-29 en 2026-10-19; het typenummer van het typeplaatje is nog niet bekend). Op het display
+  CV-ketel is een **Vaillant ecoTEC plus VHR 25/32 CS/1-5 (N-NL) R3**, een hangende
+  HR-combiketel uit 2019 (gebruiker, 2026-11-29 en 2026-10-19; typeplaatje, foto 2026-12-10).
+  Van het typeplaatje, aardgas (G25.3): vermogen CV 3,5–24,9 kW bij 80/60 °C en 3,9–27,0 kW bij
+  50/30 °C, belasting CV 3,7–25,5 kW en warm water 3,7–32,6 kW (Hi), warm water 15,1 l/min,
+  max. 3 bar en 85 °C in de CV, 10 bar in het tapwater, 95 W elektrisch, NOx-klasse 6. Op het display
   stonden op 2026-12-10 de CV-aanvoertemperatuur 69 °C, warm water 60 °C en een druk van
   1,5 bar (foto van de gebruiker). Vaillant praat eBUS, niet OpenTherm: een eBUS-adapter met ebusd (een extra container, dus tegen C6). Het schema
   (dag- en nachttemperatuur) staat sinds 2026-12-06 in HA, niet meer in de thermostaat; zie
