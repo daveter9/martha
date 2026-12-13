@@ -18,6 +18,7 @@
   Pushen kan daar niet (geen GitHub-toegang, keuze van de gebruiker): commit, deploy en meld
   welke commits de gebruiker nog vanaf Windows moet pushen.
 - **Taal.** Overleg en documentatie in het Nederlands; code en commentaar in scripts in het Engels.
+  Ook als de gebruiker in het Engels schrijft, antwoord je in het Nederlands.
 - **Architectuurvragen** stel je aan de gebruiker, in plaats van zelf te kiezen.
 - **Vragen stel je in de sessie, één tegelijk.** Stelt de gebruiker een
   aanpassing voor, dan bouw je die meteen, zonder eerst om bevestiging te vragen.
