@@ -837,6 +837,22 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   anders voor beide richtingen. Een nieuwe `input_boolean` begint uit; `setup_thermostat.py`
   zet hem de eerste keer aan en zet de automatisering zolang uit, anders zou die hem voor uit
   aanzien en de Honeywell terugzetten. Daarna onthoudt HA de stand.
+- **Woonkamer dicht** (verzoek van de gebruiker, 2026-12-13; `input_boolean.heat_living_closed`,
+  een schakelaar onder *Slim stoken*, zonder bevestiging): de gebruiker draait de radiatoren in
+  de woonkamer met de hand dicht, meestal 's nachts, en zet dit aan en uit. Dan is de Honeywell
+  alleen nog de schakelaar van de ketel voor de kranen:
+  - een verhoging gaat **meteen naar 21 °C** (`max_setpoint`) in plaats van naar de
+    woonkamertemperatuur + 0,5. Een halve graad boven de kamer stookt de Honeywell met
+    tussenpozen, en de kamer koelt toch af (nacht van 2026-12-12: van 18,5 naar 16,5 °C met de
+    Honeywell op 20–21 °C). Gaat hij aan terwijl de Honeywell al verhoogd is, dan gaat die
+    meteen naar 21 °C;
+  - zonder verhoging geeft het schema **5 °C**, de laagste stand van de Honeywell, zodat de
+    ketel niet stookt voor radiatoren die dicht zijn (dan zou al het water door de bypass gaan
+    en de ketel pendelen). Na een verhoging gaat de Honeywell terug naar die 5 °C.
+  - Uit: het schema geeft meteen weer de temperatuur van de periode waarin het is. Een
+    verhoging van 21 °C blijft tot alle kranen warm zijn.
+
+  Een nieuwe schakelaar begint uit, en dat is ook de bedoelde beginstand.
 - **Schema van de Honeywell in HA** (2026-12-06): het schema staat niet meer in de thermostaat
   maar in HA, zodat de automatisering een schakelmoment kan onderscheiden van een wijziging
   met de hand; zie *Schema van de thermostaat in HA*.
