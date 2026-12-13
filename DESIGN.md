@@ -758,6 +758,15 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   heet hij *Thermostaat gang* (naam gegeven door de gebruiker). Op 2026-12-05 kwamen er een
   tweede, derde en vierde TRVZB bij, elk met in HA de naam van de kamer waar hij hangt (de naam staat niet hier: de
   repo is publiek, C23).
+- **Een kraan opent bij 0,2 °C onder zijn setpoint** (`temperature_control_accuracy` op −0,2,
+  op elke TRVZB gezet op 2026-12-13 na een vraag van de gebruiker; af fabriek −1,0). Met −1,0
+  ging een kraan pas open bij 1 °C tekort: in de nacht van 2026-12-12 schommelde een kamer op
+  17 °C tussen 16,0 en 17,0 °C, elke twee uur zo'n 55 minuten onder 17, terwijl
+  `heat_radiator_demand` al bij 0,1 °C tekort vraag zag. −0,2 is het kleinste dat de kraan
+  toestaat. Het staat in de kraan zelf, niet in een script: een gereset of nieuwe kraan staat
+  weer op −1,0. Eén kraan heeft ook een `lokale temperatuurcompensatie` van −1,0 °C (meet 1 °C
+  lager dan zijn sensor; de andere 0), zo sinds ten minste 2026-12-07; martha's scripts zetten
+  hem niet.
 - **Op Verwarming** (verzoek van de gebruiker, 2026-12-05): onder HA's thermostaatkaart van de
   Honeywell (*Thermostaat*) een eigen **thermostaatkaart per radiatorkraan**, met de naam van het
   apparaat in HA en de knoppen *Uit* en *Verwarmen* (`setup_thermostat.radiators()`: elke
