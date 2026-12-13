@@ -15,6 +15,11 @@
 # 2026-12-06): 18.5 °C from 04:30; 16 °C from 19:30 on weekdays and from 23:00 at the weekend.
 # The schedule in the thermostat itself has to be switched off by hand.
 #
+# With "Woonkamer dicht" on (input_boolean.heat_living_closed, radiators.yaml; user's request,
+# 2026-12-13) the radiators in the living room are off by hand: the schedule then gives 5 °C, the
+# Honeywell's lowest, so it does not call for heat for the living room; switched off again, the
+# schedule's temperature of the period it is applies at once.
+#
 # Also here: sensor.heat_setpoint_source, whether a change of the setpoint came from an
 # automation or by hand, for the graph on Verwarming.
 
@@ -121,6 +126,7 @@ automation:
           - input_datetime.heat_schedule_night_weekend
           - input_number.heat_schedule_day_temperature
           - input_number.heat_schedule_night_temperature
+          - input_boolean.heat_living_closed
         not_from: ["unknown", "unavailable"]
         not_to: ["unknown", "unavailable"]
         id: changed
@@ -138,8 +144,10 @@ automation:
         {% set night = 'input_datetime.heat_schedule_night_weekday' if now().isoweekday() <= 5
                        else 'input_datetime.heat_schedule_night_weekend' %}
         {{ 'day' if states('input_datetime.heat_schedule_day') <= t < states(night) else 'night' }}
+      # 5 °C with Woonkamer dicht: the living room's radiators are off.
       target: >-
-        {{ states('input_number.heat_schedule_' ~ period ~ '_temperature') | float(0) }}
+        {{ 5.0 if is_state('input_boolean.heat_living_closed', 'on')
+           else states('input_number.heat_schedule_' ~ period ~ '_temperature') | float(0) }}
       restore: "{{ states('input_text.heat_radiator_restore') }}"
       active: "{{ restore not in ['', 'unknown', 'unavailable'] }}"
       parts: "{{ restore.split(';') if active else [] }}"

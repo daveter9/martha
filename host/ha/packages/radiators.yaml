@@ -16,6 +16,13 @@
 # input_boolean.heat_radiator_boost switches all of this on and off (user's request,
 # 2026-12-06, a switch on Verwarming). Switched off, the automation raises nothing and puts a
 # raised Honeywell back right away, the same way as when every valve is warm.
+#
+# input_boolean.heat_living_closed, "Woonkamer dicht" (user's request, 2026-12-13): the user has
+# turned off the radiators in the living room by hand, typically for the night, so the Honeywell
+# is only the switch of the boiler for the valves. Then a raise goes straight to max_setpoint, so
+# the Honeywell calls for heat all the time (half a degree above the room, it fires in bursts,
+# and the room cools anyway); and between raises the schedule keeps it at 5 °C
+# (thermostat_schedule.yaml), so the boiler does not fire for radiators that are closed.
 
 template:
   - binary_sensor:
@@ -57,6 +64,10 @@ input_boolean:
   heat_radiator_boost:
     name: Slim stoken voor de radiatorkranen
     icon: mdi:radiator
+  # On: the radiators in the living room are off (by hand); see the top of this file. Starts off.
+  heat_living_closed:
+    name: Woonkamer dicht
+    icon: mdi:radiator-off
 
 input_text:
   # What the Honeywell was before the automation raised it, as "mode;setpoint;raised to;shortfall",
@@ -84,6 +95,10 @@ automation:
       - trigger: state
         entity_id: input_boolean.heat_radiator_boost
         to: ["on", "off"]
+      # Woonkamer dicht switched on while raised: straight to max_setpoint.
+      - trigger: state
+        entity_id: input_boolean.heat_living_closed
+        to: "on"
       # Every minute as well (user's request, 2026-12-05); Verwarming shows the last check.
       - trigger: time_pattern
         minutes: "/1"
@@ -94,6 +109,7 @@ automation:
       # Never raised above this (°C), however long a room stays cold.
       max_setpoint: 21
       enabled: "{{ is_state('input_boolean.heat_radiator_boost', 'on') }}"
+      closed: "{{ is_state('input_boolean.heat_living_closed', 'on') }}"
       restore: "{{ states('input_text.heat_radiator_restore') }}"
       active: "{{ restore not in ['', 'unknown', 'unavailable'] }}"
       parts: "{{ restore.split(';') if active else [] }}"
@@ -137,7 +153,10 @@ automation:
               - variables:
                   old_mode: "{{ states(thermostat) }}"
                   current: "{{ setpoint | float(0) if setpoint is number and old_mode != 'off' else 0 }}"
-                  raised: "{{ [[up, current] | max, [max_setpoint, current] | max] | min }}"
+                  # Woonkamer dicht: max_setpoint at once (see the top of this file).
+                  raised: >-
+                    {{ [max_setpoint, current] | max if closed
+                       else [[up, current] | max, [max_setpoint, current] | max] | min }}
               - action: input_text.set_value
                 target:
                   entity_id: input_text.heat_radiator_restore
@@ -164,6 +183,36 @@ automation:
                   entity_id: "{{ thermostat }}"
                 data:
                   temperature: "{{ raised }}"
+          # Woonkamer dicht while raised below max_setpoint (switched on after the raise): up to
+          # max_setpoint, unless the setpoint was changed by hand in the meantime.
+          - conditions:
+              - condition: state
+                entity_id: binary_sensor.heat_radiator_demand
+                state: "on"
+              - condition: template
+                value_template: >-
+                  {{ enabled and closed and active and parts | count >= 3 and setpoint is number
+                     and (setpoint | float) == (parts[2] | float)
+                     and (setpoint | float) < max_setpoint }}
+            sequence:
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.heat_radiator_restore
+                data:
+                  value: >-
+                    {{ parts[0] }};{{ parts[1] }};{{ max_setpoint | float }}{{ (';' ~ parts[3]) if parts | count >= 4 else '' }}
+              # Marks the setpoint as set by an automation, for the graph
+              # (sensor.heat_setpoint_source, thermostat_schedule.yaml).
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.heat_setpoint_auto
+                data:
+                  value: "{{ max_setpoint | float }};{{ as_timestamp(now()) }}"
+              - action: climate.set_temperature
+                target:
+                  entity_id: "{{ thermostat }}"
+                data:
+                  temperature: "{{ max_setpoint }}"
           # Every 30 minutes while raised and a valve still below its temperature: when the cold
           # valves did not warm up by at least 0.2 °C together, half a degree higher again, up to
           # max_setpoint; either way the next 30 minutes start. Not the Honeywell itself: near

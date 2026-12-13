@@ -253,6 +253,7 @@ def valve_graph(entity):
 
 AUTOMATION = "automation.ketel_aan_voor_de_radiatorkranen"   # packages/radiators.yaml
 SWITCH = "input_boolean.heat_radiator_boost"                  # packages/radiators.yaml
+CLOSED = "input_boolean.heat_living_closed"                    # packages/radiators.yaml
 POLLED = "sensor.radiator_valves_polled"                      # host/ha/poll_valves.py
 SOURCE = "sensor.heat_setpoint_source"                       # packages/thermostat_schedule.yaml
 SCHEDULE_AUTOMATION = "automation.schema_thermostaat_woonkamer"  # packages/thermostat_schedule.yaml
@@ -330,7 +331,7 @@ def boost_switch():
     """Switch for the automation of packages/radiators.yaml (user's request, 2026-12-06), right
     under the back button. Switching off puts a raised Honeywell back, so it asks first and says so (user's
     request); switching on does not ask. Two tile cards, one per state, since a confirmation
-    applies to both directions otherwise."""
+    applies to both directions otherwise. Then the switch Woonkamer dicht."""
     off = {"action": "perform-action", "perform_action": "input_boolean.turn_off",
            "target": {"entity_id": SWITCH},
            "confirmation": {"text": (
@@ -341,10 +342,15 @@ def boost_switch():
                "temperatuur intussen zelf veranderd, dan blijft die staan.")}}
     on = {"action": "perform-action", "perform_action": "input_boolean.turn_on",
           "target": {"entity_id": SWITCH}}
-    return [{"type": "tile", "entity": SWITCH, "name": "Slim stoken voor de radiatorkranen",
-             "tap_action": action, "icon_tap_action": action,
-             "visibility": [{"condition": "state", "entity": SWITCH, "state": state}]}
-            for state, action in (("on", off), ("off", on))]
+    toggle = {"action": "toggle"}
+    return [*({"type": "tile", "entity": SWITCH, "name": "Slim stoken voor de radiatorkranen",
+               "tap_action": action, "icon_tap_action": action,
+               "visibility": [{"condition": "state", "entity": SWITCH, "state": state}]}
+              for state, action in (("on", off), ("off", on))),
+            # Under it Woonkamer dicht (user's request, 2026-12-13; packages/radiators.yaml),
+            # without a confirmation: both ways only change what the Honeywell is set to.
+            {"type": "tile", "entity": CLOSED, "name": "Woonkamer dicht (radiatoren met de hand uit)",
+             "tap_action": toggle, "icon_tap_action": toggle}]
 
 
 def schedule():
