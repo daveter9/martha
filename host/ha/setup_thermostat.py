@@ -254,6 +254,7 @@ def valve_graph(entity):
 AUTOMATION = "automation.ketel_aan_voor_de_radiatorkranen"   # packages/radiators.yaml
 SWITCH = "input_boolean.heat_radiator_boost"                  # packages/radiators.yaml
 CLOSED = "input_boolean.heat_living_closed"                    # packages/radiators.yaml
+CLOSED_SCHEDULED = "input_boolean.heat_living_closed_scheduled"  # packages/thermostat_schedule.yaml
 POLLED = "sensor.radiator_valves_polled"                      # host/ha/poll_valves.py
 SOURCE = "sensor.heat_setpoint_source"                       # packages/thermostat_schedule.yaml
 SCHEDULE_AUTOMATION = "automation.schema_thermostaat_woonkamer"  # packages/thermostat_schedule.yaml
@@ -262,6 +263,8 @@ SCHEDULE_AUTOMATION = "automation.schema_thermostaat_woonkamer"  # packages/ther
 # the schedule as it was in the thermostat itself (its history, 2026-11-26 to 2026-12-06).
 DEFAULTS = (
     (SWITCH, "input_boolean", "turn_on", {}),
+    # Woonkamer dicht follows the schedule (user's request, 2026-12-13).
+    (CLOSED_SCHEDULED, "input_boolean", "turn_on", {}),
     ("input_datetime.heat_schedule_day", "input_datetime", "set_datetime", {"time": "04:30:00"}),
     ("input_datetime.heat_schedule_night_weekday", "input_datetime", "set_datetime",
      {"time": "19:30:00"}),
@@ -331,7 +334,8 @@ def boost_switch():
     """Switch for the automation of packages/radiators.yaml (user's request, 2026-12-06), right
     under the back button. Switching off puts a raised Honeywell back, so it asks first and says so (user's
     request); switching on does not ask. Two tile cards, one per state, since a confirmation
-    applies to both directions otherwise. Then the switch Woonkamer dicht."""
+    applies to both directions otherwise. Then the switches Woonkamer dicht and Woonkamer dicht
+    volgens schema."""
     off = {"action": "perform-action", "perform_action": "input_boolean.turn_off",
            "target": {"entity_id": SWITCH},
            "confirmation": {"text": (
@@ -348,8 +352,14 @@ def boost_switch():
                "visibility": [{"condition": "state", "entity": SWITCH, "state": state}]}
               for state, action in (("on", off), ("off", on))),
             # Under it Woonkamer dicht (user's request, 2026-12-13; packages/radiators.yaml),
-            # without a confirmation: both ways only change what the Honeywell is set to.
+            # without a confirmation: both ways only change what the Honeywell is set to. At
+            # most one of the two is on (automation Woonkamer dicht of slim stoken).
             {"type": "tile", "entity": CLOSED, "name": "Woonkamer dicht (radiatoren met de hand uit)",
+             "tap_action": toggle, "icon_tap_action": toggle},
+            # And whether the schedule switches Woonkamer dicht (user's request, 2026-12-13;
+            # packages/thermostat_schedule.yaml).
+            {"type": "tile", "entity": CLOSED_SCHEDULED,
+             "name": "Woonkamer dicht volgens schema ('s avonds aan, 's ochtends uit)",
              "tap_action": toggle, "icon_tap_action": toggle}]
 
 

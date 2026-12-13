@@ -18,7 +18,10 @@
 # With "Woonkamer dicht" on (input_boolean.heat_living_closed, radiators.yaml; user's request,
 # 2026-12-13) the radiators in the living room are off by hand: the schedule then gives 5 °C, the
 # Honeywell's lowest, so it does not call for heat for the living room; switched off again, the
-# schedule's temperature of the period it is applies at once.
+# schedule's temperature of the period it is applies at once. With "Woonkamer dicht volgens
+# schema" on (input_boolean.heat_living_closed_scheduled; user's request, 2026-12-13) the schedule
+# switches Woonkamer dicht on at the night time and off at the day time, and at once for the
+# period it is when this switch goes on. In between both switches can be set by hand.
 #
 # Also here: sensor.heat_setpoint_source, whether a change of the setpoint came from an
 # automation or by hand, for the graph on Verwarming.
@@ -39,6 +42,13 @@ input_datetime:
     icon: mdi:weather-night
     has_date: false
     has_time: true
+
+input_boolean:
+  # On: Woonkamer dicht follows the schedule (see the top). setup_thermostat.py switches it on
+  # once when it is new (user's request, 2026-12-13).
+  heat_living_closed_scheduled:
+    name: Woonkamer dicht volgens schema
+    icon: mdi:calendar-clock
 
 input_text:
   # The last setpoint an automation (this one or radiators.yaml) gave the Honeywell, as
@@ -130,10 +140,16 @@ automation:
         not_from: ["unknown", "unavailable"]
         not_to: ["unknown", "unavailable"]
         id: changed
+      # Woonkamer dicht follows the schedule from now: at once for the period it is.
+      - trigger: state
+        entity_id: input_boolean.heat_living_closed_scheduled
+        from: "off"
+        to: "on"
+        id: coupled
     conditions:
       - condition: template
         value_template: >-
-          {{ trigger.id in ['day', 'changed']
+          {{ trigger.id in ['day', 'changed', 'coupled']
              or (trigger.id == 'weekday_night' and now().isoweekday() <= 5)
              or (trigger.id == 'weekend_night' and now().isoweekday() >= 6) }}
     variables:
@@ -152,6 +168,23 @@ automation:
       active: "{{ restore not in ['', 'unknown', 'unavailable'] }}"
       parts: "{{ restore.split(';') if active else [] }}"
     actions:
+      # Woonkamer dicht follows the schedule: on for the night, off for the day. Switching it
+      # runs this automation again (trigger changed, queued), which then sets the Honeywell.
+      - variables:
+          want_closed: "{{ period == 'night' }}"
+      - if:
+          - condition: template
+            value_template: >-
+              {{ trigger.id != 'changed'
+                 and is_state('input_boolean.heat_living_closed_scheduled', 'on')
+                 and is_state('input_boolean.heat_living_closed', 'on') != want_closed }}
+        then:
+          - action: "input_boolean.turn_{{ 'on' if want_closed else 'off' }}"
+            target:
+              entity_id: input_boolean.heat_living_closed
+          - stop: Woonkamer dicht switched; the next run sets the Honeywell
+      - condition: template
+        value_template: "{{ trigger.id != 'coupled' }}"
       - condition: template
         value_template: "{{ target >= 5 }}"
       - choose:

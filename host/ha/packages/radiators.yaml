@@ -13,16 +13,19 @@
 # changed the setpoint in the meantime (then that person took over). A setpoint changed on a
 # valve itself (its knob) counts the same: ZHA reports it.
 #
-# input_boolean.heat_radiator_boost switches all of this on and off (user's request,
-# 2026-12-06, a switch on Verwarming). Switched off, the automation raises nothing and puts a
-# raised Honeywell back right away, the same way as when every valve is warm.
-#
-# input_boolean.heat_living_closed, "Woonkamer dicht" (user's request, 2026-12-13): the user has
-# turned off the radiators in the living room by hand, typically for the night, so the Honeywell
-# is only the switch of the boiler for the valves. Then a raise goes straight to max_setpoint, so
-# the Honeywell calls for heat all the time (half a degree above the room, it fires in bursts,
-# and the room cools anyway); and between raises the schedule keeps it at 5 °C
-# (thermostat_schedule.yaml), so the boiler does not fire for radiators that are closed.
+# Two switches on Verwarming, of which at most one is on (user's request, 2026-12-13: they must
+# not get in each other's way; automation heat_living_closed_exclusive below):
+# - input_boolean.heat_radiator_boost, "Slim stoken" (user's request, 2026-12-06): as above.
+# - input_boolean.heat_living_closed, "Woonkamer dicht" (user's request, 2026-12-13): the user
+#   has turned off the radiators in the living room by hand, typically for the night, so the
+#   Honeywell is only the switch of the boiler for the valves. Then a raise goes straight to
+#   max_setpoint, so the Honeywell calls for heat all the time (half a degree above the room, it
+#   fires in bursts, and the room cools anyway); and between raises the schedule keeps it at
+#   5 °C (thermostat_schedule.yaml), so the boiler does not fire for radiators that are closed.
+#   The schedule can switch it on in the evening and off in the morning
+#   (input_boolean.heat_living_closed_scheduled, thermostat_schedule.yaml).
+# With both off, the automation raises nothing and puts a raised Honeywell back right away, the
+# same way as when every valve is warm.
 
 template:
   - binary_sensor:
@@ -91,14 +94,13 @@ automation:
       - trigger: state
         entity_id: binary_sensor.heat_radiator_demand
         to: ["on", "off"]
-      # The switch on Verwarming: off puts the Honeywell back at once.
+      # The switches on Verwarming: both off puts the Honeywell back at once; Woonkamer dicht
+      # switched on while raised: straight to max_setpoint.
       - trigger: state
-        entity_id: input_boolean.heat_radiator_boost
+        entity_id:
+          - input_boolean.heat_radiator_boost
+          - input_boolean.heat_living_closed
         to: ["on", "off"]
-      # Woonkamer dicht switched on while raised: straight to max_setpoint.
-      - trigger: state
-        entity_id: input_boolean.heat_living_closed
-        to: "on"
       # Every minute as well (user's request, 2026-12-05); Verwarming shows the last check.
       - trigger: time_pattern
         minutes: "/1"
@@ -108,45 +110,56 @@ automation:
       thermostat: __THERMOSTAT__
       # Never raised above this (°C), however long a room stays cold.
       max_setpoint: 21
-      enabled: "{{ is_state('input_boolean.heat_radiator_boost', 'on') }}"
-      closed: "{{ is_state('input_boolean.heat_living_closed', 'on') }}"
-      restore: "{{ states('input_text.heat_radiator_restore') }}"
-      active: "{{ restore not in ['', 'unknown', 'unavailable'] }}"
-      parts: "{{ restore.split(';') if active else [] }}"
-      room: "{{ state_attr(thermostat, 'current_temperature') }}"
-      setpoint: "{{ state_attr(thermostat, 'temperature') }}"
-      # Half a degree above the living room, rounded up to 0.5.
-      up: "{{ (((room | float(0)) + 0.5) * 2) | round(0, 'ceil') / 2 }}"
-      # How much the valves below their temperature lack together (°C).
-      shortfall: >-
-        {% set ns = namespace(d=0) %}
-        {% for e in integration_entities('zha') | select('match', 'climate\.') %}
-          {% set t = state_attr(e, 'temperature') %}
-          {% set c = state_attr(e, 'current_temperature') %}
-          {% if states(e) not in ['off', 'unavailable', 'unknown'] and t is number and c is number and c < t %}
-            {% set ns.d = ns.d + t - c %}
-          {% endif %}
-        {% endfor %}
-        {{ ns.d | round(1) }}
       # Minutes since the raise or since the last look at the progress.
       window: 30
-      since: >-
-        {{ (now() - states.input_text.heat_radiator_restore.last_changed).total_seconds() / 60
-           if active else 0 }}
-    conditions:
+    actions:
+      # After a switch, a moment first: Woonkamer dicht off turns Slim stoken on (automation
+      # below), and in between both are off, which would put the Honeywell back; and Woonkamer
+      # dicht on makes the schedule write input_text.heat_radiator_restore first
+      # (thermostat_schedule.yaml). So everything is looked at after the delay.
+      - if:
+          - condition: template
+            value_template: "{{ trigger.platform == 'state' and trigger.entity_id.startswith('input_boolean.') }}"
+        then:
+          - delay: "00:00:03"
+      - variables:
+          # Either switch: Slim stoken, or Woonkamer dicht (which turns Slim stoken off).
+          enabled: >-
+            {{ is_state('input_boolean.heat_radiator_boost', 'on')
+               or is_state('input_boolean.heat_living_closed', 'on') }}
+          closed: "{{ is_state('input_boolean.heat_living_closed', 'on') }}"
+          restore: "{{ states('input_text.heat_radiator_restore') }}"
+          active: "{{ restore not in ['', 'unknown', 'unavailable'] }}"
+          parts: "{{ restore.split(';') if active else [] }}"
+          room: "{{ state_attr(thermostat, 'current_temperature') }}"
+          setpoint: "{{ state_attr(thermostat, 'temperature') }}"
+          # Half a degree above the living room, rounded up to 0.5.
+          up: "{{ (((room | float(0)) + 0.5) * 2) | round(0, 'ceil') / 2 }}"
+          # How much the valves below their temperature lack together (°C).
+          shortfall: >-
+            {% set ns = namespace(d=0) %}
+            {% for e in integration_entities('zha') | select('match', 'climate\.') %}
+              {% set t = state_attr(e, 'temperature') %}
+              {% set c = state_attr(e, 'current_temperature') %}
+              {% if states(e) not in ['off', 'unavailable', 'unknown'] and t is number and c is number and c < t %}
+                {% set ns.d = ns.d + t - c %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.d | round(1) }}
+          since: >-
+            {{ (now() - states.input_text.heat_radiator_restore.last_changed).total_seconds() / 60
+               if active else 0 }}
       - condition: template
         value_template: >-
           {{ states(thermostat) not in ['unavailable', 'unknown'] and room is number }}
-    actions:
       - choose:
           # A valve wants heat and the Honeywell is not raised yet: remember it, then raise it.
           - conditions:
               - condition: state
                 entity_id: binary_sensor.heat_radiator_demand
                 state: "on"
-              - condition: state
-                entity_id: input_boolean.heat_radiator_boost
-                state: "on"
+              - condition: template
+                value_template: "{{ enabled }}"
               - condition: template
                 value_template: "{{ not active }}"
             sequence:
@@ -223,9 +236,8 @@ automation:
               - condition: state
                 entity_id: binary_sensor.heat_radiator_demand
                 state: "on"
-              - condition: state
-                entity_id: input_boolean.heat_radiator_boost
-                state: "on"
+              - condition: template
+                value_template: "{{ enabled }}"
               - condition: template
                 value_template: "{{ active and parts | count >= 3 and since >= window }}"
             sequence:
@@ -258,7 +270,7 @@ automation:
                       entity_id: "{{ thermostat }}"
                     data:
                       temperature: "{{ raised }}"
-          # Every valve reached its temperature, or the switch was turned off: put the
+          # Every valve reached its temperature, or both switches are off: put the
           # Honeywell back, unless its setpoint was changed by hand in the meantime.
           - conditions:
               - condition: template
@@ -302,3 +314,54 @@ automation:
                   entity_id: input_text.heat_radiator_restore
                 data:
                   value: ""
+
+  # At most one of Slim stoken and Woonkamer dicht is on (user's request, 2026-12-13). Woonkamer
+  # dicht on turns Slim stoken off; Slim stoken on turns Woonkamer dicht off; and Woonkamer dicht
+  # off (by hand or by the schedule in the morning) turns Slim stoken back on, so the valves keep
+  # getting heat. The automation above runs for either, so a raised Honeywell stays raised.
+  - id: heat_living_closed_exclusive
+    alias: Woonkamer dicht of slim stoken
+    description: >-
+      Houdt hooguit één van de schakelaars Slim stoken en Woonkamer dicht aan
+      (packages/radiators.yaml).
+    mode: queued
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.heat_living_closed
+        from: "off"
+        to: "on"
+        id: closed_on
+      - trigger: state
+        entity_id: input_boolean.heat_living_closed
+        from: "on"
+        to: "off"
+        id: closed_off
+      - trigger: state
+        entity_id: input_boolean.heat_radiator_boost
+        from: "off"
+        to: "on"
+        id: boost_on
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: closed_on
+            sequence:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: input_boolean.heat_radiator_boost
+          - conditions:
+              - condition: trigger
+                id: closed_off
+            sequence:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.heat_radiator_boost
+          - conditions:
+              - condition: trigger
+                id: boost_on
+            sequence:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: input_boolean.heat_living_closed
