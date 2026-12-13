@@ -852,7 +852,22 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   - Uit: het schema geeft meteen weer de temperatuur van de periode waarin het is. Een
     verhoging van 21 °C blijft tot alle kranen warm zijn.
 
-  Een nieuwe schakelaar begint uit, en dat is ook de bedoelde beginstand.
+  - **Hooguit één van de twee aan** (verzoek van de gebruiker, 2026-12-13, zodat ze elkaar niet
+    bijten; automatisering *Woonkamer dicht of slim stoken*): *Woonkamer dicht* aan zet *Slim
+    stoken* uit, *Slim stoken* aan zet *Woonkamer dicht* uit, en *Woonkamer dicht* uit (met de
+    hand of door het schema) zet *Slim stoken* weer aan. De automatisering *Ketel aan voor de
+    radiatorkranen* werkt voor allebei; pas als beide uit staan zet hij een verhoogde Honeywell
+    terug. Na een schakelaar wacht hij 3 seconden voordat hij kijkt: tussen *Woonkamer dicht* uit
+    en *Slim stoken* aan staan ze even allebei uit, en bij *Woonkamer dicht* aan schrijft het
+    schema eerst de stand om naar terug te gaan.
+  - **Volgens schema** (verzoek van de gebruiker, 2026-12-13;
+    `input_boolean.heat_living_closed_scheduled`, een derde schakelaar, de eerste keer aan gezet
+    door `setup_thermostat.py`): het schema zet *Woonkamer dicht* aan op de nachttijd en uit op
+    de dagtijd, en meteen voor de huidige periode als de koppeling aangaat. Daartussen zijn
+    beide schakelaars met de hand te bedienen; het schema grijpt pas weer in op het volgende
+    schakelmoment.
+
+  Een nieuwe *Woonkamer dicht* begint uit.
 - **Schema van de Honeywell in HA** (2026-12-06): het schema staat niet meer in de thermostaat
   maar in HA, zodat de automatisering een schakelmoment kan onderscheiden van een wijziging
   met de hand; zie *Schema van de thermostaat in HA*.
