@@ -684,6 +684,13 @@ De koppelcode staat op de sticker en komt niet in de repo (die is publiek, C23).
   de thermostaat nog aan staat, telt een schakelmoment daarvan als *hand*. HA's grafiek toont
   4,5 °C van een dichte kraan en de korte uitschieters naar 7 en 6,5 °C bij het aanzetten van
   een kraan gewoon.
+  **Tik je op zo'n grafiek, dan opent HA's eigen geschiedenispagina** van dezelfde entity's,
+  vanaf **12 uur** geleden, met een terugknop; daar stel je de periode in met HA's eigen
+  datumkiezer (verzoek van de gebruiker, 2026-12-15; `setup_thermostat.linked()`). HA's
+  `history-graph` heeft geen tikactie (alleen de pijl in een titel, vanaf de uren die hij zelf
+  toont), daarom een eigen kaart eromheen (`host/ha/www/martha-graph-link.js`): die vangt de tik
+  af vóór de grafiek (anders opent een tik op de lijn ook het more-info-venster) en navigeert
+  naar `/history?entity_id=…&start_date=…&back=1`, zoals HA's eigen link.
 - **Eerder** (tot 2026-12-07) stond bovenaan één eigen grafiek van de Honeywell
   (`martha-thermostat-graph.js`): het laatste half uur, met de buitentemperatuur, eerst ook het
   gas voor verwarming op een tweede as, kort ook de kamers en kleine eigen grafieken per kraan,

@@ -284,6 +284,7 @@ install -m 0644 "$ROOT/host/ha/www/martha-power-flow.js" \
     "$ROOT/host/ha/www/martha-gas-split.js" "$ROOT/host/ha/www/martha-defaults.js" \
     "$ROOT/host/ha/www/martha-period-graph.js" "$ROOT/host/ha/www/martha-gas-flow.js" \
     "$ROOT/host/ha/www/martha-power-graph.js" "$ROOT/host/ha/www/martha-room-square.js" \
+    "$ROOT/host/ha/www/martha-graph-link.js" \
     "$CONF/www/martha/"
 # Cards that are gone (dashboards.py drops their resource): the thermostat graph, 2026-12-07.
 rm -f "$CONF/www/martha/martha-thermostat-graph.js"

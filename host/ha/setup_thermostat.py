@@ -237,9 +237,9 @@ def room_graph(entity):
     refreshed every minute (user's request, 2026-12-07, as above the valves), with under it who
     changed the setpoint last (sensor.heat_setpoint_source: automatisering or hand), in place
     of the markers on the line of our own graph."""
-    return {"type": "history-graph", "hours_to_show": 1, "refresh_interval": 60,
-            "entities": [{"entity": entity},
-                         {"entity": SOURCE, "name": "Doel gewijzigd door"}]}
+    return linked({"type": "history-graph", "hours_to_show": 1, "refresh_interval": 60,
+                   "entities": [{"entity": entity},
+                                {"entity": SOURCE, "name": "Doel gewijzigd door"}]})
 
 
 def valve_graph(entity):
@@ -247,8 +247,16 @@ def valve_graph(entity):
     every minute: its temperature, its setpoint and when it was heating (user's request,
     2026-12-07; first its lines were in the graph of the Honeywell, then in our own small graph,
     which the user swapped for HA's)."""
-    return {"type": "history-graph", "entities": [{"entity": entity}], "hours_to_show": 1,
-            "refresh_interval": 60}
+    return linked({"type": "history-graph", "entities": [{"entity": entity}], "hours_to_show": 1,
+                   "refresh_interval": 60})
+
+
+def linked(card):
+    """A graph that opens HA's history page of its entities on a tap, at the last 12 hours,
+    where the period is set with HA's own date picker (user's request, 2026-12-15): our own
+    card host/ha/www/martha-graph-link.js around it, since HA's history graph has no tap
+    action (only the arrow in a title, from the hours it shows itself)."""
+    return {"type": "custom:martha-graph-link", "hours": 12, "card": card}
 
 
 AUTOMATION = "automation.ketel_aan_voor_de_radiatorkranen"   # packages/radiators.yaml

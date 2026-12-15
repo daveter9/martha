@@ -281,6 +281,7 @@ def write(ws, token):
     import setup_thermostat
     drop_resource(ws, "martha-thermostat-graph.js")
     write_resource(ws, "martha-room-square.js")   # the squares at the top
+    write_resource(ws, "martha-graph-link.js")    # a tap on a graph opens HA's history
     climate = setup_thermostat.climate_entity(ws, wait=0)
     valves = setup_thermostat.radiators(ws)
     if climate or valves:
