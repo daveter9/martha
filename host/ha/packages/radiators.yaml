@@ -365,3 +365,78 @@ automation:
               - action: input_boolean.turn_off
                 target:
                   entity_id: input_boolean.heat_living_closed
+
+  # A radiator valve regulates on the temperature sensor in its room (user's request,
+  # 2026-12-19; SONOFF SNZB-02D on ZHA, in the middle of the room) instead of on its own
+  # reading close to the radiator. A sensor belongs to a valve by their names in HA: the device
+  # "Temperatuur gang" to "Thermostaat gang", regardless of capitals (as on Verwarming,
+  # setup_thermostat.room_sensors()), so a new pair joins in by itself. The TRVZB takes the
+  # value through its own setting (number ..._external_temperature_sensor_value) and uses it
+  # while its switch ..._external_temperature_sensor is on; ZHA writes it to the valve. Its
+  # climate entity then reports that value as its temperature, so the demand above follows it.
+  # Every minute: a new value of the sensor is written when it differs from the one in the
+  # valve; every 30 minutes it is written again regardless, so the valve keeps a fresh value.
+  # A sensor that is unavailable switches its valve back to its own reading.
+  - id: heat_valve_room_sensor
+    alias: Kraan regelt op kamersensor
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+        id: check
+      - trigger: time_pattern
+        minutes: "/30"
+        id: refresh
+      - trigger: homeassistant
+        event: start
+        id: refresh
+    variables:
+      pairs: >-
+        {% set ns = namespace(pairs=[]) %}
+        {% set temps = integration_entities('zha') | select('match', 'sensor\.')
+                       | select('is_state_attr', 'device_class', 'temperature') | list %}
+        {% for e in integration_entities('zha') | select('match', 'climate\.') %}
+          {% set room = (device_attr(e, 'name_by_user') or device_attr(e, 'name') or '')
+                        | regex_replace('^Thermostaat\s+', '') | lower %}
+          {% set d = device_entities(device_id(e)) %}
+          {% set number = d | select('match', 'number\..*external_temperature_sensor_value(_\d+)?$') | first %}
+          {% set switch = d | select('match', 'switch\..*external_temperature_sensor(_\d+)?$') | first %}
+          {% for s in temps %}
+            {% set name = device_attr(s, 'name_by_user') or device_attr(s, 'name') or '' %}
+            {% if room and number and switch and name is match('Temperatuur\s+')
+                  and (name | regex_replace('^Temperatuur\s+', '') | lower) == room %}
+              {% set ns.pairs = ns.pairs + [{'sensor': s, 'number': number, 'switch': switch}] %}
+            {% endif %}
+          {% endfor %}
+        {% endfor %}
+        {{ ns.pairs }}
+    actions:
+      - repeat:
+          for_each: "{{ pairs }}"
+          sequence:
+            - variables:
+                value: "{{ states(repeat.item.sensor) | float(none) }}"
+                written: "{{ states(repeat.item.number) | float(none) }}"
+            - choose:
+                - conditions: "{{ value is number and 0 <= value <= 99.9 }}"
+                  sequence:
+                    - if: "{{ trigger.id == 'refresh' or written is not number
+                              or (value - written) | abs >= 0.05 }}"
+                      then:
+                        - action: number.set_value
+                          target:
+                            entity_id: "{{ repeat.item.number }}"
+                          data:
+                            value: "{{ value | round(1) }}"
+                    - if: "{{ is_state(repeat.item.switch, 'off') }}"
+                      then:
+                        - action: switch.turn_on
+                          target:
+                            entity_id: "{{ repeat.item.switch }}"
+              default:
+                - if: "{{ is_state(repeat.item.switch, 'on') }}"
+                  then:
+                    - action: switch.turn_off
+                      target:
+                        entity_id: "{{ repeat.item.switch }}"

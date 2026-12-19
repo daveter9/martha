@@ -663,8 +663,8 @@ De koppelcode staat op de sticker en komt niet in de repo (die is publiek, C23).
   SNZB-02D op ZHA, midden in de kamer; `setup_thermostat.room_sensors()`). Een sensor hoort bij
   een kraan via hun namen in HA: het apparaat *Temperatuur gang* bij *Thermostaat gang*
   (zonder onderscheid tussen hoofdletters), zijn entity met device class `temperature`. Is de
-  sensor niet beschikbaar, dan staat er –. De kraan regelt (nog) op zijn eigen meting; zijn
-  thermostaatkaart en grafiek tonen die.
+  sensor niet beschikbaar, dan staat er –. De kraan regelt op die sensor (zie *Een kraan regelt
+  op de sensor in zijn kamer* onder Zigbee).
 - **Onder de vierkantjes een staafdiagram met het gas per 5 minuten** (*Gas per 5 minuten*,
   alleen het laatste uur; verzoek van de gebruiker, 2026-12-10: per kleinste tijd die te laten
   zien is; `setup_thermostat.gas_graph()`). HA's `statistics-graph` met `period: 5minute` en de
@@ -781,6 +781,23 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   weer op −1,0. Eén kraan heeft ook een `lokale temperatuurcompensatie` van −1,0 °C (meet 1 °C
   lager dan zijn sensor; de andere 0), zo sinds ten minste 2026-12-07; martha's scripts zetten
   hem niet.
+  Met firmware 1.4.9 (door de gebruiker bijgewerkt op 2026-12-14; een bekend probleem van de
+  TRVZB) werkt −0,2 ook echt: in de nacht van 2026-12-14 opende een kraan bij 0,2 °C tekort en
+  sloot hij op het setpoint; daarvoor deed hij met −0,2 hetzelfde als met −1,0. De update zette
+  de instelling op elke kraan terug op −1,0; daarna opnieuw op −0,2 gezet.
+- **Een kraan regelt op de sensor in zijn kamer** (verzoek van de gebruiker, 2026-12-19;
+  automatisering `heat_valve_room_sensor` in `radiators.yaml`): een SONOFF SNZB-02D (temperatuur
+  en luchtvochtigheid, ZHA, gekoppeld via `zha/devices/permit`) midden in de kamer, in plaats van
+  de meting van de kraan vlak bij de radiator. Sensor en kraan horen bij elkaar via hun namen in
+  HA: *Temperatuur gang* bij *Thermostaat gang*, zonder onderscheid tussen hoofdletters, zodat
+  een nieuw paar vanzelf meedoet. De TRVZB neemt de waarde via zijn eigen instelling
+  (`number …_external_temperature_sensor_value`) en gebruikt die zolang de schakelaar
+  `…_external_temperature_sensor` aan staat; zijn `climate`-entity meldt dan die waarde als zijn
+  temperatuur, dus `heat_radiator_demand` volgt mee. Elke minuut schrijft de automatisering een
+  nieuwe waarde van de sensor naar de kraan als die verschilt, elke 30 minuten en bij het starten
+  van HA hoe dan ook, zodat de kraan een verse waarde houdt. Is de sensor niet beschikbaar, dan
+  zet ze de schakelaar uit en regelt de kraan weer op zijn eigen meting. De sensor meldt alleen
+  bij genoeg verandering of na een tijd, dus de kraan kan een paar minuten achterlopen.
 - **Op Verwarming** (verzoek van de gebruiker, 2026-12-05): onder HA's thermostaatkaart van de
   Honeywell (*Thermostaat*) een eigen **thermostaatkaart per radiatorkraan**, met de naam van het
   apparaat in HA en de knoppen *Uit* en *Verwarmen* (`setup_thermostat.radiators()`: elke
