@@ -287,7 +287,8 @@ def write(ws, token):
     if climate or valves:
         extra["heating"] = setup_thermostat.extra(
             climate, outdoor=heat_ids.get("heat_outdoor_temperature"), valves=valves,
-            batteries=setup_thermostat.batteries(ws), gas=p1_ids.get("gas_meter_reading"))
+            batteries=setup_thermostat.batteries(ws), gas=p1_ids.get("gas_meter_reading"),
+            sensors=setup_thermostat.room_sensors(ws, valves))
     # Where the gas goes now: heating and hot water (martha-gas-flow.js).
     space, dhw = heat_ids.get("heat_home_space_now"), heat_ids.get("heat_home_dhw_now")
     if space and dhw and write_resource(ws, "martha-gas-flow.js"):

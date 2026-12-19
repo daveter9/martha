@@ -658,6 +658,13 @@ De koppelcode staat op de sticker en komt niet in de repo (die is publiek, C23).
   zijn er twee per thermostaat, zie hieronder) en scrollt hem naar het midden van het scherm.
   Dat hangt af van interne namen van HA's frontend (`hui-thermostat-card`, `_config`); na een
   update van HA kan het stoppen, en dan doet een tik niets.
+  **Heeft een kamer een eigen temperatuursensor, dan toont zijn vierkantje de temperatuur van
+  die sensor** in plaats van die van de kraan (verzoek van de gebruiker, 2026-12-19; SONOFF
+  SNZB-02D op ZHA, midden in de kamer; `setup_thermostat.room_sensors()`). Een sensor hoort bij
+  een kraan via hun namen in HA: het apparaat *Temperatuur gang* bij *Thermostaat gang*
+  (zonder onderscheid tussen hoofdletters), zijn entity met device class `temperature`. Is de
+  sensor niet beschikbaar, dan staat er –. De kraan regelt (nog) op zijn eigen meting; zijn
+  thermostaatkaart en grafiek tonen die.
 - **Onder de vierkantjes een staafdiagram met het gas per 5 minuten** (*Gas per 5 minuten*,
   alleen het laatste uur; verzoek van de gebruiker, 2026-12-10: per kleinste tijd die te laten
   zien is; `setup_thermostat.gas_graph()`). HA's `statistics-graph` met `period: 5minute` en de

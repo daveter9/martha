@@ -8,6 +8,8 @@
 //   name: Gang
 //   closed: 5               (optional: a setpoint at or below this is off, not shown;
 //                           the TRVZB stays closed at its lowest)
+//   temperature: sensor.y   (optional: the room's own temperature sensor, shown in place of
+//                           the thermostat's temperature; user's request, 2026-12-19)
 
 const fmt = (v) => Number(v).toLocaleString("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -35,7 +37,10 @@ class MarthaRoomSquare extends HTMLElement {
 
   set hass(hass) {
     const s = hass.states[this._config.entity];
-    const key = s ? `${s.state}|${s.attributes.current_temperature}|${s.attributes.temperature}` : "";
+    const own = this._config.temperature ? hass.states[this._config.temperature] : null;
+    this._own = own;
+    const key = (s ? `${s.state}|${s.attributes.current_temperature}|${s.attributes.temperature}` : "")
+      + `|${own ? own.state : ""}`;
     if (this._card && key === this._key) return;
     this._key = key;
     this._render(s);
@@ -74,6 +79,11 @@ class MarthaRoomSquare extends HTMLElement {
           && !(closed != null && t <= closed)) goal = t;
     } else if (s && s.state !== "" && isFinite(Number(s.state))) {
       temp = Number(s.state);
+    }
+    // The room's own sensor, when it has one; "–" while that sensor is unavailable.
+    if (this._config.temperature) {
+      const o = this._own;
+      temp = o && o.state !== "" && isFinite(Number(o.state)) ? Number(o.state) : null;
     }
     this._card.innerHTML = `
       <div class="name">${name || entity}</div>

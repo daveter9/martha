@@ -162,7 +162,28 @@ def batteries(ws):
             if e["entity_id"].startswith("climate.") and e.get("device_id") in battery}
 
 
-def extra(entity, outdoor=None, valves=(), batteries=None, gas=None):
+def room_sensors(ws, valves):
+    """A temperature sensor in the room of a radiator valve, as {climate entity: temperature
+    entity} (user's request, 2026-12-19: SONOFF SNZB-02D on ZHA, the room's temperature on
+    Verwarming). A sensor belongs to a valve by their names in HA: the device "Temperatuur
+    gang" to "Thermostaat gang" (room_name(), regardless of capitals); its entity of device
+    class temperature."""
+    devices = {d["id"]: d for d in ws.call("config/device_registry/list")}
+    temperatures = {s["entity_id"] for s in ws.call("get_states")
+                    if s["entity_id"].startswith("sensor.")
+                    and s["attributes"].get("device_class") == "temperature"}
+    by_room = {}
+    for e in ws.call("config/entity_registry/list"):
+        if e["entity_id"] not in temperatures or e.get("disabled_by"):
+            continue
+        d = devices.get(e.get("device_id")) or {}
+        name = d.get("name_by_user") or d.get("name") or ""
+        if re.match(r"^Temperatuur\s+", name):
+            by_room[re.sub(r"^Temperatuur\s+", "", name).lower()] = e["entity_id"]
+    return {e: by_room[room_name(n).lower()] for e, n in valves if room_name(n).lower() in by_room}
+
+
+def extra(entity, outdoor=None, valves=(), batteries=None, gas=None, sensors=None):
     """Cards on the overview of Verwarming (user's request, 2026-12-07): squares with the
     outdoor temperature and, per room, its temperature and setpoint (squares()); then the switch,
     HA's history graph of the living room (room_graph()) above the thermostat card (control()),
@@ -175,7 +196,7 @@ def extra(entity, outdoor=None, valves=(), batteries=None, gas=None):
     valve_cards = [c for (e, n), color in zip(valves, colors)
                    for c in (valve_graph(e), *control(e, n, color),
                              last_update(e, (batteries or {}).get(e), polled=True))]
-    top = squares(entity, outdoor, valves, gas)
+    top = squares(entity, outdoor, valves, gas, sensors)
     if not entity:
         return [top, *valve_cards]
     # The switch right under the back button (user's request, 2026-12-06): titled() puts that
@@ -191,18 +212,24 @@ def room_name(name):
     return name[:1].upper() + name[1:]
 
 
-def squares(entity, outdoor, valves, gas=None):
+def squares(entity, outdoor, valves, gas=None, sensors=None):
     """At the top of Verwarming, in place of the graph of the Honeywell (user's request,
     2026-12-07): a square with the outdoor temperature, and one per room (the living room, then
     every radiator valve) with its temperature and, when it is set, its setpoint. A valve at
     5 °C or less is off: the TRVZB stays closed at its lowest. Tapping a room scrolls to its
     thermostat card (user's request, 2026-12-07): our own card host/ha/www/martha-room-square.js,
     since HA's markdown card has no tap action. Under them gas_graph(gas). In a vertical stack,
-    so that titled() does not take the grid for the buttons of the page."""
+    so that titled() does not take the grid for the buttons of the page.
+    A room with a temperature sensor of its own (room_sensors(), in 'sensors') shows the
+    temperature of that sensor instead of the valve's (user's request, 2026-12-19)."""
+    sensors = sensors or {}
+
     def square(e, name, closed=None):
         card = {"type": "custom:martha-room-square", "entity": e, "name": name}
         if closed is not None:
             card["closed"] = closed
+        if e in sensors:
+            card["temperature"] = sensors[e]
         return card
     cards = []
     if outdoor:
