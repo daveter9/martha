@@ -778,9 +778,10 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   17 °C tussen 16,0 en 17,0 °C, elke twee uur zo'n 55 minuten onder 17, terwijl
   `heat_radiator_demand` al bij 0,1 °C tekort vraag zag. −0,2 is het kleinste dat de kraan
   toestaat. Het staat in de kraan zelf, niet in een script: een gereset of nieuwe kraan staat
-  weer op −1,0. Eén kraan heeft ook een `lokale temperatuurcompensatie` van −1,0 °C (meet 1 °C
-  lager dan zijn sensor; de andere 0), zo sinds ten minste 2026-12-07; martha's scripts zetten
-  hem niet.
+  weer op −1,0. Eén kraan had ook een `lokale temperatuurcompensatie` van −1,0 °C (mat 1 °C
+  lager dan zijn sensor), zo sinds ten minste 2026-12-07; op 2026-12-19 op 0 gezet (verzoek van
+  de gebruiker: hij regelt op een kamersensor, en met die sensor telde de correctie al niet
+  mee). Elke kraan staat nu op 0; martha's scripts zetten het niet.
   Met firmware 1.4.9 (door de gebruiker bijgewerkt op 2026-12-14; een bekend probleem van de
   TRVZB) werkt −0,2 ook echt: in de nacht van 2026-12-14 opende een kraan bij 0,2 °C tekort en
   sloot hij op het setpoint; daarvoor deed hij met −0,2 hetzelfde als met −1,0. De update zette
