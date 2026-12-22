@@ -422,13 +422,15 @@ automation:
                 - conditions: "{{ value is number and 0 <= value <= 99.9 }}"
                   sequence:
                     - if: "{{ trigger.id == 'refresh' or written is not number
-                              or (value - written) | abs >= 0.05 }}"
+                              or ((value | round(1)) - written) | abs >= 0.05 }}"
                       then:
                         - action: number.set_value
                           target:
                             entity_id: "{{ repeat.item.number }}"
+                          # ZHA cuts the value off to 0.01 and the valve to 0.1: 17.9 came back as
+                          # 17.8 and was written again every minute. 0.005 more survives both.
                           data:
-                            value: "{{ value | round(1) }}"
+                            value: "{{ (value | round(1)) + 0.005 }}"
                     - if: "{{ is_state(repeat.item.switch, 'off') }}"
                       then:
                         - action: switch.turn_on

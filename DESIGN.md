@@ -798,7 +798,14 @@ geen internet nodig (C1a). `host/ha/setup_zigbee.py` voegt hem toe via de config
   nieuwe waarde van de sensor naar de kraan als die verschilt, elke 30 minuten en bij het starten
   van HA hoe dan ook, zodat de kraan een verse waarde houdt. Is de sensor niet beschikbaar, dan
   zet ze de schakelaar uit en regelt de kraan weer op zijn eigen meting. De sensor meldt alleen
-  bij genoeg verandering of na een tijd, dus de kraan kan een paar minuten achterlopen.
+  bij genoeg verandering of na een tijd, dus de kraan kan een paar minuten achterlopen. De
+  automatisering telt 0,005 op bij wat ze schrijft: ZHA en de kraan kappen af, waardoor 17,9 als
+  17,8 terugkwam en elke minuut opnieuw geschreven werd (hersteld 2026-12-22).
+- **"Uit" is bij een TRVZB regelen op zijn vorstbeveiliging** (`frost_protection_temperature`, af
+  fabriek 7 °C), niet dicht. Bij één kraan stond die sinds 2026-12-19 op 35 °C (oorzaak onbekend;
+  martha's scripts zetten hem niet), waardoor hij in "uit" open stond en de kamer te warm werd;
+  op 2026-12-22 teruggezet op 7 °C. Meldt een kraan `off` met `hvac_action: heating`, kijk dan
+  daar.
 - **Op Verwarming** (verzoek van de gebruiker, 2026-12-05): onder HA's thermostaatkaart van de
   Honeywell (*Thermostaat*) een eigen **thermostaatkaart per radiatorkraan**, met de naam van het
   apparaat in HA en de knoppen *Uit* en *Verwarmen* (`setup_thermostat.radiators()`: elke
