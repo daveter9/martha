@@ -110,6 +110,55 @@ toegang van buitenaf valt dan weg. Het verlopen van de sleutel van martha staat 
 beheerconsole van Tailscale (anders na 180 dagen opnieuw inloggen). Kosten: geen (Personal-plan,
 privégebruik).
 
+### iCloud-foto's: icloudpd
+`host/icloudpd.sh` downloadt foto's uit iCloud naar martha (verzoek van de gebruiker, 2026-12-28)
+met [icloudpd](https://github.com/icloud-photos-downloader/icloud_photos_downloader) (MIT). Het is
+een los programma dat de gebruiker zelf start, geen container (C6) en geen dienst; versie en
+checksum staan vast in het script. **Uitzondering op C1**, net als Tailscale: het haalt het
+programma en de foto's via internet; `install.sh` doet er niets mee. Het kopieert alleen: in
+iCloud wordt niets verwijderd.
+- **Meerdere accounts**: elk Apple-account heeft een eigen sessie en een eigen map
+  (`~/icloudpd/<Apple-account>/personal` en `/shared`). Zonder keuze downloadt het de persoonlijke
+  bibliotheek; de gedeelde alleen met `shared`, en die is via één van de leden genoeg.
+- **Inloggen** gaat via de webpagina van icloudpd op poort 8080, alleen op martha's
+  Tailscale-adres: die pagina heeft zelf geen beveiliging. Het wachtwoord wordt niet bewaard, de
+  sessie wel (ongeveer twee maanden geldig). Accountnamen, sessies en foto's staan nooit in de
+  repo (publiek).
+- **Getest op 2026-12-28** met icloudpd zelf: de 20 nieuwste van de persoonlijke en van de gedeelde
+  bibliotheek van één account zonder Advanced Data Protection (ADP). Het script zelf is getest tot
+  aan het inloggen. Met ADP is `--adp-web-access` nodig; dat is niet getest. Zonder ADP wacht die
+  optie op een goedkeuring die nooit komt.
+
+### Back-upstrategie voor de foto's
+Keuze van de gebruiker, 2026-12-28. **Nog niet gebouwd**, behalve het downloaden met de hand
+(`host/icloudpd.sh`, hierboven).
+
+Bron: de iPhones van twee gebruikers, elk met een eigen Apple-account en samen een gedeelde
+bibliotheek; 200 GB iCloud-opslag. Elke foto staat zo op drie plekken: iCloud, martha en Hetzner.
+1. **Elke nacht, incrementeel, van iCloud naar martha**: alleen de nieuwe foto's, van de
+   persoonlijke bibliotheek van beide accounts en, via één account, de gedeelde.
+2. **Daarna van martha naar een Hetzner Storage Box**. Voorstel: BX11 (1 TB), versleuteld met
+   restic over SFTP. Niet via de bestaande beheerde Nextcloud: die kan alleen WebDAV.
+
+- **De nachtelijke back-up voegt alleen toe.** iCloud synchroniseert: een foto die daar verdwijnt,
+  verdwijnt ook van de iPhones. Op martha en bij Hetzner blijft hij staan. Dus nooit icloudpd's
+  `--auto-delete`, en het opruimen van oude restic-snapshots mag geen foto's kosten.
+- **iCloud vol**: icloudpd kan oude foto's uit iCloud verwijderen nadat ze gedownload zijn, maar
+  **nooit automatisch** (keuze van de gebruiker): een apart commando dat de gebruiker zelf start,
+  dat eerst toont wat er weg zou gaan en pas na bevestiging verwijdert. Voorwaarde: terugzetten
+  vanaf Hetzner is getest, want daarna zijn er van die foto's nog maar twee kopieën. Uit de
+  gedeelde bibliotheek verdwijnen ze voor alle leden.
+- **Opnieuw inloggen**: Apple beëindigt een sessie na ongeveer twee maanden. Dan krijgt de
+  gebruiker van dat account een melding op de eigen iPhone (HA-app) met een link naar de
+  inlogpagina, om het zelf te doen (verzoek van de gebruiker; via HA en niet via ntfy, Pushover of
+  e-mail, keuze van de gebruiker, 2026-12-28). Elke gebruiker heeft daarvoor de
+  HA-app en Tailscale nodig. Voorstel: de beheerder krijgt ook een melding als een back-up mislukt.
+- **Het restic-wachtwoord staat ook buiten martha.** Zonder dat wachtwoord is de back-up bij Hetzner
+  onbruikbaar. Wachtwoorden, sleutels en accountnamen staan nooit in de repo.
+- **Bekijken** gebeurt op martha, niet op de Storage Box, die alleen opslag is. Een fotoprogramma
+  zoals Immich is een mogelijkheid; dat zijn extra containers, dus dan moet C6 wijzigen. Nog niet
+  besloten.
+
 ### Route A: autoinstall
 `autoinstall.yaml` staat in de root van de USB-stick (Ubuntu 24.04+ leest die vanzelf).
 Omdat `autoinstall` niet op de kernel-commandline staat, **vraagt de installer om
