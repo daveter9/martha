@@ -24,8 +24,20 @@
 - **Architectuurvragen** stel je aan de gebruiker, in plaats van zelf te kiezen.
 - **Vragen stel je in de sessie, één tegelijk.** Stelt de gebruiker een
   aanpassing voor, dan bouw je die meteen, zonder eerst om bevestiging te vragen.
+  Overleggen over een plan of strategie is nog geen opdracht om te bouwen: leg het vast en
+  wacht tot de gebruiker zegt dat het gebouwd mag worden.
+- **Alleen analyseren is alleen lezen.** Vraagt de gebruiker om iets te bekijken, te volgen of uit
+  te zoeken, dan verander je geen instellingen; meld wat je vindt en stel een oplossing voor.
+- **Zeg wat je weet en wat je denkt.** Maak onderscheid tussen gemeten of nagekeken en vermoed, en
+  zeg erbij wat niet getest is.
 - **Alleen wat gevraagd is.** Voeg in HA niets toe waar de gebruiker niet om vroeg (C24 in
   DESIGN.md); stel extra's voor in plaats van ze te bouwen.
+- **Privacy: de repo is publiek.** Geen namen van gezinsleden (ook niet als kamernaam),
+  accountnamen, e-mailadressen, serienummers, wachtwoorden, sleutels of tokens in bestanden of
+  commitberichten. Handleidingen en foto's komen er ook niet in. De Zigbee-netwerksleutel komt
+  nergens in logs of uitvoer. Het e-mailadres van de auteur komt alleen uit de git-config.
+- **iCloud: nooit automatisch verwijderen.** Foto's uit iCloud halen doet alleen de gebruiker zelf,
+  met een apart commando (zie *Back-upstrategie voor de foto's* in DESIGN.md).
 - **Niet testen in WSL.** Gebruik de WSL-distro's van de gebruiker niet om iets te
   testen, ook niet read-only of als simulatie. Verifieer met wat native op Windows
   draait (PowerShell, `bash -n` in Git Bash). Vraag het eerst als je een andere
