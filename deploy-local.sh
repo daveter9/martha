@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Deploys the committed state of host/ from a clone on martha itself; the Linux counterpart of
 # deploy.ps1 (same choice of setup scripts, same host/deploy.sh). Unlike deploy.ps1 it also
-# deploys commits that are not on GitHub yet (user's choice, 2026-11-13: martha has no push
-# access); they are pushed later from Windows.
+# deploys commits that are not on GitHub yet (user's choice, 2026-11-13), so a deploy does not
+# need the internet; martha can push them itself since 2026-12-28.
 #   bash deploy-local.sh [setup ...|none]
 # Setup steps given replace the ones picked from the diff: setup_p1, setup_solar,
 # setup_solar_inverter, setup_heat, setup_thermostat, dashboards, or none.
@@ -22,7 +22,7 @@ step 'Check the repository'
 [ -z "$(g status --porcelain)" ] || die 'uncommitted changes; commit and push first'
 branch="$(g rev-parse --abbrev-ref HEAD)"
 unpushed="$(g rev-list --count "origin/$branch..HEAD")"
-[ "$unpushed" = 0 ] || echo "    note: $unpushed commit(s) not on origin/$branch (last fetch); push them from Windows"
+[ "$unpushed" = 0 ] || echo "    note: $unpushed commit(s) not on origin/$branch (last fetch); push them"
 commit="$(g rev-parse --short=10 HEAD)"
 echo "    commit $commit ($(g log -1 --format=%s))"
 

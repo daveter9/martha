@@ -15,8 +15,8 @@
   wachtwoord; dat komt nooit in de repo.
   Draait Claude op martha zelf (clone in `/home/david/martha`), dan deployt die met
   `deploy-local.sh`, met het sudo-wachtwoord uit de sessie op stdin.
-  Pushen kan daar niet (geen GitHub-toegang, keuze van de gebruiker): commit, deploy en meld
-  welke commits de gebruiker nog vanaf Windows moet pushen.
+  Pushen kan daar ook (deploy key met schrijfrecht voor alleen deze repo; keuze van de gebruiker,
+  2026-12-28). **Nooit force-pushen**: GitHub blokkeert dat, en dat blijft zo.
 - **Taal.** Overleg en documentatie in het Nederlands; code en commentaar in scripts in het Engels.
   Ook als de gebruiker in het Engels schrijft, antwoord je in het Nederlands.
 - **Kort antwoorden.** Antwoord zo kort mogelijk, liefst in 2 of 3 zinnen: vooral een

@@ -1123,12 +1123,15 @@ alleen productie.
   `host/` van de commit uit met `git archive` naar een tijdelijke map (nooit de werkkopie), en
   draait daar `host/deploy.sh` met sudo. Het sudo-wachtwoord komt niet in de repo of in een
   bestand: Claude krijgt het in de sessie en geeft het op stdin aan het script, dat zonder
-  terminal `sudo -S` gebruikt (de cache van `sudo -v` geldt per terminal). Martha heeft
-  **geen push-toegang** tot GitHub (keuze van de gebruiker, 2026-11-13): het script weigert
+  terminal `sudo -S` gebruikt (de cache van `sudo -v` geldt per terminal). Het script weigert
   alleen niet-gecommitte wijzigingen en deployt ook commits die nog niet gepusht zijn (met een
-  melding). De gebruiker haalt ze later op Windows op uit de clone op martha
-  (`git pull david@martha.local:martha master`) en pusht ze. Git krijgt naam en e-mail per
-  commit (`git -c`), want de clone heeft geen eigen identiteit.
+  melding), dus een deploy heeft geen internet nodig.
+- **Martha pusht zelf naar GitHub** (keuze van de gebruiker, 2026-12-28; daarvoor haalde de
+  gebruiker de commits op Windows op). Met een deploy key die alleen voor deze repo geldt
+  (`~/.ssh/github_martha_deploy`, nooit in de repo; `core.sshCommand` en de push-URL staan in de
+  git-config van de clone). **Force-pushen en branches verwijderen kan niet**: de ruleset *master
+  beschermen* op GitHub blokkeert dat voor alle branches en voor iedereen, want een deploy key kan
+  dat zelf niet beperken. Naam en e-mail staan in de git-config van de clone.
 - **`install.sh --host-only`**: geen apt, geen images, geen LTSS, wheels of Grott uit de bundle,
   `.env` blijft staan en HA wordt niet gestopt. Wel de host-bestanden, het schema, de services en
   het opruimen hieronder. Een nieuwe versie van Docker, HA of TimescaleDB gaat via de volledige
