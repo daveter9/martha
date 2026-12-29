@@ -1,0 +1,56 @@
+# Immich, to view the photos on martha (user's request, 2026-12-29). Started by host/immich.sh from
+# ~/immich, where it writes .env. Based on the docker-compose.yml of the Immich release; for a new
+# version, compare with https://github.com/immich-app/immich/releases and read its release notes.
+# A project of its own, apart from Home Assistant's (C6).
+name: immich
+
+services:
+  immich-server:
+    container_name: immich_server
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:?set in .env}
+    volumes:
+      # Immich's own data: thumbnails, uploads and the nightly dumps of its database.
+      - ./library:/data
+      - ./cache:/cache
+      # The photos. Read-only: Immich cannot change or delete them. Only this folder, so not
+      # the iCloud session in ~/icloudpd.
+      - ${PHOTOS:?set in .env}:/photos:ro
+      - /etc/localtime:/etc/localtime:ro
+    env_file: .env
+    ports:
+      - "2283:2283"
+    depends_on:
+      - redis
+      - database
+    restart: always
+
+  immich-machine-learning:
+    container_name: immich_machine_learning
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:?set in .env}
+    volumes:
+      - model-cache:/cache
+    env_file: .env
+    restart: always
+
+  redis:
+    container_name: immich_redis
+    image: docker.io/valkey/valkey:9@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7
+    healthcheck:
+      test: redis-cli ping | grep -q PONG || exit 1
+    restart: always
+
+  database:
+    container_name: immich_postgres
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set in .env}
+      POSTGRES_USER: ${DB_USERNAME:?set in .env}
+      POSTGRES_DB: ${DB_DATABASE_NAME:?set in .env}
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    volumes:
+      - ./postgres:/var/lib/postgresql/data
+    shm_size: 128mb
+    restart: always
+
+volumes:
+  model-cache:

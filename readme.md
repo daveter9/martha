@@ -409,6 +409,13 @@ ssh -t david@martha.local sudo python3 /usr/local/lib/martha/setup_zigbee.py
 Apparaten koppel je daarna in HA: *Instellingen → Apparaten en diensten → Zigbee Home
 Automation → Apparaat toevoegen*.
 
+### Foto's bekijken (Immich)
+
+Op martha, met internet, zonder sudo: `bash host/immich.sh`. Daarna staat Immich op
+`http://<adres van martha>:2283`. Het eerste account is `admin@martha.local`, met het wachtwoord uit
+`~/immich/admin-password`; wijzig dat na het inloggen. Foto's in `~/photos/icloud` en
+`~/photos/camera` verschijnen vanzelf (elke nacht). Zie *Foto's bekijken: Immich* in DESIGN.md.
+
 ## Updaten (offline, beide routes)
 
 1. Draai op Windows `1. download\download.ps1` ([stap 1](#stap-1-bundle-verversen-optioneel-met-internet)).

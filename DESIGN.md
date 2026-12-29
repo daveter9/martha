@@ -15,7 +15,7 @@ internet gebruiken als dat er is, maar hij moet ook zonder internet blijven werk
 | C3 | **De voorbereidingsmachine is Windows, zonder Docker.** | `download.ps1` en `make-usb.ps1` zijn PowerShell 5.1. Het image wordt zonder Docker van de registry gehaald (registry-API, dan een OCI layout). apt-dependencies worden in PowerShell opgelost. |
 | C4 | **Doel-OS is Ubuntu Server 26.04, amd64.** | De bundle is gekoppeld aan suite `resolute`; `install.sh` weigert een andere release. |
 | C5 | **Twee installatieroutes**: (A) autoinstall vanaf USB, (B) `install.sh` op een bestaande, lege server-installatie. | Eén `install.sh` voor beide routes. Route A roept hem aan via een first-boot-service. |
-| C6 | **Alleen de containers Home Assistant en TimescaleDB.** | TimescaleDB is sinds ADR-001 de opslag van Recorder en LTSS. Geen MQTT/Zigbee2MQTT enzovoort. Later toe te voegen in `host/docker-compose.yml` en `download.ps1`. Zigbee loopt daarom via HA's ingebouwde ZHA (zie *Zigbee (ZHA)*). |
+| C6 | **Alleen de containers Home Assistant en TimescaleDB, en apart daarvan Immich** (verzoek van de gebruiker, 2026-12-29). | Immich is een eigen compose-project en een uitzondering op C1 (zie *Foto's bekijken: Immich*). TimescaleDB is sinds ADR-001 de opslag van Recorder en LTSS. Geen MQTT/Zigbee2MQTT enzovoort. Later toe te voegen in `host/docker-compose.yml` en `download.ps1`. Zigbee loopt daarom via HA's ingebouwde ZHA (zie *Zigbee (ZHA)*). |
 | C7 | Rufus-stick in **ISO-mode, FAT32**. | Stick blijft beschrijfbaar voor `autoinstall.yaml` en de bundle. Geen bestand mag groter zijn dan 4 GB (grootste is nu ~1,3 GB `casper/*.squashfs`). |
 | C8 | **Paden van de bundle zonder spaties** op de doel-pc. | Een apt `file:`-URI met spaties werkt niet. `install.sh` controleert dit. |
 | C9 | Git-host is **GitHub** (`daveter9/martha`). **GitHub LFS staat max. 2 GB per bestand toe** (Free/Pro). | De ISO (2,8 GB) staat in delen van 1,5 GB in LFS (`*.iso.001`, `.002`) plus `*.iso.sha256` (officiële Ubuntu-checksum, geverifieerd op 2026-10-05). `0. install os/iso.ps1 -Join` zet hem weer in elkaar en controleert de hash; de `.iso` zelf is gitignored. |
@@ -118,7 +118,7 @@ checksum staan vast in het script. **Uitzondering op C1**, net als Tailscale: he
 programma en de foto's via internet; `install.sh` doet er niets mee. Het kopieert alleen: in
 iCloud wordt niets verwijderd.
 - **Meerdere accounts**: elk Apple-account heeft een eigen sessie en een eigen map
-  (`~/icloudpd/<Apple-account>/personal` en `/shared`). Zonder keuze downloadt het de persoonlijke
+  (`~/photos/icloud/<Apple-account>/personal` en `/shared`; de sessies staan apart, in `~/icloudpd`). Zonder keuze downloadt het de persoonlijke
   bibliotheek; de gedeelde alleen met `shared`, en die is via één van de leden genoeg.
 - **Inloggen** gaat via de webpagina van icloudpd op poort 8080, alleen op martha's
   Tailscale-adres: die pagina heeft zelf geen beveiliging. Het wachtwoord wordt niet bewaard, de
@@ -155,9 +155,27 @@ bibliotheek; 200 GB iCloud-opslag. Elke foto staat zo op drie plekken: iCloud, m
   HA-app en Tailscale nodig. Voorstel: de beheerder krijgt ook een melding als een back-up mislukt.
 - **Het restic-wachtwoord staat ook buiten martha.** Zonder dat wachtwoord is de back-up bij Hetzner
   onbruikbaar. Wachtwoorden, sleutels en accountnamen staan nooit in de repo.
-- **Bekijken** gebeurt op martha, niet op de Storage Box, die alleen opslag is. Een fotoprogramma
-  zoals Immich is een mogelijkheid; dat zijn extra containers, dus dan moet C6 wijzigen. Nog niet
-  besloten.
+- **Bekijken** gebeurt op martha, met Immich (hieronder), niet op de Storage Box, die alleen
+  opslag is.
+- **Foto's van een losse camera** (SD-kaart) komen in `~/photos/camera`, naast `~/photos/icloud`,
+  en gaan mee in dezelfde back-up. Hoe ze van de kaart op martha komen is nog niet besloten.
+
+### Foto's bekijken: Immich
+`host/immich.sh` start [Immich](https://immich.app) (AGPL) op martha, poort 2283 (verzoek van de
+gebruiker, 2026-12-29). Het toont iCloud- en camerafoto's samen in één tijdlijn. Een eigen
+compose-project (`host/immich/docker-compose.yml`, vier containers) in `~/immich`, los van Home
+Assistant. **Uitzondering op C1**, net als Tailscale: de images komen via internet, de versie staat
+vast in het script; `install.sh` en de deploy doen er niets mee.
+- **Alleen-lezen**: Immich krijgt `~/photos` read-only, als twee externe bibliotheken (`iCloud` en
+  `Camera`) van de eerste gebruiker. Het kan foto's daar dus niet wijzigen of wissen. De
+  iCloud-sessies (`~/icloudpd`) ziet het niet. Nieuwe foto's vindt het elke nacht, of meteen door
+  het script opnieuw te draaien (zolang het eerste wachtwoord nog geldt) of via *Scan* in Immich.
+- **Toegang**: via het LAN en Tailscale, met een Immich-account. De poort staat niet open naar
+  internet. Het verkeer is http; alleen via Tailscale is het versleuteld.
+- **In de iPhone-app staan back-up en *Free up space* uit.** De back-up zou dezelfde foto's nog eens
+  uploaden, en *Free up space* verwijdert ze van de iPhone en daarmee ook uit iCloud.
+- **Getest op 2026-12-29** met 43 testbestanden uit iCloud en één gegenereerde testfoto met de
+  EXIF-gegevens van een spiegelreflexcamera. RAW-bestanden zijn niet getest.
 
 ### Route A: autoinstall
 `autoinstall.yaml` staat in de root van de USB-stick (Ubuntu 24.04+ leest die vanzelf).
