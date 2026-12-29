@@ -1,0 +1,39 @@
+@startuml 1-landschap
+' C4 level: system landscape. Today only, according to this repository (not measured on martha).
+!include stijl.iuml
+title System Landscape-diagram voor huis Martha, situatie van 29 december 2026
+
+Person(bewoner, "Bewoner", "Een van de twee gebruikers, met een iPhone")
+
+Enterprise_Boundary(huis, "Huis Martha") {
+  System(ha, "Huisautomatisering", "Meet energie en temperatuur, regelt de verwarming en toont dashboards")
+  System(foto, "Fotoarchief", "Bewaart kopieën van de foto's en toont ze in één tijdlijn")
+  System_Ext(p1, "Slimme meter", "Meet stroom en gas")
+  System_Ext(omvormer, "Omvormer", "Growatt, meet de opwek van de zonnepanelen")
+  System_Ext(thermostaat, "Thermostaat", "Honeywell Lyric T6, schakelt de cv-ketel")
+  System_Ext(zigbee, "Radiatorkranen en sensoren", "Meten en regelen de temperatuur per kamer")
+}
+
+System_Ext(icloud, "iCloud-foto's", "Bewaart de foto's van twee accounts en een gedeelde bibliotheek")
+System_Ext(nordpool, "Nord Pool", "Publiceert de marktprijs van stroom")
+System_Ext(energyzero, "EnergyZero", "Publiceert de marktprijs van gas")
+System_Ext(metno, "Met.no", "Publiceert het weer")
+System_Ext(growatt, "Growatt-cloud", "Bewaart de opwek bij de fabrikant")
+
+Rel(bewoner, ha, "Bekijkt verbruik en bedient verwarming in")
+Rel(bewoner, foto, "Bekijkt foto's in")
+Rel(bewoner, icloud, "Synchroniseert iPhone-foto's met")
+Rel(icloud, foto, "Levert foto's aan")
+Rel(p1, ha, "Stuurt meterstanden naar")
+Rel(omvormer, ha, "Levert opwek aan")
+Rel(omvormer, growatt, "Stuurt opwek naar")
+Rel(ha, thermostaat, "Stelt temperatuur in op")
+Rel(ha, zigbee, "Stelt temperatuur in op")
+Rel(thermostaat, ha, "Meldt temperatuur aan")
+Rel(zigbee, ha, "Meldt temperatuur aan")
+Rel(nordpool, ha, "Levert stroomprijs aan")
+Rel(energyzero, ha, "Levert gasprijs aan")
+Rel(metno, ha, "Levert buitentemperatuur aan")
+
+SHOW_LEGEND(false)
+@enduml

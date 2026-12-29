@@ -1,0 +1,44 @@
+@startuml 2-containers-huisautomatisering
+' C4 level: container. Today only, according to this repository (not measured on martha).
+!include stijl.iuml
+title Container-diagram voor Huisautomatisering, situatie van 29 december 2026
+
+System_Boundary(sys, "Huisautomatisering") {
+  Container(ha, "Home Assistant", "Python", "Leest en stuurt apparaten, toont dashboards")
+  Container(diensten, "Martha-diensten", "Python", "Simuleren batterij en boilervat, lezen de kranen uit")
+  ContainerDb(tsdb, "Meetdatabase", "PostgreSQL met TimescaleDB", "Bewaart metingen en rekent kosten uit")
+  ContainerDb(config, "Configuratie", "Bestandssysteem", "Bewaart instellingen en dashboards")
+  Container(backup, "martha-ha", "Python", "Maakt back-ups en zet ze terug")
+  ContainerDb(backups, "Back-ups", "Bestandssysteem", "Bewaart configuratie altijd, database 30 dagen")
+}
+
+Person(bewoner, "Bewoner", "Een van de twee gebruikers, met een iPhone")
+System_Ext(p1, "Slimme meter", "Meet stroom en gas")
+System_Ext(omvormer, "Omvormer", "Growatt, meet de opwek van de zonnepanelen")
+System_Ext(thermostaat, "Thermostaat", "Honeywell Lyric T6, schakelt de cv-ketel")
+System_Ext(zigbee, "Radiatorkranen en sensoren", "Meten en regelen de temperatuur per kamer")
+System_Ext(nordpool, "Nord Pool", "Publiceert de marktprijs van stroom")
+System_Ext(energyzero, "EnergyZero", "Publiceert de marktprijs van gas")
+System_Ext(metno, "Met.no", "Publiceert het weer")
+
+Rel(p1, ha, "Stuurt meterstanden naar", "P1 via USB")
+Rel(omvormer, ha, "Levert opwek aan", "Modbus TCP")
+Rel(ha, thermostaat, "Stelt temperatuur in op", "HomeKit")
+Rel(thermostaat, ha, "Meldt temperatuur aan", "HomeKit")
+Rel(ha, zigbee, "Stelt temperatuur in op", "Zigbee")
+Rel(zigbee, ha, "Meldt temperatuur aan", "Zigbee")
+Rel(nordpool, ha, "Levert stroomprijs aan", "HTTPS")
+Rel(energyzero, ha, "Levert gasprijs aan", "HTTPS")
+Rel(metno, ha, "Levert buitentemperatuur aan", "HTTPS")
+Rel(ha, tsdb, "Schrijft metingen naar en leest berekeningen uit", "SQL")
+Rel(ha, config, "Leest en schrijft instellingen in", "Bestanden")
+Rel(diensten, tsdb, "Rekent simulaties door in", "SQL")
+Rel_U(diensten, ha, "Schrijft statistieken naar", "WebSocket")
+Rel(backup, tsdb, "Maakt elke nacht een dump van", "pg_dump")
+Rel(backup, config, "Kopieert voor elke deploy", "Bestanden")
+Rel(backup, backups, "Schrijft back-ups naar", "Bestanden")
+Rel(bewoner, ha, "Bekijkt verbruik en bedient verwarming in", "HTTP, via LAN of Tailscale")
+
+caption LAN: netwerk in huis. Tailscale: versleuteld privénetwerk. P1: poort van de slimme meter. SQL: databasetaal. Modbus, HomeKit, Zigbee: protocollen voor apparaten.
+SHOW_LEGEND(false)
+@enduml

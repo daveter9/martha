@@ -1,0 +1,11 @@
+' Shared style of the C4 diagrams, after https://c4model.com/diagrams/notation:
+' the type of every element is shown, and every colour, shape and border is in the key.
+!pragma layout smetana
+!include <C4/C4_Container>
+UpdateLegendTitle("Legenda")
+UpdateElementStyle("person", $legendText="persoon")
+UpdateElementStyle("system", $legendText="softwaresysteem")
+UpdateElementStyle("external_system", $legendText="extern softwaresysteem of apparaat")
+UpdateElementStyle("container", $legendText="container: applicatie of opslag (cilinder)")
+AddElementTag("plan", $bgColor="#ffffff", $borderColor="#b45309", $fontColor="#78350f", $borderStyle=DashedLine(), $legendText="gepland, nog niet gebouwd (gestippelde rand)")
+AddRelTag("plan", $textColor="#92400e", $lineColor="#b45309", $lineStyle=DashedLine(), $legendText="geplande relatie (gestippelde lijn)")
