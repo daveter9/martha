@@ -181,9 +181,17 @@ vast in het script; `install.sh` en de deploy doen er niets mee.
 Welke applicaties er zijn en hoe de belangrijkste datastromen lopen, staat als **C4** in tekst in
 [docs/architectuur/](docs/architectuur/) (keuze van de gebruiker, 2026-12-29: een open, overdraagbaar
 formaat in de repo, als basis om over opslag en back-up van de foto's te brainstormen).
-- [landschap-nu](docs/architectuur/landschap-nu.svg): alles wat er nu is, volgens deze repo.
-- [fotos-plan](docs/architectuur/fotos-plan.svg): alleen de foto's; gestippeld is gepland en nog niet
-  gebouwd (zie *Back-upstrategie voor de foto's*).
+- [1-landschap](docs/architectuur/1-landschap.svg): System Landscape, alle systemen van nu.
+- [2-containers-huisautomatisering](docs/architectuur/2-containers-huisautomatisering.svg): Container,
+  Home Assistant en wat erbij hoort, van nu.
+- [3-containers-fotoarchief](docs/architectuur/3-containers-fotoarchief.svg): Container, de foto's;
+  gestippeld is gepland en nog niet gebouwd (zie *Back-upstrategie voor de foto's*).
+- **De conventies van C4 zelf** (verzoek van de gebruiker, 2026-12-29;
+  [notatie](https://c4model.com/diagrams/notation), [checklist](https://c4model.com/diagrams/checklist)):
+  één niveau per diagram; een titel met soort en bereik; een legenda; elk element met type,
+  omschrijving en (bij containers) technologie; elke lijn één richting, met een label dat bij die
+  richting past en tussen containers het protocol; afkortingen uitgelegd. *Container* is in C4 een
+  applicatie of opslag, geen Docker-container; waar iets draait hoort in een deployment-diagram.
 - **PlantUML met C4-PlantUML**, niet Structurizr DSL (keuze van Claude): een enkel jar-bestand (MIT)
   bevat de C4-bibliotheek en de layout (Smetana), dus Java is genoeg, zonder Graphviz of server.
 - `bash docs/architectuur/render.sh` maakt van elke `.puml` een SVG. De eerste keer haalt het het

@@ -1,0 +1,45 @@
+@startuml 3-containers-fotoarchief
+' C4 level: container. Solid is today, dashed is planned in DESIGN.md and not built.
+!include stijl.iuml
+title Container-diagram voor Fotoarchief, nu en gepland, 29 december 2026
+
+Person(bewoner, "Bewoner", "Een van de twee gebruikers, met een iPhone")
+System_Ext(icloud, "iCloud-foto's", "Bewaart 200 GB van twee accounts en een gedeelde bibliotheek")
+System_Ext(camera, "Losse camera", "Bewaart foto's op een SD-kaart", $tags="plan")
+
+System_Boundary(sys, "Fotoarchief") {
+  Container(nacht, "Nachtelijke back-up", "Nog te kiezen", "Start elke nacht het ophalen en de back-up", $tags="plan")
+  Container(icloudpd, "icloudpd", "Bash en Python", "Kopieert foto's en wist niets, nu met de hand gestart")
+  ContainerDb(fotos, "Fotomap", "Bestandssysteem", "Bewaart de foto's van iCloud en camera")
+  Container(immich, "Immich-server", "Node.js", "Toont de foto's in één tijdlijn")
+  Container(ml, "Immich machine learning", "Python", "Herkent gezichten en onderwerpen")
+  ContainerDb(db, "Immich-database", "PostgreSQL", "Bewaart albums, gezichten en gebruikers")
+  ContainerDb(cache, "Immich-wachtrij", "Valkey", "Bewaart taken die nog moeten")
+  ContainerDb(data, "Immich-data", "Bestandssysteem", "Bewaart miniaturen en databasedumps")
+  Container(restic, "restic", "Go", "Versleutelt en verstuurt alleen wat nieuw is", $tags="plan")
+}
+
+System(ha, "Huisautomatisering", "Home Assistant, bestaat al")
+System_Ext(hetzner, "Hetzner Storage Box", "Bewaart de back-up buiten huis, voorstel BX11 van 1 TB", $tags="plan")
+
+Rel(bewoner, icloud, "Synchroniseert iPhone-foto's met", "HTTPS")
+Rel(bewoner, immich, "Bekijkt foto's in", "HTTP, via LAN of Tailscale")
+Rel(icloud, icloudpd, "Levert foto's aan", "HTTPS")
+Rel(icloudpd, fotos, "Schrijft foto's naar", "Bestanden")
+Rel(immich, fotos, "Leest foto's uit, wijzigt niets", "Bestanden")
+Rel(immich, db, "Leest en schrijft gegevens in", "SQL")
+Rel(immich, cache, "Zet taken klaar in", "Redis-protocol")
+Rel(immich, ml, "Laat foto's herkennen door", "HTTP")
+Rel(immich, data, "Schrijft miniaturen en dumps naar", "Bestanden")
+
+Rel(camera, fotos, "Levert foto's aan", "nog niet besloten", $tags="plan")
+Rel(nacht, icloudpd, "Start elke nacht", "Proces", $tags="plan")
+Rel(nacht, restic, "Start daarna", "Proces", $tags="plan")
+Rel_U(nacht, ha, "Meldt verlopen iCloud-login aan", "nog te kiezen", $tags="plan")
+Rel_U(ha, bewoner, "Stuurt melding naar iPhone van", "HA-app", $tags="plan")
+Rel(restic, fotos, "Leest nieuwe foto's uit", "Bestanden", $tags="plan")
+Rel(restic, hetzner, "Stuurt versleutelde back-up naar", "SFTP", $tags="plan")
+
+caption LAN: netwerk in huis. Tailscale: versleuteld privénetwerk. SFTP: bestanden versturen over SSH. SQL: databasetaal. HA: Home Assistant.
+SHOW_LEGEND(false)
+@enduml
