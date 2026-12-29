@@ -24,7 +24,7 @@ System_Boundary(martha, "Martha (Ubuntu Server, alles op een schijf)") {
   ContainerDb(backups, "Back-ups", "Map op schijf", "Config altijd, database 30 dagen")
 
   Container(icloudpd, "icloudpd", "Script, met de hand", "Kopieert foto's, wist niets", $tags="foto")
-  ContainerDb(fotos, "~~/photos", "Map op schijf", "icloud en camera", $tags="foto")
+  ContainerDb(fotos, "Fotomap", "Map op schijf", "photos/icloud en photos/camera", $tags="foto")
   Container(immich, "Immich", "Docker, 4 containers", "Foto's bekijken, eigen database", $tags="foto")
 }
 
