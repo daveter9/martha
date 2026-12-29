@@ -5,8 +5,8 @@
 #   bash host/icloudpd.sh APPLE-ID [personal|shared] [icloudpd options]
 #   bash host/icloudpd.sh APPLE-ID personal --recent 20    a test: the 20 newest
 #   bash host/icloudpd.sh APPLE-ID shared                  the whole shared library
-# Any number of accounts: each has its own session and folder, ~/icloudpd/APPLE-ID/personal or
-# shared. Of a shared library, one of its members is enough.
+# Any number of accounts: each has its own session, and its own folder in ~/photos/icloud/APPLE-ID:
+# personal or shared (Immich shows them, host/immich.sh). Of a shared library, one member is enough.
 #
 # Signing in (the first time, and when Apple ends the session, about every two months): open the
 # page it prints, on a device in the tailnet, and enter the password and the 2FA code. The
@@ -23,6 +23,7 @@ VERSION=1.37.0
 SHA256=e8b1b6fca1fe3c61d0ceacfc92c0af078cffce292c3a1f221f59d3eda964d5c6   # linux-amd64
 URL=https://github.com/icloud-photos-downloader/icloud_photos_downloader/releases/download
 BASE="$HOME/icloudpd"
+PHOTOS="$HOME/photos/icloud"
 BIN="$BASE/icloudpd-$VERSION"
 
 step() { printf '\033[36m==> %s\033[0m\n' "$*"; }
@@ -58,7 +59,7 @@ if [ "$library" = shared ]; then
         || die "$account has no shared library"
 fi
 
-step "Download the $library library to $BASE/$account/$library"
+step "Download the $library library to $PHOTOS/$account/$library"
 echo "    sign in, when asked, on http://$host:8080"
-mkdir -p "$BASE/$account/$library"
-run --library "$name" --directory "$BASE/$account/$library" "$@"
+mkdir -p "$PHOTOS/$account/$library"
+run --library "$name" --directory "$PHOTOS/$account/$library" "$@"
