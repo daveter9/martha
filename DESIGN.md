@@ -177,6 +177,20 @@ vast in het script; `install.sh` en de deploy doen er niets mee.
 - **Getest op 2026-12-29** met 43 testbestanden uit iCloud en één gegenereerde testfoto met de
   EXIF-gegevens van een spiegelreflexcamera. RAW-bestanden zijn niet getest.
 
+### Landschap als C4-diagram
+Welke applicaties er zijn en hoe de belangrijkste datastromen lopen, staat als **C4** in tekst in
+[docs/architectuur/](docs/architectuur/) (keuze van de gebruiker, 2026-12-29: een open, overdraagbaar
+formaat in de repo, als basis om over opslag en back-up van de foto's te brainstormen).
+- [landschap-nu](docs/architectuur/landschap-nu.svg): alles wat er nu is, volgens deze repo.
+- [fotos-plan](docs/architectuur/fotos-plan.svg): alleen de foto's; gestippeld is gepland en nog niet
+  gebouwd (zie *Back-upstrategie voor de foto's*).
+- **PlantUML met C4-PlantUML**, niet Structurizr DSL (keuze van Claude): een enkel jar-bestand (MIT)
+  bevat de C4-bibliotheek en de layout (Smetana), dus Java is genoeg, zonder Graphviz of server.
+- `bash docs/architectuur/render.sh` maakt van elke `.puml` een SVG. De eerste keer haalt het het
+  jar-bestand op (versie en checksum staan vast); daarna werkt het offline. De SVG's staan ook in
+  de repo. Dit is gereedschap voor de documentatie; op martha hoeft het niet te staan (C1).
+- Verandert het landschap, pas dan het diagram in dezelfde commit aan.
+
 ### Route A: autoinstall
 `autoinstall.yaml` staat in de root van de USB-stick (Ubuntu 24.04+ leest die vanzelf).
 Omdat `autoinstall` niet op de kernel-commandline staat, **vraagt de installer om

@@ -1,0 +1,58 @@
+@startuml landschap-nu
+' C4 landscape of martha as it is today, according to this repository (not measured on martha).
+' Render with docs/architectuur/render.sh. Planned parts are in fotos-plan.puml, not here.
+!pragma layout smetana
+!include <C4/C4_Container>
+!include stijl.iuml
+
+title Martha: landschap nu (29 december 2026)
+
+Person(bewoners, "Bewoners", "Twee gebruikers met een iPhone")
+
+System_Boundary(huis, "Apparaten in huis") {
+  System_Ext(p1, "Slimme meter", "Stroom en gas")
+  System_Ext(omvormer, "Omvormer", "Growatt met ShineLink")
+  System_Ext(thermostaat, "Thermostaat", "Honeywell Lyric T6")
+  System_Ext(zigbee, "Radiatorkranen en sensoren", "Zigbee, via USB-stick")
+}
+
+System_Boundary(martha, "Martha (Ubuntu Server, alles op een schijf)") {
+  Container(ha, "Home Assistant", "Docker", "Meten, regelen en dashboards")
+  Container(diensten, "Martha-diensten", "Python, systemd", "Simulatie van batterij en boilervat")
+  ContainerDb(tsdb, "TimescaleDB", "Docker, PostgreSQL", "Meetdata en berekeningen")
+  Container(backup, "martha-ha", "Python, systemd", "Back-up van config en database")
+  ContainerDb(backups, "Back-ups", "Map op schijf", "Config altijd, database 30 dagen")
+
+  Container(icloudpd, "icloudpd", "Script, met de hand", "Kopieert foto's, wist niets", $tags="foto")
+  ContainerDb(fotos, "~~/photos", "Map op schijf", "icloud en camera", $tags="foto")
+  Container(immich, "Immich", "Docker, 4 containers", "Foto's bekijken, eigen database", $tags="foto")
+}
+
+System_Ext(icloud, "iCloud-foto's", "Twee accounts en een gedeelde bibliotheek", $tags="foto")
+System_Ext(data, "Prijzen en weer", "Nord Pool, EnergyZero, Met.no")
+System_Ext(growatt, "Growatt-cloud", "Van de fabrikant")
+
+Rel(bewoners, ha, "Bekijken en bedienen", "LAN of Tailscale")
+Rel(bewoners, immich, "Foto's bekijken", "LAN of Tailscale", $tags="foto")
+Rel(bewoners, icloud, "iPhone synchroniseert foto's", "internet", $tags="foto")
+
+Rel(p1, ha, "Telegrammen", "P1 via USB")
+Rel(omvormer, ha, "Opwek", "Modbus TCP")
+BiRel(thermostaat, ha, "Temperatuur, doel", "HomeKit")
+BiRel(zigbee, ha, "Temperatuur, doel", "Zigbee")
+Rel(omvormer, growatt, "Opwek", "internet")
+Rel(data, ha, "Prijzen, buitentemperatuur", "internet")
+
+BiRel(ha, tsdb, "Metingen, en berekeningen terug", "SQL")
+BiRel(diensten, tsdb, "Rekenen per uur", "SQL")
+Rel(diensten, ha, "Statistieken", "websocket")
+Rel(ha, backup, "Config, voor elke deploy")
+Rel(tsdb, backup, "Dump, elke nacht", "pg_dump")
+Rel(backup, backups, "Schrijft")
+
+Rel(icloud, icloudpd, "Foto's", "internet", $tags="foto")
+Rel(icloudpd, fotos, "Schrijft", $tags="foto")
+Rel(fotos, immich, "Alleen lezen", $tags="foto")
+
+SHOW_LEGEND()
+@enduml

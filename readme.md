@@ -27,6 +27,7 @@ Er zijn twee installatieroutes:
 | `host/` | `install.sh`, `deploy.sh`, `docker-compose.yml`, firstboot-service, `martha_ha.py` (back-ups), databaseschema (`db/`) en HA-packages en setup-scripts (`ha/`) | Doel-pc |
 | `offline/` | Gegenereerde bundle (signed apt-mirror, OCI-images, LTSS, wheels) | Doel-pc |
 | `docs/adr/` | Architectuurbeslissingen (ADR's) | - |
+| `docs/architectuur/` | Het landschap als C4-diagrammen (PlantUML), `render.sh` maakt er SVG van | Linux met Java |
 
 ## Stap 1: bundle verversen (optioneel, met internet)
 

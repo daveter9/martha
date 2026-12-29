@@ -1,0 +1,5 @@
+' Shared style of the C4 diagrams: photos in orange, planned parts dashed.
+AddElementTag("foto", $bgColor="#b45309", $borderColor="#78350f", $fontColor="#ffffff", $legendText="foto's")
+AddRelTag("foto", $textColor="#92400e", $lineColor="#b45309", $legendText="fotostroom")
+AddElementTag("plan", $bgColor="#ffffff", $borderColor="#b45309", $fontColor="#78350f", $borderStyle=DashedLine(), $legendText="gepland, nog niet gebouwd")
+AddRelTag("plan", $textColor="#92400e", $lineColor="#b45309", $lineStyle=DashedLine(), $legendText="geplande stroom")
